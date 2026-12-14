@@ -104,12 +104,12 @@ function draw(){
  cv.width=w*dpr;cv.height=h*dpr;ctx.scale(dpr,dpr)
  function stroke(a,b,c,d,color,weight=1){ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke()}
  function label(t,X,Y,color=col,align='left',size=12){ctx.fillStyle=color;ctx.font='500 '+size+'px ui-monospace,Consolas,monospace';ctx.textAlign=align;ctx.fillText(t,X,Y)}
- function curve(k,y,c){ctx.beginPath();let pen=false;b.forEach((v,i)=>{if(v[k]==null){pen=false;return}if(pen)ctx.lineTo(x(i),y(v[k]));else ctx.moveTo(x(i),y(v[k]));pen=true});ctx.strokeStyle=c;ctx.lineWidth=1.45;ctx.stroke()}
+ function curve(k,y,c){ctx.beginPath();let pen=false;b.forEach((v,i)=>{if(v[k]==null){pen=false;return}if(pen)ctx.lineTo(x(i),y(v[k]));else ctx.moveTo(x(i),y(v[k]));pen=true});ctx.strokeStyle=c;ctx.lineWidth=k===7?1.9:1.45;ctx.stroke()}
  let base=view===0?all[0][0]:state.done&&view===2?ref():prev.at(-1)[3],delta=(end[3]/base-1)*100
  $('quote').innerHTML=end[3].toFixed(2)+' <small class="'+(delta>=0?'up':'dn')+'">'+pct(delta)+' '+(view===0?'較開市':view===2?'較入場':'較昨收')+'</small>'
  $('range').textContent=time(start)+' – '+time(start+n)+' ET · '+n+' 根'
  $('readout').textContent=time(start+now)+'  '+['開','高','低','收'].map((t,k)=>t+z[k].toFixed(2)).join(' ')
- const H=h-24,cuts=[0,H*.39,H*.55,H*.80,H],jumps=[1,2,5,10,15,30,60,90,120,180].find(k=>n/k<=width/55)||240
+ const H=h-24,extra=84,baseH=H-extra,cuts=[0,baseH*.39,baseH*.55+extra,baseH*.80+extra,H],jumps=[1,2,5,10,15,30,60,90,120,180].find(k=>n/k<=width/55)||240
  for(let i=0;i<n;i++)if((start+i)%jumps===0){stroke(x(i),0,x(i),H,'#eef1f5');label(time(i+start),x(i),h-6,col,i===0?'left':'center')}
  let max=Math.max(...b.map(v=>v[1])),min=Math.min(...b.map(v=>v[2]))
  lines.forEach((yes,k)=>{if(yes)b.forEach(v=>{if(v[4+k]!=null){max=Math.max(max,v[4+k]);min=Math.min(min,v[4+k])}})})
@@ -120,7 +120,7 @@ function draw(){
  ticks.forEach(a=>{stroke(l,y(a),r,y(a),'#e5ebf0');label(idx===0||idx===3?a.toFixed(2):a,r+6,y(a)+4)})
  return y}
  let py=pane(0,min-margin,max+margin,Array.from({length:5},(_,i)=>min+(max-min)*i/4))
- let ry=pane(1,0,100,[30,70]),sy=pane(2,0,100,[20,80]),my=pane(3,-m,m,[-m,0,m])
+ let ry=pane(1,0,100,[30,50,70]),sy=pane(2,0,100,[20,80]),my=pane(3,-m,m,[-m,0,m])
  label('MA',l,17);ma.forEach((c,k)=>{if(lines[k]){curve(4+k,py,c);label((compact?'':[10,20,200][k]+' ')+(z[4+k]?.toFixed(2)??'—'),l+30+k*(compact?71:106),17,c)}})
  label('RSI 21',l,cuts[1]+17);label(z[7].toFixed(2),l+62,cuts[1]+17,purple);curve(7,ry,purple)
  label('SNLCSL',l,cuts[2]+17);label('紅 '+z[8].toFixed(2),l+65,cuts[2]+17,dn);label('綠 '+z[9].toFixed(2),l+145,cuts[2]+17,up)
