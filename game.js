@@ -109,13 +109,13 @@ function draw(){
  $('quote').innerHTML=end[3].toFixed(2)+' <small class="'+(delta>=0?'up':'dn')+'">'+pct(delta)+' '+(view===0?'較開市':view===2?'較入場':'較昨收')+'</small>'
  $('range').textContent=time(start)+' – '+time(start+n)+' ET · '+n+' 根'
  $('readout').textContent=time(start+now)+'  '+['開','高','低','收'].map((t,k)=>t+z[k].toFixed(2)).join(' ')
- const H=h-24,extra=84,baseH=H-extra,cuts=[0,baseH*.39,baseH*.55+extra,baseH*.80+extra,H],jumps=[1,2,5,10,15,30,60,90,120,180].find(k=>n/k<=width/55)||240
+ const H=h-24,extra=84,baseH=H-extra-44,cuts=[0,baseH*.39,baseH*.55+extra,baseH*.80+extra,H],jumps=[1,2,5,10,15,30,60,90,120,180].find(k=>n/k<=width/55)||240
  for(let i=0;i<n;i++)if((start+i)%jumps===0){stroke(x(i),0,x(i),H,'#eef1f5');label(time(i+start),x(i),h-6,col,i===0?'left':'center')}
  let max=Math.max(...b.map(v=>v[1])),min=Math.min(...b.map(v=>v[2]))
  lines.forEach((yes,k)=>{if(yes)b.forEach(v=>{if(v[4+k]!=null){max=Math.max(max,v[4+k]);min=Math.min(min,v[4+k])}})})
  const margin=Math.max(.5,(max-min)*.08),m=Math.max(.1,...b.flatMap(v=>v.slice(10,13).map(Math.abs)))*1.09
  function pane(idx,low,high,ticks){
- const t=cuts[idx]+25,bt=cuts[idx+1]-7,y=a=>bt-(bt-t)*(a-low)/(high-low)
+ const t=cuts[idx]+25+(idx===3?22:0),bt=cuts[idx+1]-7-(idx===3?22:0),y=a=>bt-(bt-t)*(a-low)/(high-low)
  stroke(0,cuts[idx],w,cuts[idx],'#d4dce7')
  ticks.forEach(a=>{stroke(l,y(a),r,y(a),'#e5ebf0');label(idx===0||idx===3?a.toFixed(2):a,r+6,y(a)+4)})
  return y}
@@ -144,12 +144,39 @@ function draw(){
  label('MACDG',l,cuts[3]+17);label('DIF '+z[10].toFixed(2),l+53,cuts[3]+17,'#1867cd');label('DEA '+z[11].toFixed(2),l+137,cuts[3]+17,ma[0]);label(z[13],l+220,cuts[3]+17,purple)
  let size=Math.max(1,Math.min(16,width/n*.67))
  b.forEach((v,i)=>{let c=v[3]>=v[0]?up:dn;stroke(x(i),py(v[1]),x(i),py(v[2]),c);ctx.fillStyle=c;ctx.fillRect(x(i)-size/2,py(Math.max(v[0],v[3])),size,Math.max(1,Math.abs(py(v[0])-py(v[3]))));ctx.fillStyle=v[12]>=0?'#238c78':'#a34359';ctx.fillRect(x(i)-size/2,my(0),size,my(v[12])-my(0))
- if(['生▲','生▲強','死▼','死▼危'].includes(v[13]))label(v[13][1],x(i),my(v[10])+(v[13][0]==='生'?10:-2),v[13][0]==='生'?up:dn,'center',10)})
+ })
  curve(10,my,'#1867cd');curve(11,my,ma[0])
  ctx.setLineDash([4,4])
  if(view===2){let X=x(count()-.5-start);if(X>l&&X<r){stroke(X,23,X,H,purple);label(time(count()),X+3,36,purple)}if(ref()>=min-margin&&ref()<=max+margin)stroke(l,py(ref()),r,py(ref()),purple);for(const [k,c] of [[1.002,up],[.998,dn]]){let y=py(ref()*k);if(y>=25&&y<=cuts[1]-7)stroke(Math.max(l,X),y,r,y,c)}}
  if(hover>=0){stroke(x(now),22,x(now),H,'#afbad0');stroke(l,py(z[3]),r,py(z[3]),'#afbad0')}
  ctx.setLineDash([]);ctx.fillStyle=z[3]>=z[0]?up:dn;ctx.fillRect(r,py(z[3])-10,65,20);label(z[3].toFixed(2),r+32,py(z[3])+4,'#ffffff','center')
+ // Keep labels separate from DIF/DEA. The tick stays on the exact candle.
+ const marks=[],used=[-100,-100]
+ b.forEach((v,i)=>{
+  const tag=v[13]
+  if(!tag)return
+  const buy=tag.startsWith('生')||tag==='⬆',row=buy?1:0,
+   c=tag.endsWith('假')?'#995800':buy?'#007546':'#c52238',
+   X=x(i),Y=buy?H-12:cuts[3]+33
+  marks.push(time(start+i)+' '+tag)
+  stroke(X,Y+(buy?-10:9),X,Y+(buy?-15:14),c,2)
+  ctx.font='bold 13px system-ui,sans-serif'
+  const text=tag==='⬆'?'↑':tag==='⬇'?'↓':tag
+  const half=ctx.measureText(text).width/2+3
+  let center=Math.max(l+half,Math.min(r-half,X))
+  if(center-half<used[row]){center=used[row]+half}
+  if(center+half>r||center-X>half+1&&i>0)return
+  used[row]=center+half+1
+  ctx.fillStyle=tag.endsWith('假')?'#fff1d4':buy?'#def7eb':'#ffe6e9'
+  ctx.fillRect(center-half,Y-9,half*2,18)
+  ctx.fillStyle=c;ctx.textAlign='center';ctx.fillText(text,center,Y+5)
+ })
+ const signalList=$('macSignals')
+ if(signalList){
+  const summary=marks.join('　')
+  signalList.hidden=!marks.length
+  if(signalList.textContent!==summary)signalList.textContent=summary
+ }
  hit={l,width,n}
 }
 cv.onpointermove=cv.onpointerdown=e=>{if(!hit)return;hover=Math.min(hit.n-1,Math.max(0,Math.floor((e.clientX-cv.getBoundingClientRect().left-hit.l)*hit.n/hit.width)));draw()}
