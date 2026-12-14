@@ -48,7 +48,7 @@ async function switchPlayer(i){
 }
 function settings(){
  if(busy||state.done)return
- dialog('自訂止賺及止蝕','<p>輸入一張合約嘅美元盈虧金額。每 $100 相當於期權金變動 $1。設定會沿用至下一題同新局。</p><form onsubmit="event.preventDefault();applyLimits()"><label class="up">止賺（賺幾多美元）<input id="take" type="number" min="1" step="1" required value="'+state.tp+'"></label><label class="dn">止蝕（蝕幾多美元）<input id="loss" type="number" min="1" step="1" required value="'+state.sl+'"></label><p>止蝕金額最多為該張合約嘅買入成本。最長持有 30 分鐘。</p><button class="wide primary">儲存設定</button></form>')
+ dialog('自訂止賺及止蝕','<p>輸入一張合約嘅美元盈虧金額。每 $100 相當於期權金變動 $1。設定會沿用至下一題同新局。</p><form onsubmit="event.preventDefault();applyLimits()"><label class="up">止賺（賺幾多美元）<input id="take" type="number" min="1" step="1" required value="'+state.tp+'"></label><label class="dn">止蝕（蝕幾多美元）<input id="loss" type="number" min="1" step="1" required value="'+state.sl+'"></label><p>止蝕金額最多為該張合約嘅買入成本。最長持有 60 分鐘。</p><button class="wide primary">儲存設定</button></form>')
 }
 function applyLimits(){
  const tp=Number($('take').value),sl=Number($('loss').value)
@@ -68,6 +68,8 @@ async function newRound(){
  save();window.scrollTo(0,0);await load()
 }
 let today,prev,view=1,span=0,start=0,hover=-1,lines=[true,true,true],busy=false
+const HOLD=60,MAX_HINTS=(270-HOLD-30)/5
+function horizon(){return state.done?(state.log.at(-1)?.horizon??30):HOLD}
 const ref=()=>today[count()-1][3],count=()=>30+state.h*5
 function flow(day,seed,first){
  let [prev,u,a,v,b]=seed,side=0
@@ -124,10 +126,10 @@ function chain(){
  }
  return rows
 }
-function result(choice,strike,tp=state.tp,sl=state.sl){
+function result(choice,strike,tp=state.tp,sl=state.sl,limit=HOLD){
  const n=count(),entry=ref(),iv=volatility(n),buy=quote(entry,strike,390-n,choice,iv)
  const path=[{spot:entry,price:buy,iv}],target=buy+tp,stop=Math.max(0,buy-sl)
- for(let m=1;m<=30;m++){
+ for(let m=1;m<=limit;m++){
   const [o,h,l,c]=today[n+m-1],v=path[m-1].iv,t=390-n-m,w=volatility(n+m)
   const q=s=>quote(s,strike,t+1,choice,v),open=q(o)
   const hit=q(choice?l:h)>=target,loss=q(choice?h:l)<=stop
@@ -146,7 +148,7 @@ function result(choice,strike,tp=state.tp,sl=state.sl){
    spot=+(0.5*(a+b)).toFixed(2);vol=v
   }
   path.push({spot,iv:vol,price:side?price:close})
-  if(side||m===30){
+  if(side||m===limit){
    const cents=path[m].price,pnl=cents-buy
    return {entry,exit:spot,buy,pnl,strike,cents,iv,minutes:m,reason:side>0?'止賺':side<0?'止蝕':'到時平倉',tied,path}
   }
@@ -160,7 +162,7 @@ async function load(){
  busy=true;hit=null;let i=state.deck[state.i];$('side').textContent='準備行情…';$('chart').style.visibility='hidden'
  try{[prev,today]=await Promise.all([unpack(i-1),unpack(i)]);flow(prev,seeds[i-1],i===1);flow(today,seeds[i],false);busy=false;save();$('chart').style.visibility='visible';render()}catch(e){$('side').textContent='未能載入題目，請用最新版 Chrome、Edge 或 Safari 重新開啟。';console.error(e)}
 }
-function hint(){if(busy||state.done||state.h>=42)return;selected=null;state.h++;save();render()}
+function hint(){if(busy||state.done||state.h>=MAX_HINTS)return;selected=null;state.h++;save();render()}
 function pick(j,k){
  if(state.done||busy)return
  const row=chain().find(r=>r[2]===k)
@@ -173,7 +175,7 @@ function pick(j,k){
 function answer(choice){
  if(busy||state.done||![0,1,2].includes(choice))return
  const {cash,session}=state
- let trade={entry:ref(),exit:today[count()+29][3],buy:0,pnl:0,minutes:30,reason:'觀望'}
+ let trade={entry:ref(),exit:today[count()+HOLD-1][3],buy:0,pnl:0,minutes:HOLD,reason:'觀望'}
  if(choice!==2){
   if(!selected||selected.j!==choice)return
   const row=chain().find(r=>r[2]===selected.k)
@@ -182,7 +184,7 @@ function answer(choice){
   delete trade.path
  }
  state.cash=cash+trade.pnl
- state.log.push({session,round:state.round,num:state.i,tp:state.tp,sl:state.sl,choice,...trade,ok:trade.pnl>0,h:state.h,before:cash,after:state.cash})
+ state.log.push({horizon:HOLD,session,round:state.round,num:state.i,tp:state.tp,sl:state.sl,choice,...trade,ok:trade.pnl>0,h:state.h,before:cash,after:state.cash})
  state.done=true;save();render()
 }
 async function nextQuestion(){
@@ -222,7 +224,7 @@ function order(){
   const {j,k}=selected,b=quote(s,k,t,j,iv)
   ticket='<div class="ticket"><b>'+names[j]+' '+k+' · '+money(b)+' × 100</b><small>'+greeks(s,k,t,j,iv)+'</small><div class="row"><b class="up">止賺 '+money(b+state.tp)+'</b><b class="dn">止蝕 '+money(Math.max(0,b-state.sl))+'</b></div><button class="primary wide" onclick="answer('+j+')">買入 '+names[j]+' · '+usd(b)+'</button></div>'
  }
- return '<button class="limits" onclick="settings()"><b class="up">止賺 +'+usd(state.tp)+'</b><b class="dn">止蝕 −'+usd(state.sl)+'</b><span>修改</span></button><div class="row"><h3>0DTE 期權鏈</h3><small>模擬 IV '+(iv*100).toFixed(1)+'%</small></div><p>SPX <b>'+s.toFixed(2)+'</b> · '+time(count())+' ET</p><div class="quick">'+[0,1].map(j=>'<div><b class="'+colors[j]+'">'+names[j]+'</b>'+[7,8,9].map(p=>'<button onclick="quick('+j+','+p*100+')">約 $'+p+'</button>').join('')+'</div>').join('')+'</div><div class="chainhead"><b class="up">CALL</b><b>行使價</b><b class="dn">PUT</b></div><div id="chain">'+rows.map(r=>'<div class="strike '+(r[2]===Math.round(s/5)*5?'atm':'')+'">'+cell(r,0)+'<b>'+r[2]+'</b>'+cell(r,1)+'</div>').join('')+'</div>'+ticket+'<button class="wide" onclick="answer(2)">觀望不買</button><p>先觸及設定金額即平倉，最長 30 分鐘。</p><small>遊戲估價 · 灰色報價為資金不足或期權金 ≤ $2。</small>'
+ return '<button class="limits" onclick="settings()"><b class="up">止賺 +'+usd(state.tp)+'</b><b class="dn">止蝕 −'+usd(state.sl)+'</b><span>修改</span></button><div class="row"><h3>0DTE 期權鏈</h3><small>模擬 IV '+(iv*100).toFixed(1)+'%</small></div><p>SPX <b>'+s.toFixed(2)+'</b> · '+time(count())+' ET</p><div class="quick">'+[0,1].map(j=>'<div><b class="'+colors[j]+'">'+names[j]+'</b>'+[7,8,9].map(p=>'<button onclick="quick('+j+','+p*100+')">約 $'+p+'</button>').join('')+'</div>').join('')+'</div><div class="chainhead"><b class="up">CALL</b><b>行使價</b><b class="dn">PUT</b></div><div id="chain">'+rows.map(r=>'<div class="strike '+(r[2]===Math.round(s/5)*5?'atm':'')+'">'+cell(r,0)+'<b>'+r[2]+'</b>'+cell(r,1)+'</div>').join('')+'</div>'+ticket+'<button class="wide" onclick="answer(2)">觀望不買</button><p>先觸及設定金額即平倉，最長 60 分鐘。</p><small>遊戲估價 · 灰色報價為資金不足或期權金 ≤ $2。</small>'
 }
 let replay=[]
 function traceY(p,r){
@@ -248,23 +250,37 @@ function play(){
 }
 function review(r){
  const skip=r.choice===2,end=state.cash<700
- replay=!skip&&r.minutes?result(r.choice,r.strike,r.tp??200,r.sl??200).path:[]
+ replay=!skip&&r.minutes?result(r.choice,r.strike,r.tp??200,r.sl??200,r.horizon??30).path:[]
  const title=skip?'觀望不買':names[r.choice]+' · '+(r.reason||'舊版結算')
- return '<section id="review"><div class="row"><h2>'+title+'</h2><h2 class="'+(r.pnl>0?'up':r.pnl<0?'dn':'')+'">'+signed(r.pnl)+'</h2></div>'+
+ return '<section id="review" class="'+(skip?'skip':r.pnl>0?'win':r.pnl<0?'loss':'skip')+'"><div class="row"><h2>'+title+'</h2><h2 class="'+(r.pnl>0?'up':r.pnl<0?'dn':'')+'">'+signed(r.pnl)+'</h2></div>'+
  (skip?'<p>今題冇買入，結餘不變。</p>':'<p>止賺 +'+usd(r.tp??200)+' · 止蝕 −'+usd(Math.min(r.buy,r.sl??200))+'<br>行使價 '+r.strike.toFixed(2)+' · 第 '+(r.minutes||30)+' 分鐘平倉<br>'+time(count())+' 買入 '+money(r.buy)+' → '+time(count()+(r.minutes||30))+' 賣出 '+money(r.cents)+'<br>價差 '+diff(r.pnl)+' × 100 = '+signed(r.pnl)+'<br>結餘 '+usd(r.before)+' → '+usd(r.after)+'</p>')+
  (r.tied?'<p>同一分鐘上下限都觸及，先後不明，按止蝕計。</p>':'')+
  (end?'<p>本局結束，結餘不足 $700。開新局會保留本局紀錄。</p>':'')+
  '<button class="primary wide" onclick="nextQuestion()">'+(end?'開新局 · $1,000':state.i===questions.length-1?'下一輪 · 結餘延續':'下一題')+'</button>'+
  (replay.length?'<div class="ticket"><button onclick="play()">▶ 逐分鐘重播</button>'+traceChart(r.buy)+'<input id="step" type="range" min="0" max="'+r.minutes+'" value="'+r.minutes+'" aria-label="持倉分鐘" oninput="stopReplay();showStep(+this.value)"><small id="stepInfo"></small></div>':'')+explain(r)+'</section>'
 }
+function updateHUD(log){
+ const hud=$('hud')
+ if(!hud)return
+ let streak=0,peak=1000
+ for(const r of log){
+  peak=Math.max(peak,r.after)
+  if(r.choice!==2)streak=r.pnl>0?streak+1:0
+ }
+ const trades=log.filter(r=>r.choice!==2)
+ const end=state.done&&state.cash<700
+ const badge=end?'本局結束':!state.done?'等待出招':state.log.at(-1).choice===2?'觀望':state.log.at(-1).pnl>0?'盈利過關':state.log.at(-1).pnl<0?'今題虧損':'平手'
+ hud.innerHTML='<div class="round"><strong>第 '+state.session+' 局</strong><span>'+badge+'</span></div><div><small>連勝</small><b>× '+streak+'</b></div><div><small>交易勝率</small><b>'+rate(trades)+'</b></div><div><small>本局最高</small><b>'+usd(peak)+'</b></div><div><small>持倉上限</small><b>'+horizon()+' 分鐘</b></div>'
+}
 function render(){
  const {i,h,done,log,round,session}=state
+ updateHUD(log.filter(r=>r.session===session))
  if($('playerBtn'))$('playerBtn').textContent=playerID(roster.active)+' · '+roster.names[roster.active]
  $('points').innerHTML='結餘 <em>'+usd(state.cash)+'</em>'
  $('side').innerHTML='<div class="row"><b class="accent">第 '+i+' 題 · 共 '+questions.length+' 題</b><small>第 '+round+' 輪</small></div><div id="progress"><div style="width:'+((i+Number(done))*100/questions.length)+'%"></div></div>'+wallet()+(done?review(log.at(-1)):'<div id="orders">'+order()+'</div>')+'<div class="line"></div>'+metrics(log.filter(r=>r.session===session))
- $('qnum').textContent='第 '+i+' 題 · '+time(count())+' → '+time(count()+30)
- $('more').disabled=done||h>=42
- $('more').textContent=done?'已揭曉':h>=42?'已達上限':'＋5 根 K 棒'
+ $('qnum').textContent='第 '+i+' 題 · '+time(count())+' → '+time(count()+horizon())
+ $('more').disabled=done||h>=MAX_HINTS
+ $('more').textContent=done?'已揭曉':h>=MAX_HINTS?'已達上限':'＋5 根 K 棒'
  tab(done?2:1)
  if(done&&replay.length)showStep(replay.length-1)
  if(!done&&$('chain'))$('chain').scrollTop=($('chain').scrollHeight-$('chain').clientHeight)/2
@@ -277,16 +293,16 @@ function explain(r){
   body+='<h3>如果選約 $7 嘅合約</h3>'+[0,1].map(j=>{
    const row=nearest(j,700,r.before)
    if(!row)return ''
-   const other=result(j,row[2],r.tp??200,r.sl??200)
+   const other=result(j,row[2],r.tp??200,r.sl??200,r.horizon??30)
    return '<p>'+names[j]+' '+row[2]+' · '+money(other.buy)+' → '+money(other.cents)+' · '+signed(other.pnl)+'</p>'
   }).join('')+'<small>只供參考，未計入結餘。</small>'
  }else{
-  body+='<p>'+ (r.reason==='到時平倉'?'30 分鐘內未觸及止賺或止蝕，按期末估價平倉。':'第 '+r.minutes+' 根一分鐘 K 棒觸及'+r.reason+'價。時間以該分鐘結束標示，之後走勢不影響盈虧。')+'</p>'
+  body+='<p>'+ (r.reason==='到時平倉'?horizon()+' 分鐘內未觸及止賺或止蝕，按期末估價平倉。':'第 '+r.minutes+' 根一分鐘 K 棒觸及'+r.reason+'價。時間以該分鐘結束標示，之後走勢不影響盈虧。')+'</p>'
  }
  return body+'<h3>入場時嘅訊號</h3><p>RSI '+x[7].toFixed(1)+'，MA10 '+(x[4]>x[5]?'高於':'不高於')+' MA20。SNLCSL '+(x[16]===1?'紅線剛上穿綠線':x[16]===-1?'紅線剛下穿綠線':x[8]>x[9]?'紅線在上':'綠線在上或兩線重合')+'，MACDG '+(x[13]||(x[10]>x[11]?'快線在上':'快線未高於慢線'))+'。</p><small>遊戲估值 · 波幅由已知行情推算，未計交易成本。</small>'
 }
 function dialog(t,html){$('title').textContent=t;$('content').innerHTML=html;$('modal').showModal()}
-function help(){dialog('盲測玩法','<p>每題隨機抽取一個交易日，隱藏日期。先看前一交易日全段及當日 09:30–09:59 的 30 根一分鐘 K 棒。可以切換圖表、放大、移動滑桿，或點選圖中 K 棒查看數值。</p><p>每局 $1,000 模擬美元。選擇行使價及 CALL 或 PUT 報價，再確認買一張，亦可觀望。快捷鍵選擇最接近指定價格且買得起嘅合約，實際成本為報價 × 100。只開放期權金高於 $2 嘅合約。每局結餘跨輪累積，低於 $700 時可另開新局，保留紀錄。觀望不計入盈利率。</p><p>買入後逐分鐘檢查，按「修改」自訂一張合約嘅止賺及止蝕美元金額，預設各 $200。止蝕最多為買入成本。開新局由第 0 題開始，保留玩家設定及過往紀錄。遊戲假設剛好按門檻成交，無滑價。先檢查開市價，再看分鐘高低位，若同分鐘觸及兩邊而先後不明，按止蝕計。最後用該分鐘更新後嘅波幅及收市價檢查。30 分鐘未觸發就按當時期權金平倉。每分鐘以結束時間標記，重播可拖動。</p><p>0DTE 指當日 16:00 ET 到期。用 Black–Scholes 模擬，利率及股息率為零。模擬 IV 使用前一日及近 30 分鐘已知回報嘅年化方差，加上 20% 基準，權重分別為 25%、50%、25%，開方後限制於 10% 至 60%。分鐘內高低位按該分鐘開始時嘅波幅及剩餘時間估算。Δ 為指數每變一點期權價嘅近似變化，Γ 為 Δ 嘅變化率，Θ 為其他條件不變時每分鐘時間值變化。無真實期權報價，未計交易成本。</p><p>加開 5 根不扣錢，入場及結算時間同步後移 5 分鐘，最遲 13:30 入場。揭曉後可切換「全日至 14:00」，紫色區域為入場後 30 分鐘，其他時間只供覆盤。成績與進度儲存在這個瀏覽器。</p><p>紅跌綠升。MA10／20／200 為簡單移動平均線，RSI 為 21 期。SNLCSL 用 5.9 推算紅綠柱、黃區及雙線。紅 ▲ 代表紅線上穿綠線，綠 ▼ 代表紅線下穿綠線，黃 ▲ 代表紅柱升穿 20，MACDG 顯示 DIF、DEA、柱狀差及生死訊號。指標連續計算，只顯示當刻已知部分。</p><p>全年 251 個交易日，扣除首日及兩個提早收市日，共 248 題。每輪由第 0 題至第 247 題，不重複。</p>')}
+function help(){dialog('盲測玩法','<p>每題隨機抽取一個交易日，隱藏日期。先看前一交易日全段及當日 09:30–09:59 的 30 根一分鐘 K 棒。可以切換圖表、放大、移動滑桿，或點選圖中 K 棒查看數值。</p><p>每局 $1,000 模擬美元。選擇行使價及 CALL 或 PUT 報價，再確認買一張，亦可觀望。快捷鍵選擇最接近指定價格且買得起嘅合約，實際成本為報價 × 100。只開放期權金高於 $2 嘅合約。每局結餘跨輪累積，低於 $700 時可另開新局，保留紀錄。觀望不計入盈利率。</p><p>買入後逐分鐘檢查，按「修改」自訂一張合約嘅止賺及止蝕美元金額，預設各 $200。止蝕最多為買入成本。開新局由第 0 題開始，保留玩家設定及過往紀錄。遊戲假設剛好按門檻成交，無滑價。先檢查開市價，再看分鐘高低位，若同分鐘觸及兩邊而先後不明，按止蝕計。最後用該分鐘更新後嘅波幅及收市價檢查。60 分鐘未觸發就按當時期權金平倉。每分鐘以結束時間標記，重播可拖動。</p><p>0DTE 指當日 16:00 ET 到期。用 Black–Scholes 模擬，利率及股息率為零。模擬 IV 使用前一日及近 30 分鐘已知回報嘅年化方差，加上 20% 基準，權重分別為 25%、50%、25%，開方後限制於 10% 至 60%。分鐘內高低位按該分鐘開始時嘅波幅及剩餘時間估算。Δ 為指數每變一點期權價嘅近似變化，Γ 為 Δ 嘅變化率，Θ 為其他條件不變時每分鐘時間值變化。無真實期權報價，未計交易成本。</p><p>加開 5 根不扣錢，入場及結算時間同步後移 5 分鐘，最遲 13:00 入場。揭曉後可切換「全日至 14:00」，紫色區域為入場後 60 分鐘，其他時間只供覆盤。成績與進度儲存在這個瀏覽器。</p><p>紅跌綠升。MA10／20／200 為簡單移動平均線，RSI 為 21 期。SNLCSL 用 5.9 推算紅綠柱、黃區及雙線。紅 ▲ 代表紅線上穿綠線，綠 ▼ 代表紅線下穿綠線，黃 ▲ 代表紅柱升穿 20，MACDG 顯示 DIF、DEA、柱狀差及生死訊號。指標連續計算，只顯示當刻已知部分。</p><p>全年 251 個交易日，扣除首日及兩個提早收市日，共 248 題。每輪由第 0 題至第 247 題，不重複。</p>')}
 function historyView(v=0){
  if(roster.active&&v)return
  let l=state.log
@@ -298,9 +314,9 @@ function historyView(v=0){
  dialog('模擬美元帳戶',buttons+wallet()+metrics(current)+'<p>本局盈利率（觀望除外）<br>'+[0,1].map(j=>names[j]+' '+rate(current.filter(r=>r.choice===j))).join('　')+'</p><button onclick="csv()" '+(!l.length?'disabled':'')+'>匯出全部美元紀錄 CSV</button><p>紀錄只保留喺此瀏覽器。</p><table><tr><th>局／題</th><th>選擇</th><th>買入 → 結算</th><th>盈虧</th><th>結餘</th></tr>'+l.slice().reverse().map(r=>'<tr><td>'+r.session+'/'+r.num+'</td><td>'+names[r.choice]+'</td><td>'+(r.choice===2?'—':money(r.buy)+' → '+money(r.cents)+'<br>'+(r.reason||'舊版')+' · '+time(30+r.h*5+(r.minutes||30)))+'</td><td class="'+(r.pnl>0?'up':r.pnl<0?'dn':'')+'">'+signed(r.pnl)+'</td><td>'+usd(r.after)+'</td></tr>').join('')+'</table>')
 }
 function csv(){
- const rows=state.log.map(r=>[r.session,r.round,r.num,r.h*5,time(30+5*r.h),time(30+5*r.h+(r.minutes||30)),r.reason||"舊版",r.iv?.toFixed(5)??"",names[r.choice],r.entry,r.exit,r.strike?.toFixed(4)??'',r.choice===2?'':(r.buy/100).toFixed(2),r.choice===2?'':(r.cents/100).toFixed(2),r.before,r.buy,r.cents??0,r.pnl,r.after,r.tp??200,r.sl??200,playerID(roster.active)].join(','))
+ const rows=state.log.map(r=>[r.session,r.round,r.num,r.h*5,time(30+5*r.h),time(30+5*r.h+(r.minutes||30)),r.reason||"舊版",r.iv?.toFixed(5)??"",names[r.choice],r.entry,r.exit,r.strike?.toFixed(4)??'',r.choice===2?'':(r.buy/100).toFixed(2),r.choice===2?'':(r.cents/100).toFixed(2),r.before,r.buy,r.cents??0,r.pnl,r.after,r.tp??200,r.sl??200,playerID(roster.active),r.horizon??30].join(','))
  const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob(['\ufeff局,輪,題,加開根數,入場ET,結算ET,原因,模擬年化IV,選擇,入場SPX,結算SPX,模擬行使價,期權買入價,期權結算價,期初USD,成本USD,收回USD,盈虧USD,結餘USD,止賺設定USD,止蝕設定USD,玩家ID\n'+rows.join('\n')],{type:'text/csv'}))
+ a.href=URL.createObjectURL(new Blob(['\ufeff局,輪,題,加開根數,入場ET,結算ET,原因,模擬年化IV,選擇,入場SPX,結算SPX,模擬行使價,期權買入價,期權結算價,期初USD,成本USD,收回USD,盈虧USD,結餘USD,止賺設定USD,止蝕設定USD,玩家ID,最長持倉分鐘\n'+rows.join('\n')],{type:'text/csv'}))
  a.download='SPX500-'+playerID(roster.active)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 function tradeMarkers(){
@@ -318,16 +334,16 @@ function tab(j){
  if(note){
   const pins=tradeMarkers()
   note.hidden=j<2
-  note.innerHTML=pins.length?'<div class="fills">'+pins.map(p=>'<div style="color:'+p.color+'"><b>'+time(p.at)+' '+p.title+' '+money(p.price)+'</b><br>SPX '+p.spot.toFixed(2)+'</div>').join('')+'</div>':'觀望不買 · '+time(count())+' – '+time(count()+30)+' ET'
-  if(j===3)note.innerHTML+='<small>紫色區域為完整 30 分鐘觀察時段</small>'
+  note.innerHTML=pins.length?'<div class="fills">'+pins.map(p=>'<div style="color:'+p.color+'"><b>'+time(p.at)+' '+p.title+' '+money(p.price)+'</b><br>SPX '+p.spot.toFixed(2)+'</div>').join('')+'</div>':'觀望不買 · '+time(count())+' – '+time(count()+horizon())+' ET'
+  if(j===3)note.innerHTML+='<small>紫色區域為完整 '+horizon()+' 分鐘觀察時段</small>'
  }
  span=0;start=0;hover=-1
- $('tabs').innerHTML=['前一日','當日'+(state.done?'提示區':''),'入場後 30 分鐘','全日至 14:00'].slice(0,state.done?4:2).map((s,k)=>'<button class="'+(j===k?'on':'')+'" onclick="tab('+k+')">'+s+'</button>').join('')
+ $('tabs').innerHTML=['前一日','當日'+(state.done?'提示區':''),'入場後 '+horizon()+' 分鐘','全日至 '+time(Math.max(270,count()+horizon()))].slice(0,state.done?4:2).map((s,k)=>'<button class="'+(j===k?'on':'')+'" onclick="tab('+k+')">'+s+'</button>').join('')
  $('tools').innerHTML=ma.map((c,k)=>'<button style="color:'+c+'" class="'+(lines[k]?'':'off')+'" onclick="lines['+k+']=!lines['+k+'];this.classList.toggle(\'off\');draw()">MA'+[10,20,200][k]+'</button>').join('')+'<span id="readout"></span>'
  draw()
 }
 const cv=$('chart'),ctx=cv.getContext('2d')
-function bars(){return view===0?prev:today.slice(0,state.done&&view===3?270:state.done&&view===2?count()+30:count())}
+function bars(){return view===0?prev:today.slice(0,state.done&&view===3?Math.max(270,count()+horizon()):state.done&&view===2?count()+horizon():count())}
 function zoom(n){const len=bars().length;span=n?Math.max(12,Math.min(len,Math.round((span||len)*(n>0?.58:1.72)))):len;start=len-span;hover=-1;draw()}
 let hit
 function draw(){
@@ -340,12 +356,12 @@ function draw(){
  function label(t,X,Y,color=col,align='left',size=12){ctx.fillStyle=color;ctx.font='500 '+size+'px ui-monospace,Consolas,monospace';ctx.textAlign=align;ctx.fillText(t,X,Y)}
  function curve(k,y,c){ctx.beginPath();let pen=false;b.forEach((v,i)=>{if(v[k]==null){pen=false;return}if(pen)ctx.lineTo(x(i),y(v[k]));else ctx.moveTo(x(i),y(v[k]));pen=true});ctx.strokeStyle=c;ctx.lineWidth=k===7?1.9:1.45;ctx.stroke()}
  let base=view===0?all[0][0]:state.done&&view===2?ref():prev.at(-1)[3],delta=(end[3]/base-1)*100
- $('quote').innerHTML=end[3].toFixed(2)+' <small class="'+(delta>=0?'up':'dn')+'">'+pct(delta)+' '+(view===0?'較開市':view===2?'較入場':view===3?'14:00 較昨收':'較昨收')+'</small>'
+ $('quote').innerHTML=end[3].toFixed(2)+' <small class="'+(delta>=0?'up':'dn')+'">'+pct(delta)+' '+(view===0?'較開市':view===2?'較入場':view===3?time(all.length)+' 較昨收':'較昨收')+'</small>'
  $('range').textContent=time(start)+' – '+time(start+n)+' ET · '+n+' 根'
  $('readout').textContent=time(start+now)+'  '+['開','高','低','收'].map((t,k)=>t+z[k].toFixed(2)).join(' ')
  const H=h-24,extra=84,baseH=H-extra-44,cuts=[0,baseH*.39,baseH*.55+extra,baseH*.80+extra,H],jumps=[1,2,5,10,15,30,60,90,120,180].find(k=>n/k<=width/55)||240
  const pins=tradeMarkers().filter(p=>p.at>=start&&p.at<=start+n)
- const entryX=x(count()-.5-start),exitX=x(count()+30-.5-start)
+ const entryX=x(count()-.5-start),exitX=x(count()+horizon()-.5-start)
  if(view===3){
   const left=Math.max(l,entryX),right=Math.min(r,exitX)
   if(right>left){ctx.fillStyle='#7453d51a';ctx.fillRect(left,22,right-left,H-22)}
