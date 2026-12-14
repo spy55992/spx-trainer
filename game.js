@@ -80,20 +80,23 @@ function explain(){
  return '<h3>點解判「'+names[actual]+'」？</h3><p>'+time(n)+' 以 '+base.toFixed(2)+' 點入場。'+reason+'</p><p>30 分鐘內最高 '+hi.toFixed(2)+'（'+move(hi)+'），最低 '+lo.toFixed(2)+'（'+move(lo)+'）。'+time(n+30)+' 收報 '+today[n+29][3].toFixed(2)+'（'+pct(change)+'），只供覆盤。</p><h3>入場時嘅訊號</h3><p>RSI '+x[7].toFixed(1)+'，MA10 '+(x[4]>x[5]?'高於':'不高於')+' MA20。SNLCSL '+(x[16]===1?'紅線剛上穿綠線':x[16]===-1?'紅線剛下穿綠線':x[8]>x[9]?'紅線在上':'綠線在上或兩線重合')+'，MACDG '+(x[10]>x[11]?'快線在上':'快線未高於慢線')+'。</p><small>只評估指數方向，未計期權時間值、波幅或交易成本。</small>'
 }
 function dialog(t,html){$('title').textContent=t;$('content').innerHTML=html;$('modal').showModal()}
-function help(){dialog('盲測玩法','<p>每題隨機抽取一個交易日，隱藏日期。先看前一交易日全段及當日 09:30–09:59 的 30 根一分鐘 K 棒。可以切換圖表、放大、移動滑桿，或點選圖中 K 棒查看數值。</p><p>以作答時最後一根收市價入場。逐根檢查之後 30 根嘅最高及最低價，先到 +0.20% 判升，先到 −0.20% 判跌，未到判震盪。同一分鐘觸及兩邊，先看開市價，無法分先後按震盪計。</p><p>答對 100 分，每加 5 根扣 2 分，入場同結算時間一齊後移 5 分鐘，最遲 13:30 入場。答錯 0 分。成績與進度儲存在這個瀏覽器。</p><p>紅跌綠升。MA10／20／200 為簡單移動平均線，RSI 為 21 期。SNLCSL 用 5.9 推算紅綠柱、黃區及雙線。紅 ▲ 代表紅線上穿綠線，綠 ▼ 代表紅線下穿綠線，黃 ▲ 代表紅柱升穿 20，MACDG 顯示 DIF、DEA、柱狀差及生死訊號。指標連續計算，只顯示當刻已知部分。</p><p>全年 251 個交易日，扣除首日及兩個提早收市日，共 248 題。每輪不重複。</p>')}
+function help(){dialog('盲測玩法','<p>每題隨機抽取一個交易日，隱藏日期。先看前一交易日全段及當日 09:30–09:59 的 30 根一分鐘 K 棒。可以切換圖表、放大、移動滑桿，或點選圖中 K 棒查看數值。</p><p>以作答時最後一根收市價入場。逐根檢查之後 30 根嘅最高及最低價，先到 +0.20% 判升，先到 −0.20% 判跌，未到判震盪。同一分鐘觸及兩邊，先看開市價，無法分先後按震盪計。</p><p>答對 100 分，每加 5 根扣 2 分，入場同結算時間一齊後移 5 分鐘，最遲 13:30 入場。答錯 0 分。揭曉後可切換「全日至 14:00」，紫色區域為入場後 30 分鐘，其他時間只供覆盤。成績與進度儲存在這個瀏覽器。</p><p>紅跌綠升。MA10／20／200 為簡單移動平均線，RSI 為 21 期。SNLCSL 用 5.9 推算紅綠柱、黃區及雙線。紅 ▲ 代表紅線上穿綠線，綠 ▼ 代表紅線下穿綠線，黃 ▲ 代表紅柱升穿 20，MACDG 顯示 DIF、DEA、柱狀差及生死訊號。指標連續計算，只顯示當刻已知部分。</p><p>全年 251 個交易日，扣除首日及兩個提早收市日，共 248 題。每輪不重複。</p>')}
 function historyView(old=false){let archive=[]
  try{archive=JSON.parse(localStorage.getItem('spx.trainer.v1'))?.log||[]}catch{}
  let l=old?archive:state.log;dialog(old?'舊紀錄 · 14:00':'成績紀錄 · 30 分鐘',(archive.length?'<button onclick="historyView('+!old+')">'+(old?'返回 30 分鐘紀錄':'查看舊版 14:00 成績')+'</button>':'')+'<div class="line"></div>'+metrics(l)+'<p>總分 '+l.reduce((a,r)=>a+r.points,0)+'　·　無提示命中率 '+rate(l.filter(r=>!r.h))+'</p><p>'+names.map((n,i)=>'預測'+n+' '+rate(l.filter(r=>r.choice===i))).join('　')+'</p><button onclick="csv()" '+(old||!l.length?'disabled':'')+'>匯出 CSV</button><p>進度只保存在此瀏覽器。清除網站資料會移除紀錄。</p><table><tr><th>輪／題</th><th>提示</th><th>選擇</th><th>實際</th><th>分數</th></tr>'+l.slice().reverse().map(r=>'<tr><td>'+r.round+' / '+r.num+'</td><td>'+r.h*5+' 根</td><td>'+names[r.choice]+'</td><td class="'+colors[r.actual]+'">'+names[r.actual]+'</td><td>'+r.points+'</td></tr>').join('')+'</table>'+(!l.length?'<p>完成第一題後，成績會在這裡顯示。</p>':''))}
 function csv(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff輪,題,加開根數,選擇,實際,30分鐘末變幅,分數,入場時間,入場價,最高,最低,首次觸及K棒\n'+state.log.map(r=>[r.round,r.num,r.h*5,names[r.choice],names[r.actual],pct(r.change),r.points,time(30+r.h*5),r.entry,r.hi,r.lo,r.minute<0?'':time(30+r.h*5+r.minute)].join(',')).join('\n')],{type:'text/csv'}));a.download='SPX-training.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function tab(j){
- if(busy||j===2&&!state.done)return
- view=j;span=0;start=0;hover=-1
- $('tabs').innerHTML=['前一日','當日'+(state.done?'提示區':''),'入場後 30 分鐘'].slice(0,state.done?3:2).map((s,k)=>'<button class="'+(j===k?'on':'')+'" onclick="tab('+k+')">'+s+'</button>').join('')
+ if(busy||j>=2&&!state.done)return
+ view=j
+ const note=$('windowNote')
+ if(note){note.hidden=j!==3;note.textContent=j===3?'紫色範圍為計分時段 '+time(count())+' – '+time(count()+30)+' ET，其餘只供覆盤。':''}
+ span=0;start=0;hover=-1
+ $('tabs').innerHTML=['前一日','當日'+(state.done?'提示區':''),'入場後 30 分鐘','全日至 14:00'].slice(0,state.done?4:2).map((s,k)=>'<button class="'+(j===k?'on':'')+'" onclick="tab('+k+')">'+s+'</button>').join('')
  $('tools').innerHTML=ma.map((c,k)=>'<button style="color:'+c+'" class="'+(lines[k]?'':'off')+'" onclick="lines['+k+']=!lines['+k+'];this.classList.toggle(\'off\');draw()">MA'+[10,20,200][k]+'</button>').join('')+'<span id="readout"></span>'
  draw()
 }
 const cv=$('chart'),ctx=cv.getContext('2d')
-function bars(){return view===0?prev:today.slice(0,view===2?count()+30:count())}
+function bars(){return view===0?prev:today.slice(0,state.done&&view===3?270:state.done&&view===2?count()+30:count())}
 function zoom(n){const len=bars().length;span=n?Math.max(12,Math.min(len,Math.round((span||len)*(n>0?.58:1.72)))):len;start=len-span;hover=-1;draw()}
 let hit
 function draw(){
@@ -106,10 +109,15 @@ function draw(){
  function label(t,X,Y,color=col,align='left',size=12){ctx.fillStyle=color;ctx.font='500 '+size+'px ui-monospace,Consolas,monospace';ctx.textAlign=align;ctx.fillText(t,X,Y)}
  function curve(k,y,c){ctx.beginPath();let pen=false;b.forEach((v,i)=>{if(v[k]==null){pen=false;return}if(pen)ctx.lineTo(x(i),y(v[k]));else ctx.moveTo(x(i),y(v[k]));pen=true});ctx.strokeStyle=c;ctx.lineWidth=k===7?1.9:1.45;ctx.stroke()}
  let base=view===0?all[0][0]:state.done&&view===2?ref():prev.at(-1)[3],delta=(end[3]/base-1)*100
- $('quote').innerHTML=end[3].toFixed(2)+' <small class="'+(delta>=0?'up':'dn')+'">'+pct(delta)+' '+(view===0?'較開市':view===2?'較入場':'較昨收')+'</small>'
+ $('quote').innerHTML=end[3].toFixed(2)+' <small class="'+(delta>=0?'up':'dn')+'">'+pct(delta)+' '+(view===0?'較開市':view===2?'較入場':view===3?'14:00 較昨收':'較昨收')+'</small>'
  $('range').textContent=time(start)+' – '+time(start+n)+' ET · '+n+' 根'
  $('readout').textContent=time(start+now)+'  '+['開','高','低','收'].map((t,k)=>t+z[k].toFixed(2)).join(' ')
  const H=h-24,extra=84,baseH=H-extra-44,cuts=[0,baseH*.39,baseH*.55+extra,baseH*.80+extra,H],jumps=[1,2,5,10,15,30,60,90,120,180].find(k=>n/k<=width/55)||240
+ const entryX=x(count()-.5-start),exitX=x(count()+30-.5-start)
+ if(view===3){
+  const left=Math.max(l,entryX),right=Math.min(r,exitX)
+  if(right>left){ctx.fillStyle='#7453d51a';ctx.fillRect(left,22,right-left,H-22)}
+ }
  for(let i=0;i<n;i++)if((start+i)%jumps===0){stroke(x(i),0,x(i),H,'#eef1f5');label(time(i+start),x(i),h-6,col,i===0?'left':'center')}
  let max=Math.max(...b.map(v=>v[1])),min=Math.min(...b.map(v=>v[2]))
  lines.forEach((yes,k)=>{if(yes)b.forEach(v=>{if(v[4+k]!=null){max=Math.max(max,v[4+k]);min=Math.min(min,v[4+k])}})})
@@ -147,7 +155,15 @@ function draw(){
  })
  curve(10,my,'#1867cd');curve(11,my,ma[0])
  ctx.setLineDash([4,4])
- if(view===2){let X=x(count()-.5-start);if(X>l&&X<r){stroke(X,23,X,H,purple);label(time(count()),X+3,36,purple)}if(ref()>=min-margin&&ref()<=max+margin)stroke(l,py(ref()),r,py(ref()),purple);for(const [k,c] of [[1.002,up],[.998,dn]]){let y=py(ref()*k);if(y>=25&&y<=cuts[1]-7)stroke(Math.max(l,X),y,r,y,c)}}
+ if(view===2||view===3){
+  const left=Math.max(l,entryX),right=Math.min(r,exitX)
+  if(entryX>=l&&entryX<r){stroke(entryX,23,entryX,H,purple);if(view===2)label(time(count()),entryX+3,36,purple)}
+  if(view===3&&exitX>l&&exitX<=r)stroke(exitX,23,exitX,H,purple)
+  if(right>left)for(const [k,c] of [[1,purple],[1.002,up],[.998,dn]]){
+   const y=py(ref()*k)
+   if(y>=25&&y<=cuts[1]-7)stroke(left,y,right,y,c)
+  }
+ }
  if(hover>=0){stroke(x(now),22,x(now),H,'#afbad0');stroke(l,py(z[3]),r,py(z[3]),'#afbad0')}
  ctx.setLineDash([]);ctx.fillStyle=z[3]>=z[0]?up:dn;ctx.fillRect(r,py(z[3])-10,65,20);label(z[3].toFixed(2),r+32,py(z[3])+4,'#ffffff','center')
  // Keep labels separate from DIF/DEA. The tick stays on the exact candle.
