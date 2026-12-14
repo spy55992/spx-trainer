@@ -231,11 +231,24 @@ function csv(){
  a.href=URL.createObjectURL(new Blob(['\ufeff局,輪,題,加開根數,入場ET,結算ET,原因,模擬年化IV,選擇,入場SPX,結算SPX,模擬行使價,期權買入價,期權結算價,期初USD,成本USD,收回USD,盈虧USD,結餘USD\n'+rows.join('\n')],{type:'text/csv'}))
  a.download='SPX-wallet.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
+function tradeMarkers(){
+ const rec=state.done&&view>=2?state.log.at(-1):null
+ if(!rec||rec.choice===2)return []
+ return [
+  {at:count(),spot:rec.entry,price:rec.buy,title:'買入 '+names[rec.choice],color:'#2057bf'},
+  {at:count()+(rec.minutes||30),spot:rec.exit,price:rec.cents,title:rec.reason||'到時平倉',color:rec.reason==='止賺'?'#007947':rec.reason==='止蝕'?'#c6283d':'#995500'}
+ ]
+}
 function tab(j){
  if(busy||j>=2&&!state.done)return
  view=j
  const note=$('windowNote')
- if(note){note.hidden=j!==3;note.textContent=j===3?'紫色範圍為結算觀察時段 '+time(count())+' – '+time(count()+30)+' ET，其餘只供覆盤。':''}
+ if(note){
+  const pins=tradeMarkers()
+  note.hidden=j<2
+  note.innerHTML=pins.length?'<div class="fills">'+pins.map(p=>'<div style="color:'+p.color+'"><b>'+time(p.at)+' '+p.title+' '+money(p.price)+'</b><br>SPX '+p.spot.toFixed(2)+'</div>').join('')+'</div>':'觀望不買 · '+time(count())+' – '+time(count()+30)+' ET'
+  if(j===3)note.innerHTML+='<small>紫色區域為完整 30 分鐘觀察時段</small>'
+ }
  span=0;start=0;hover=-1
  $('tabs').innerHTML=['前一日','當日'+(state.done?'提示區':''),'入場後 30 分鐘','全日至 14:00'].slice(0,state.done?4:2).map((s,k)=>'<button class="'+(j===k?'on':'')+'" onclick="tab('+k+')">'+s+'</button>').join('')
  $('tools').innerHTML=ma.map((c,k)=>'<button style="color:'+c+'" class="'+(lines[k]?'':'off')+'" onclick="lines['+k+']=!lines['+k+'];this.classList.toggle(\'off\');draw()">MA'+[10,20,200][k]+'</button>').join('')+'<span id="readout"></span>'
@@ -259,6 +272,7 @@ function draw(){
  $('range').textContent=time(start)+' – '+time(start+n)+' ET · '+n+' 根'
  $('readout').textContent=time(start+now)+'  '+['開','高','低','收'].map((t,k)=>t+z[k].toFixed(2)).join(' ')
  const H=h-24,extra=84,baseH=H-extra-44,cuts=[0,baseH*.39,baseH*.55+extra,baseH*.80+extra,H],jumps=[1,2,5,10,15,30,60,90,120,180].find(k=>n/k<=width/55)||240
+ const pins=tradeMarkers().filter(p=>p.at>=start&&p.at<=start+n)
  const entryX=x(count()-.5-start),exitX=x(count()+30-.5-start)
  if(view===3){
   const left=Math.max(l,entryX),right=Math.min(r,exitX)
@@ -267,9 +281,10 @@ function draw(){
  for(let i=0;i<n;i++)if((start+i)%jumps===0){stroke(x(i),0,x(i),H,'#eef1f5');label(time(i+start),x(i),h-6,col,i===0?'left':'center')}
  let max=Math.max(...b.map(v=>v[1])),min=Math.min(...b.map(v=>v[2]))
  lines.forEach((yes,k)=>{if(yes)b.forEach(v=>{if(v[4+k]!=null){max=Math.max(max,v[4+k]);min=Math.min(min,v[4+k])}})})
+ for(const p of pins){max=Math.max(max,p.spot);min=Math.min(min,p.spot)}
  const margin=Math.max(.5,(max-min)*.08),m=Math.max(.1,...b.flatMap(v=>v.slice(10,13).map(Math.abs)))*1.09
  function pane(idx,low,high,ticks){
- const t=cuts[idx]+25+(idx===3?22:0),bt=cuts[idx+1]-7-(idx===3?22:0),y=a=>bt-(bt-t)*(a-low)/(high-low)
+ const t=cuts[idx]+25+(idx===0&&pins.length?28:0)+(idx===3?22:0),bt=cuts[idx+1]-7-(idx===3?22:0),y=a=>bt-(bt-t)*(a-low)/(high-low)
  stroke(0,cuts[idx],w,cuts[idx],'#d4dce7')
  ticks.forEach(a=>{stroke(l,y(a),r,y(a),'#e5ebf0');label(idx===0||idx===3?a.toFixed(2):a,r+6,y(a)+4)})
  return y}
@@ -301,15 +316,6 @@ function draw(){
  })
  curve(10,my,'#1867cd');curve(11,my,ma[0])
  ctx.setLineDash([4,4])
- if(view===2||view===3){
-  const left=Math.max(l,entryX),right=Math.min(r,exitX)
-  if(entryX>=l&&entryX<r){stroke(entryX,23,entryX,H,purple);if(view===2)label(time(count()),entryX+3,36,purple)}
-  if(view===3&&exitX>l&&exitX<=r)stroke(exitX,23,exitX,H,purple)
-  if(right>left)for(const [k,c] of [[1,purple]]){
-   const y=py(ref()*k)
-   if(y>=25&&y<=cuts[1]-7)stroke(left,y,right,y,c)
-  }
- }
  if(hover>=0){stroke(x(now),22,x(now),H,'#afbad0');stroke(l,py(z[3]),r,py(z[3]),'#afbad0')}
  ctx.setLineDash([]);ctx.fillStyle=z[3]>=z[0]?up:dn;ctx.fillRect(r,py(z[3])-10,65,20);label(z[3].toFixed(2),r+32,py(z[3])+4,'#ffffff','center')
  // Keep labels separate from DIF/DEA. The tick stays on the exact candle.
@@ -338,6 +344,32 @@ function draw(){
   const summary=marks.join('　')
   signalList.hidden=!marks.length
   if(signalList.textContent!==summary)signalList.textContent=summary
+ }
+ // A fill belongs to the minute boundary, not the next candle's close.
+ if(pins.length){
+  const tags=pins.map(p=>{
+   const X=x(p.at-start-.5),Y=py(p.spot)
+   const t=(compact?p.title.split(' ')[0]:p.title)+' '+time(p.at)
+   ctx.font='bold 12px system-ui,sans-serif'
+   const size=Math.min(width/2-3,Math.ceil(ctx.measureText(t).width)+14)
+   return {...p,X,Y,t,size,left:Math.max(l,Math.min(r-size,X-size/2))}
+  })
+  if(tags.length===2&&tags[0].left+tags[0].size+5>tags[1].left){
+   const [a,b]=tags
+   a.left=Math.max(l,Math.min(r-a.size-b.size-5,(a.X+b.X-a.size-b.size-5)/2))
+   b.left=a.left+a.size+5
+  }
+  for(const {X,Y,t,size,left,color} of tags){
+   ctx.setLineDash([5,3])
+   stroke(X,50,X,H,color,1.45)
+   ctx.setLineDash([])
+   stroke(X,50,Math.max(left+5,Math.min(left+size-5,X)),43,color,1.5)
+   ctx.fillStyle=color;ctx.fillRect(left,23,size,21)
+   ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 12px system-ui,sans-serif'
+   ctx.fillText(t,left+size/2,38,size-6)
+   ctx.beginPath();ctx.arc(X,Y,4.5,0,2*Math.PI);ctx.fillStyle=color;ctx.fill()
+   ctx.strokeStyle='white';ctx.lineWidth=1.6;ctx.stroke()
+  }
  }
  hit={l,width,n}
 }
