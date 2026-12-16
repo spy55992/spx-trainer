@@ -97,20 +97,45 @@ header{padding:5px 6px}.action{padding:5px}.action b{font-size:12px}
 #musicList button[aria-pressed=true]{background:#5440c0;color:white}
 #mixPanel .primary{margin-top:9px}
 @media(max-width:390px){.links button{padding-inline:5px}#playerBtn{max-width:25%}}
+
+#marketButton{width:100%;margin:0 0 6px;background:#eeeaff;color:#452ba6;font-weight:bold;padding:6px}
+#marketUI{width:min(420px,95vw);max-height:94dvh;padding:18px;color:#251d51}
+#marketUI h2{margin:0 0 10px}
+.marketFields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+.marketFields select{display:block;width:100%;font-size:16px;padding:9px;border:1px solid #cbc6e5;border-radius:9px;background:#f6f5ff;color:#39248d}
+#coverage{font-size:14px;color:#4930ad;font-weight:bold}
+#marketUI .wide,#marketUI details{margin-top:12px}
+#marketUI summary{cursor:pointer;color:#4930ad}
+.levelHeading button{color:#4732a9}
 </style>
-<header><div class="brand"><svg viewBox="0 0 78 70" aria-hidden="true" stroke="#24204f" stroke-width="3" stroke-linejoin="round"><path fill="#ffb52e" d="M24 20 16 3 32 10 39 1 47 10 62 3 55 21Z"/><path fill="#ffc83e" d="M7 34Q11 15 27 19H51Q67 15 71 34L76 55Q75 73 60 64L49 54H29L18 64Q3 73 2 55Z"/><path fill="#fff4be" d="M7 32Q13 14 27 18H51Q65 14 71 32L74 48Q74 64 62 57L50 48H28L16 57Q4 64 4 48Z"/><rect x="25" y="25" width="28" height="18" rx="8" fill="#292154"/><path stroke="#66f8d6" stroke-linecap="round" d="M33 31v4m12-4v4"/><path stroke-width="4" d="M11 35h11m-5.5-5.5v11"/><circle cx="60" cy="39" r="3.4" fill="#f75080"/><circle cx="65" cy="30" r="3.4" fill="#5ce4c5"/></svg><div>SPX500 <span>末日期權大激鬥</span></div></div><div class="links"><b id="points"></b><button id="playerBtn" title="切換或新增玩家" onclick="profiles()">玩家 ID</button><button onclick="requestRound()">開新局</button><button onclick="historyView()">成績紀錄</button><button onclick="soundtrack.open()" aria-label="音樂及音效" title="音樂及音效">♫</button><button onclick="help()">玩法</button></div></header>
-<main><div id="hud" aria-label="本局戰況"></div><div id="warn"></div><div class="grid"><section class="board"><div id="challenge"></div><div class="row action"><b id="qnum" aria-live="polite"></b><button id="alerts" hidden onclick="notifications(true)">市場快訊</button><button id="more" class="primary" onclick="hint()">＋5 根 K 棒</button></div><div id="liveBar" hidden></div><nav><div><h1>標普 500 <small> · 1 分鐘</small></h1><div id="quote">載入行情中…</div></div><div class="tabs" id="tabs"></div></nav><div hidden id="windowNote" style="padding:7px 12px;background:#f1edff;color:#5147a6;font-size:14px"></div>
+<header><div class="brand"><svg viewBox="0 0 78 70" aria-hidden="true" stroke="#24204f" stroke-width="3" stroke-linejoin="round"><path fill="#ffb52e" d="M24 20 16 3 32 10 39 1 47 10 62 3 55 21Z"/><path fill="#ffc83e" d="M7 34Q11 15 27 19H51Q67 15 71 34L76 55Q75 73 60 64L49 54H29L18 64Q3 73 2 55Z"/><path fill="#fff4be" d="M7 32Q13 14 27 18H51Q65 14 71 32L74 48Q74 64 62 57L50 48H28L16 57Q4 64 4 48Z"/><rect x="25" y="25" width="28" height="18" rx="8" fill="#292154"/><path stroke="#66f8d6" stroke-linecap="round" d="M33 31v4m12-4v4"/><path stroke-width="4" d="M11 35h11m-5.5-5.5v11"/><circle cx="60" cy="39" r="3.4" fill="#f75080"/><circle cx="65" cy="30" r="3.4" fill="#5ce4c5"/></svg><div><b id="brandName">SPX500</b> <span>末日期權大激鬥</span></div></div><div class="links"><b id="points"></b><button id="playerBtn" title="切換或新增玩家" onclick="profiles()">玩家 ID</button><button onclick="requestRound()">開新局</button><button onclick="historyView()">成績紀錄</button><button onclick="soundtrack.open()" aria-label="音樂及音效" title="音樂及音效">♫</button><button onclick="help()">玩法</button></div></header>
+<main><button id="marketButton" onclick="marketMenu()">戰區 · 月份挑戰 ▾</button>
+<dialog id="marketUI" aria-label="戰區及月份">
+<h2>揀戰區</h2>
+<div class="marketFields"><label>玩法<select id="gamePick" onchange="viewRange()"><option value="month">月份挑戰</option><option value="random">隨機挑戰</option></select></label>
+<label>股票 / 指數<select id="stockPick" onchange="viewStock()"></select></label></div>
+<div id="calendarFields"><div class="marketFields"><label>年份<select id="yearPick" onchange="viewYear()"></select></label><label>月份<select id="monthPick" onchange="viewRange()"></select></label></div></div>
+<p id="coverage" aria-live="polite"></p>
+<small>月份挑戰按日期順序，每日一題。只計有齊資料嘅日子，可能未齊全月。最後一日結算，少過 $700 提早出局。所有期權價格及即日到期合約均為遊戲模擬。</small>
+<button class="primary wide" id="enterMarket" onclick="enterMarket()">進入戰區</button>
+<details><summary>載入富途資料</summary>
+<p>選取 US 資料夾，或揀同一隻股票嘅多個年份 CSV。只喺本機讀取，重新開網頁要再選檔，進度會保留。</p>
+<button onclick="document.getElementById('usDir').click()">揀 US 資料夾</button> <button onclick="document.getElementById('usFiles').click()">揀 CSV</button>
+<input type="file" id="usDir" webkitdirectory multiple hidden onchange="importUS(this)"><input type="file" id="usFiles" multiple accept=".csv" hidden onchange="importUS(this)">
+</details><button class="wide" onclick="document.getElementById('marketUI').close()">返回</button>
+</dialog>
+<div id="hud" aria-label="本局戰況"></div><div id="warn"></div><div class="grid"><section class="board"><div id="challenge"></div><div class="row action"><b id="qnum" aria-live="polite"></b><button id="alerts" hidden onclick="notifications(true)">市場快訊</button><button id="more" class="primary" onclick="hint()">＋5 根 K 棒</button></div><div id="liveBar" hidden></div><nav><div><h1><span id="assetName">標普 500</span> <small> · 1 分鐘</small></h1><div id="quote">載入行情中…</div></div><div class="tabs" id="tabs"></div></nav><div hidden id="windowNote" style="padding:7px 12px;background:#f1edff;color:#5147a6;font-size:14px"></div>
 <div class="tools" id="tools"></div><canvas id="chart" aria-label="一分鐘 K 線、RSI、SNLCSL 及 MACDG 互動圖表"></canvas><div id="macSignals" aria-label="MACDG 訊號時間" style="padding:6px 12px;font:600 13px/1.7 system-ui;color:#394567;max-height:82px;overflow:auto;border-top:1px solid var(--line);word-spacing:1px" hidden></div>
 <div class="row bottom"><span id="range"></span><div><button onclick="zoom(1)">放大 ＋</button> <button onclick="zoom(-1)">縮小 −</button> <button onclick="zoom(0)">全段</button></div></div><input hidden id="pan" type="range" min="0" aria-label="移動圖表時間" style="width:94%;margin:0 3% 12px;accent-color:#5147bb" oninput="start=+this.value;draw()"></section>
-<div id="homeSide"><aside id="side">準備題庫…</aside></div></div><p class="risk">股票市場瞬息萬變，請勿借錢炒股。</p><div class="foot">美東時間 ET　·　SPX 500 歷史分鐘數據　·　指標沿用 SPX Lab 5.9　·　模擬訓練用途</div></main>
+<div id="homeSide"><aside id="side">準備題庫…</aside></div></div><p class="risk">股票市場瞬息萬變，請勿借錢炒股。</p><div class="foot">美東時間 ET　·　歷史分鐘數據　·　指標沿用 SPX Lab 5.9　·　模擬訓練用途</div></main>
 <dialog id="mixPanel" aria-label="音樂及音效">
 <h3>♫ 戰場音樂</h3>
 <div class="row"><button id="bgChoice" onclick="soundtrack.toggle('music')"></button><button id="fxChoice" onclick="soundtrack.toggle('fx')"></button></div>
 <button class="wide" style="margin:9px 0 4px" id="dynamicChoice" onclick="soundtrack.toggle('dynamic')"></button>
 <small>蝕得愈多，心跳愈快。資金超過目標八成，鼓點同旋律會逐步加強。浮蝕時只加心跳。</small>
 <label>音量<input id="mixVolume" type="range" min="0" max="100" oninput="soundtrack.gain(this.value)"></label>
-<h3>試聽戰區主題曲</h3><small>而家玩緊 SPX。試聽其他音樂唔會轉戰區。</small>
+<h3>試聽戰區主題曲</h3><small>試聽其他音樂唔會轉戰區。</small>
 <div id="musicList"></div>
 <button class="primary wide" onclick="document.getElementById('mixPanel').close()">返回遊戲</button></dialog>
 <dialog id="levelPanel" aria-label="選擇難度"></dialog><div id="dock" hidden></div><dialog id="tradeSheet"><div class="row"><b>揀玩法同合約</b><button onclick="closeTrade()">返回圖表</button></div></dialog><dialog id="modal" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button onclick="$('modal').close()">關閉</button></div><div id="content"></div></dialog>
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=dynamic1"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=market1"></script></html>

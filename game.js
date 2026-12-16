@@ -1,5 +1,167 @@
-const $=id=>document.getElementById(id),key=location.search.includes('practice=1')?'spx.demo.wallet1':'spx.trainer.wallet1',names=['CALL','PUT','觀望'],colors=['up','dn'],verdict=['輸','未達標','贏'],tone=['dn','flat','up'],ma=['#c37700','#1867cd','#9047c9'],pad=x=>String(x).padStart(2,'0'),time=i=>pad(Math.floor((570+i)/60))+':'+pad((570+i)%60),pct=x=>(x>0?'+':'')+x.toFixed(2)+'%',rate=a=>a.length?(100*a.filter(x=>x.ok).length/a.length).toFixed(1)+'%':'—'
-function shuffled(last){let q=questions.slice();for(let i=q.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]]}if(q[0]===last)[q[0],q[1]]=[q[1],q[0]];return q}
+let $=id=>document.getElementById(id),key=location.search.includes('practice=1')?'spx.demo.wallet1':'spx.trainer.wallet1',names=['CALL','PUT','觀望'],colors=['up','dn'],verdict=['輸','未達標','贏'],tone=['dn','flat','up'],ma=['#c37700','#1867cd','#9047c9'],pad=x=>String(x).padStart(2,'0'),time=i=>pad(Math.floor((570+i)/60))+':'+pad((570+i)%60),pct=x=>(x>0?'+':'')+x.toFixed(2)+'%',rate=a=>a.length?(100*a.filter(x=>x.ok).length/a.length).toFixed(1)+'%':'—'
+function parseMarket(texts){
+ const byDate=new Map()
+ for(const csv of texts){
+  const lines=csv.replace(/^\uFEFF/,'').split(/\r?\n/)
+  if(!/^date,time,open,high,low,close(,|$)/.test(lines[0]))throw Error('需要富途 1 分鐘 CSV')
+  for(let i=1;i<lines.length;i++){
+   const [d,t,o,h,l,c]=lines[i].split(',')
+   if(!/^20\d\d-\d\d-\d\d$/.test(d)||!/^\d\d:[0-5]\d$/.test(t))continue
+   const j=Number(t.slice(0,2))*60+Number(t.slice(3))-570
+   if(j<0||j>=390||!(+l>0&&+l<=Math.min(+o,+c)&&Math.max(+o,+c)<=+h&&Number.isFinite(+h)))continue
+   if(!byDate.has(d))byDate.set(d,new Map())
+   byDate.get(d).set(j,[+o,+h,+l,+c])
+  }
+ }
+ const dates=Array.from(byDate.keys()).sort(),valid=[],days=[],first=[]
+ for(let i=0;i<dates.length;i++){
+  const d=dates[i],m=byDate.get(d),n=m.size
+  if(![210,390].includes(n)||!m.has(n-1)||Math.max(...m.keys())!==n-1){days.push(null);continue}
+  days.push(Array.from({length:n},(_,j)=>m.get(j)))
+  first[i]=!days[i-1]||Date.parse(d)-Date.parse(dates[i-1])>4*86400000
+  if(!first[i]&&n===390)valid.push(i)
+ }
+ if(!valid.length)throw Error('未有可用題目，請加入前一個交易日同完整交易日。')
+ return {dates,valid,days,first}
+}
+function prepareMarket(db,ids){
+ const need=new Set(ids.flatMap(i=>[i-1,i])),out=[],last=ids.at(-1)
+ let closes,mac,red,green,fast,slow,dea,prev,up,dn,um,am,uh,ah,diff,n
+ const cap=x=>Math.min(100,Math.max(0,x))
+ const avg=(a,k)=>a.slice(-k).reduce((s,x)=>s+x,0)/k
+ for(let i=0;i<=last;i++){
+  const day=db.days[i]
+  if(!day)continue
+  if(db.first[i]){
+   closes=[];mac=[];red=[];green=[];fast=slow=prev=day[0][3]
+   n=dea=up=dn=um=am=uh=ah=diff=0
+  }
+  const keep=need.has(i)
+  if(keep)out[i]=[]
+  let side=0,oldRed=0
+  for(const row of day){
+   const c=row[3],d=c-prev,p=Math.max(0,d),a=Math.abs(d),len=Math.min(n||1,21)
+   prev=c;up+=(p-up)/len;dn+=(Math.max(-d,0)-dn)/len
+   if(n===1){um=uh=p;am=ah=a}
+   else{um+=(p-um)/50;am+=(a-am)/50;uh+=(p-uh)/40;ah+=(a-ah)/40}
+   const r=cap(7.5*((am?100*um/am:0)-50)),y=cap(3.5*((ah?100*uh/ah:0)-30))
+   red.push(r);green.push(100-y);closes.push(c)
+   if(red.length>10){red.shift();green.shift()}
+   if(closes.length>200)closes.shift()
+   fast+=(c-fast)*2/13;slow+=(c-slow)*2/27
+   const dif=fast-slow
+   dea+=(dif-dea)/5;mac.push(dif);if(mac.length>250)mac.shift()
+   if(keep){
+    const ma=k=>closes.length>=k?avg(closes,k):null
+    const m10=ma(10),rr=avg(red,red.length),gg=avg(green,green.length),sign=Math.sign(rr-gg)
+    let tag=''
+    if(diff<=0&&dif>dea)tag=dea< -1?(dif<.8*Math.min(...mac)?'生▲強':'生▲'):dea<0?'生▲假':'⬆'
+    if(diff>=0&&dif<dea)tag=dea<=0?'⬇':m10!=null&&c<m10?(dif>.8*Math.max(...mac)?'死▼危':'死▼'):''
+    out[i].push([...row,m10,ma(20),ma(200),up+dn?100*up/(up+dn):50,rr,gg,dif,dea,dif-dea,tag,r,y,side&&sign!==side?sign:0,out[i].length>0&&oldRed<=20&&r>20])
+    oldRed=r;if(sign)side=sign
+   }
+   n++;diff=dif-dea
+  }
+ }
+ return out
+}
+const baseKey=key,originalQuestions=questions.slice(),localUS=window.futuUS||{},imports=new Map()
+let ticker='SPX',month='',source='builtin',bank=null,customDates=null,pending=null,requestNo=0
+const gameDates=()=>customDates||sessionDates
+const marketLabel=()=>ticker+' · '+(month||'隨機')
+const spacing=()=>ticker==='SPX'?5:1
+function choices(id,list,preferred){
+ const el=$(id)
+ el.innerHTML=list.map(x=>'<option value="'+x+'">'+x+'</option>').join('')
+ el.value=list.includes(preferred)?preferred:list.at(-1)
+}
+function marketMenu(){
+ if(busy||state.position)return
+ const keys=[...new Set([...Object.keys(localUS),...imports.keys()])].sort()
+ choices('stockPick',keys.length?keys:['SPX'],ticker)
+ $('marketUI').showModal()
+ viewStock()
+}
+async function viewStock(){
+ const id=++requestNo,symbol=$('stockPick').value
+ pending=null;$('enterMarket').disabled=true;$('coverage').textContent='整理緊 K 棒…'
+ try{
+  let db=null,src='builtin'
+  if(imports.has(symbol)){
+   src='csv';db=parseMarket(await Promise.all(imports.get(symbol).map(f=>f.text())))
+  }else if(localUS[symbol]){
+   src='us'
+   const stream=new Blob([Uint8Array.from(atob(localUS[symbol]),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))
+   db=parseMarket([await new Response(stream).text()])
+  }
+  if(id!==requestNo)return
+  const dates=db?.dates||sessionDates,ids=db?.valid||originalQuestions
+  pending={db,src,symbol,dates,ids,months:[...new Set(ids.map(i=>dates[i].slice(0,7)))]}
+  choices('yearPick',[...new Set(pending.months.map(x=>x.slice(0,4)))],month.slice(0,4))
+  viewYear()
+ }catch(e){if(id===requestNo)$('coverage').textContent=e.message}
+}
+function viewYear(){
+ if(!pending)return
+ choices('monthPick',pending.months.filter(m=>m.startsWith($('yearPick').value)).map(x=>x.slice(5)),month.slice(5))
+ viewRange()
+}
+function viewRange(){
+ const byMonth=$('gamePick').value==='month'
+ $('calendarFields').hidden=!byMonth
+ if(!pending)return
+ const p=pending
+ p.month=byMonth?$('yearPick').value+'-'+$('monthPick').value:''
+ p.selected=p.ids.filter(i=>p.dates[i].startsWith(p.month))
+ const days=p.selected.map(i=>p.dates[i])
+ $('coverage').textContent=(p.db?'富途 CSV':'內置 SPX')+' · '+days.length+' 題 · '+days[0]+' 至 '+days.at(-1)
+ $('enterMarket').disabled=!days.length
+}
+function importUS(input){
+ const files=Array.from(input.files).filter(f=>!f.webkitRelativePath?.includes('/Volume/')).sort((a,b)=>Number(a.name.match(/_(\d+)\.csv$/)?.[1]||0)-Number(b.name.match(/_(\d+)\.csv$/)?.[1]||0))
+ const groups=new Map()
+ for(const f of files){
+  const symbol=f.name.match(/^US\.\.?([A-Z0-9]{1,10})-[\d_-]+_1m_\d+\.csv$/i)?.[1].toUpperCase()
+  if(!symbol||symbol==='VIX')continue
+  if(!groups.has(symbol))groups.set(symbol,[])
+  groups.get(symbol).push(f)
+ }
+ input.value=''
+ if(!groups.size){$('coverage').textContent='搵唔到富途 1 分鐘 CSV，請保留原檔名。';return}
+ for(const [symbol,files] of groups)imports.set(symbol,files)
+ choices('stockPick',[...new Set([...Object.keys(localUS),...imports.keys()])].sort(),groups.has('SPX')?'SPX':groups.keys().next().value)
+ viewStock()
+}
+async function enterMarket(){
+ if(!pending?.selected?.length||state.position||busy)return
+ const p=pending
+ $('enterMarket').disabled=true
+ $('coverage').textContent='計算指標中…'
+ await new Promise(resolve=>setTimeout(resolve,30))
+ if(p!==pending||!$('marketUI').open||busy)return
+ const nextKey=baseKey+(p.month||p.db?'.market.'+(p.db?'futu':'base')+'.'+p.symbol+'.'+(p.month||'random'):'')
+ const available=new Set(p.selected.map(i=>p.dates[i]))
+ for(let i=0;i<roster.names.length;i++){
+  const record=read(i?nextKey+'.'+playerID(i):nextKey)
+  if(record?.deckDates?.some(d=>!available.has(d))){
+   $('coverage').textContent='舊存檔需要更多日期，請連同原本年份嘅 CSV 一齊載入。原有進度已保留。'
+   $('enterMarket').disabled=false;return
+  }
+ }
+ const nextBank=p.db?prepareMarket(p.db,p.selected):null
+ if(state.level!=null)save()
+ stopReplay();$('modal').close();$('levelPanel').close();$('marketUI').close()
+ bank=nextBank;customDates=p.db?.dates||null;source=p.src;month=p.month;ticker=p.symbol
+ questions.splice(0,questions.length,...p.selected)
+ key=nextKey
+ memory.clear();state=getPlayer(roster.active);selected=null;replay=[];pending=null
+ $('assetName').textContent=ticker
+ $('brandName').textContent=ticker
+ $('marketButton').textContent=marketLabel()+' ▾'
+ await load()
+}
+
+function shuffled(last){if(month)return questions.slice();let q=questions.slice();for(let i=q.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]]}if(q.length>1&&q[0]===last)[q[0],q[1]]=[q[1],q[0]];return q}
 const rosterKey=key+'.players',memory=new Map()
 function read(keyName){
  try{return JSON.parse(localStorage.getItem(keyName))}catch{return null}
@@ -17,6 +179,16 @@ function getPlayer(i){
  if(memory.has(i))return memory.get(i)
  const file=read(i?key+'.'+playerID(i):key)
  const s=file||{cash:1000,session:1,deck:shuffled(),i:0,h:0,log:[],done:false,round:1}
+ if(file&&s.deckDates){
+  const lookup=new Map(questions.map(i=>[gameDates()[i],i]))
+  const keep=s.deckDates.map(d=>lookup.get(d))
+  if(keep.some(x=>x==null)){
+   throw Error('今次匯入嘅日期唔齊，請連同原本年份嘅 CSV 一齊載入。原有進度已保留。')
+  }else{
+   const seen=new Set(keep)
+   s.deck=keep.concat(questions.filter(x=>!seen.has(x)&&(!month||x>keep.at(-1))))
+  }
+ }
  if(!s.zeroBased){
   for(const r of s.log)r.num=Math.max(0,r.num-1)
   s.zeroBased=true
@@ -69,15 +241,16 @@ const levels=[
 ]
 const warning='股票市場瞬息萬變，請勿借錢炒股。'
 const level=()=>levels[state.level]||levels[3]
-const passed=()=>state.done&&state.cash>=level().goal
-const finished=()=>state.done&&(state.cash<700||passed())
+const monthEnd=()=>!!month&&state.done&&state.i===state.deck.length-1
+const passed=()=>state.done&&state.cash>=level().goal&&(!month||monthEnd())
+const finished=()=>state.done&&(state.cash<700||passed()||monthEnd())
 const liveLimit=()=>270-count()
 function chooseLevel(){
  if(state.position||busy)return
  const fresh=state.level==null
  const panel=$('levelPanel')
- panel.innerHTML='<div class="levelHeading"><small>SPX500　·　末日期權大激鬥</small><h2>揀個難度，開始挑戰！</h2></div>'+
- '<p>'+(fresh?'由第 0 題出發，賺到目標就通關！':finished()?'今局成績已保存。揀個難度再玩！':'選擇難度會結束今局，保留過往紀錄。')+'</p>'+
+ panel.innerHTML='<div class="levelHeading"><button onclick="marketMenu()">'+marketLabel()+' · 揀戰區 / 月份 ▾</button><h2>揀個難度，開始挑戰！</h2></div>'+
+ '<p>'+(fresh?'由第 0 題出發，挑戰你嘅目標！':finished()?'今局成績已保存。揀個難度再玩！':'選擇難度會結束今局，保留過往紀錄。')+'</p>'+
  '<div class="levelRow captions"><span>難度</span><span>起始資金</span><span>通關目標</span></div>'+
  levels.map((v,i)=>'<button class="levelRow lvl'+i+'" onclick="newRound('+i+')"><b>'+v.icon+' '+v.label+'</b><span>'+usd(v.cash)+'</span><strong>'+usd(v.goal)+'</strong></button>').join('')+
  '<small>模擬美元 · 平倉後少過 $700 就會出局。</small><p class="risk">'+warning+'</p>'+
@@ -95,9 +268,9 @@ function finishCard(r,sparks,title){
  const v=level(),a=statsFor(state.log.filter(x=>x.session===state.session))
  const won=passed()
  const items=[['交易日',a.days+' 日'],['有買賣 / 觀望',a.traded+' / '+a.skipped+' 日'],['單日最多賺',a.high?signed(a.high):'未有盈利'],['單日最多蝕',a.low?signed(a.low):'未有虧損'],['最長持倉',a.longest==null?'—':a.longest+' 分鐘'],['最短持倉',a.shortest==null?'—':a.shortest+' 分鐘']]
- dialog('第 '+state.session+' 局 · '+v.label+' · '+dayKey(),'<div class="prize finalCard '+(won?'won':'lost')+'">'+sparks+'<h2>'+(won?'🏆 成功通關！':'今局完結，抖一抖！')+'</h2><small>最後一鋪 '+names[r.choice]+' · '+signed(r.pnl)+'</small><br><b>'+usd(v.cash)+' → '+usd(state.cash)+'</b><p>'+(won?title+' 目標 '+usd(v.goal)+' 已完成。':'結餘少過 $700，成績已保存。')+'</p></div>'+
+ dialog('第 '+state.session+' 局 · '+v.label+' · '+marketLabel()+' · '+dayKey(),'<div class="prize finalCard '+(won?'won':'lost')+'">'+sparks+'<h2>'+(won?'🏆 成功通關！':monthEnd()&&state.cash>=700?'月份挑戰完成！':'今局完結，抖一抖！')+'</h2><small>最後一鋪 '+names[r.choice]+' · '+signed(r.pnl)+'</small><br><b>'+usd(v.cash)+' → '+usd(state.cash)+'</b><p>'+(won?title+' 目標 '+usd(v.goal)+' 已完成。':monthEnd()&&state.cash>=700?'本月 '+signed(state.cash-v.cash)+'，未達通關目標。':'結餘少過 $700，成績已保存。')+'</p></div>'+
  '<div class="totals">'+items.map(([k,n])=>'<div><small>'+k+'</small><b>'+n+'</b></div>').join('')+'</div>'+
- '<p class="risk">'+warning+'</p>'+recapButtons()+'<div class="resultNav"><button onclick="dismissResult()">睇返走勢</button><button class="primary" onclick="continueGame()">再揀難度</button></div>')
+ (month?'<p>本月最高結餘 '+usd(Math.max(v.cash,...state.log.filter(x=>x.session===state.session).map(x=>x.after)))+' · '+(state.log.some(x=>x.session===state.session&&x.after>=v.goal)?'曾經達標':'未達標')+'</p>':'')+'<p class="risk">'+warning+'</p>'+recapButtons()+'<div class="resultNav"><button onclick="dismissResult()">睇返走勢</button><button class="primary" onclick="continueGame()">再揀難度</button></div>')
 }
 function requestRound(){
  if(state.position)return dialog('持倉中','請先賣出，才可開新局。')
@@ -161,11 +334,11 @@ function greeks(s,k,t,j,iv){
  return 'Δ '+(normal(d)-j).toFixed(3)+'　Γ '+(Math.exp(-d*d/2)/(Math.sqrt(2*Math.PI)*s*v)).toFixed(4)+'　Θ '+(premium(s,k,t-1,j,iv)-premium(s,k,t,j,iv)).toFixed(3)+'/分'
 }
 function chain(){
- const s=ref(),t=390-count(),iv=volatility(count()),mid=Math.round(s/5)*5,rows=[]
+ const s=ref(),t=390-count(),iv=volatility(count()),mid=Math.round(s/spacing())*spacing(),rows=[]
  for(let i=0;i<200;i++){
-  const k=mid+i*5,low=mid-i*5
+  const k=mid+i*spacing(),low=mid-i*spacing()
   if(quote(s,k,t,0,iv)<=200&&quote(s,low,t,1,iv)<=200){
-   for(let strike=low;strike<=k;strike+=5)rows.push([quote(s,strike,t,0,iv),quote(s,strike,t,1,iv),strike])
+   for(let strike=low;strike<=k;strike+=spacing())rows.push([quote(s,strike,t,0,iv),quote(s,strike,t,1,iv),strike])
    break
   }
  }
@@ -201,12 +374,12 @@ function result(choice,strike,tp=state.tp,sl=state.sl,limit=HOLD){
 }
 let selected=null,replayTimer
 function stopReplay(){if(replayTimer){clearInterval(replayTimer);replayTimer=null}}
-function save(){write(roster.active?key+'.'+playerID(roster.active):key,state);write(rosterKey,roster)}
+function save(){if(bank||month)state.deckDates=state.deck.map(i=>gameDates()[i]);write(roster.active?key+'.'+playerID(roster.active):key,state);write(rosterKey,roster)}
 async function unpack(i){const stream=new Blob([Uint8Array.from(atob(packed[i]),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));return new Response(stream).json()}
 async function load(){
  if(state.level==null){chooseLevel();return}
  busy=true;hit=null;let i=state.deck[state.i];$('side').textContent='準備行情…';$('chart').style.visibility='hidden'
- try{[prev,today]=await Promise.all([unpack(i-1),unpack(i)]);flow(prev,seeds[i-1],i===1);flow(today,seeds[i],false);busy=false;save();$('chart').style.visibility='visible';render()}catch(e){$('side').textContent='未能載入題目，請用最新版 Chrome、Edge 或 Safari 重新開啟。';console.error(e)}
+ try{if(bank){prev=bank[i-1];today=bank[i]}else{[prev,today]=await Promise.all([unpack(i-1),unpack(i)]);flow(prev,seeds[i-1],i===1);flow(today,seeds[i],false)}busy=false;save();$('chart').style.visibility='visible';render()}catch(e){$('side').textContent='未能載入題目，請用最新版 Chrome、Edge 或 Safari 重新開啟。';console.error(e)}
 }
 function hint(){if(state.level==null||state.position||busy||state.done||state.h>=MAX_HINTS)return;selected=null;state.h++;save();render()}
 function pick(j,k){
@@ -235,13 +408,13 @@ function answer(choice){
  state.cash=cash+trade.pnl
  state.log.push({date:dayKey(),level:state.level,horizon:windowMinutes,session,round:state.round,num:state.i,tp:state.tp,sl:state.sl,choice,...trade,ok:trade.pnl>0,h:state.h,before:cash,after:state.cash})
  state.done=true;save();render();soundtrack.resultSound(.32)
- $('qnum').scrollIntoView?.({block:'start'});if(state.log.at(-1).choice!==2)outcome()
+ $('qnum').scrollIntoView?.({block:'start'});if(state.log.at(-1).choice!==2||finished())outcome()
 }
 async function nextQuestion(){
  if(busy||!state.done)return
  $('modal').close();stopReplay();selected=null;const last=state.deck[state.i]
  if(finished())return chooseLevel()
- if(++state.i===questions.length){state.i=0;state.deck=shuffled(last);state.round++}
+ if(++state.i===state.deck.length){state.i=0;state.deck=shuffled(last);state.round++}
 
  state.alertMinute=-1;state.buy=700;state.done=false;state.h=0;save()
  window.scrollTo(0,0)
@@ -275,7 +448,7 @@ function order(){
   ticket='<div class="ticket"><b>'+names[j]+' '+k+' · '+money(b)+' × 100</b><small>'+greeks(s,k,t,j,iv)+'</small><div class="row"><b class="up">止賺 '+money(b+state.tp)+'</b><b class="dn">止蝕 '+money(Math.max(0,b-state.sl))+'</b></div><button class="primary wide" onclick="answer('+j+')">買入 '+names[j]+' · '+usd(b)+'</button></div>'
  }
  if(state.live)ticket=ticket.replace(/<div class="row">.*?<\/div>/,'<small>自行決定離場 · 不設自動止賺止蝕</small>')
- return modeUI()+(state.live?'':'<button class="limits" onclick="settings()"><b class="up">止賺 +'+usd(state.tp)+'</b><b class="dn">止蝕 −'+usd(state.sl)+'</b><span>修改</span></button>')+'<div class="row"><h3>揀張即日合約</h3><small>模擬波幅 '+(iv*100).toFixed(1)+'%</small></div><p>SPX <b>'+s.toFixed(2)+'</b> · '+time(count())+' ET</p><div class="quick">'+[0,1].map(j=>'<div><b class="'+colors[j]+'">'+names[j]+'</b>'+[7,8,9].map(p=>'<button onclick="quick('+j+','+p*100+')">約 $'+p+'</button>').join('')+'</div>').join('')+'</div><div class="chainhead"><b class="up">CALL</b><b>行使價</b><b class="dn">PUT</b></div><div id="chain">'+rows.map(r=>'<div class="strike '+(r[2]===Math.round(s/5)*5?'atm':'')+'">'+cell(r,0)+'<b>'+r[2]+'</b>'+cell(r,1)+'</div>').join('')+'</div>'+ticket+'<button class="wide" onclick="answer(2)">觀望不買</button><p>'+(state.live?'隨時可暫停或賣出，最遲美東 14:00 自動平倉。':'先觸及設定金額即平倉，最長 60 分鐘。')+'</p><small>灰色價錢暫時買唔到。</small>'
+ return modeUI()+(state.live?'':'<button class="limits" onclick="settings()"><b class="up">止賺 +'+usd(state.tp)+'</b><b class="dn">止蝕 −'+usd(state.sl)+'</b><span>修改</span></button>')+'<div class="row"><h3>揀張即日合約</h3><small>模擬波幅 '+(iv*100).toFixed(1)+'%</small></div><p>'+ticker+' <b>'+s.toFixed(2)+'</b> · '+time(count())+' ET</p><div class="quick">'+[0,1].map(j=>'<div><b class="'+colors[j]+'">'+names[j]+'</b>'+[7,8,9].map(p=>'<button onclick="quick('+j+','+p*100+')">約 $'+p+'</button>').join('')+'</div>').join('')+'</div><div class="chainhead"><b class="up">CALL</b><b>行使價</b><b class="dn">PUT</b></div><div id="chain">'+rows.map(r=>'<div class="strike '+(r[2]===Math.round(s/spacing())*spacing()?'atm':'')+'">'+cell(r,0)+'<b>'+r[2]+'</b>'+cell(r,1)+'</div>').join('')+'</div>'+ticket+'<button class="wide" onclick="answer(2)">觀望不買</button><p>'+(state.live?'隨時可暫停或賣出，最遲美東 14:00 自動平倉。':'先觸及設定金額即平倉，最長 60 分鐘。')+'</p><small>灰色價錢暫時買唔到。</small>'
 }
 let replay=[]
 function traceY(p,r){
@@ -295,7 +468,7 @@ function showStep(i){
  $('step').value=i
  $('dot')?.setAttribute?.('cx',12+236*i/Math.max(1,replay.length-1))
  $('dot')?.setAttribute?.('cy',traceY(p.price,r))
- $('stepInfo').innerHTML='<b>'+time(count()+i)+' · '+money(p.price)+' · '+signed(p.price-r.buy)+'</b><br>SPX '+p.spot.toFixed(2)+' · IV '+(100*p.iv).toFixed(1)+'%<br>'+greeks(p.spot,r.strike,390-count()-i,r.choice,p.iv)
+ $('stepInfo').innerHTML='<b>'+time(count()+i)+' · '+money(p.price)+' · '+signed(p.price-r.buy)+'</b><br>'+ticker+' '+p.spot.toFixed(2)+' · IV '+(100*p.iv).toFixed(1)+'%<br>'+greeks(p.spot,r.strike,390-count()-i,r.choice,p.iv)
 }
 function play(){
  stopReplay();let i=0;showStep(0)
@@ -335,7 +508,7 @@ function reward(r,streak){
 function recapButtons(){
  return '<div class="recapBtns"><button onclick="openDetail(false)">交易覆盤</button><button onclick="openDetail(true)">入場時嘅訊號</button></div>'
 }
-function nextLabel(){return finished()?'再揀難度':state.i===questions.length-1?'下一輪':'下一題'}
+function nextLabel(){return finished()?'再揀難度':state.i===state.deck.length-1?'下一輪':'下一題'}
 function outcome(){
  if(!state.done)return
  const r=state.log.at(-1),s=streakOf(state.log),[title,msg,icon]=reward(r,s)
@@ -358,7 +531,7 @@ function review(r){
 function entryInfo(r){
  const x=today[count()-1],gap=x[4]-x[5],mac=x[10]-x[11],cross=x[16]===1?'紅線啱啱升穿綠線':x[16]===-1?'紅線啱啱跌穿綠線':x[8]>x[9]?'紅線喺上面':x[8]<x[9]?'綠線喺上面':'兩條線重疊'
  const rows=[['RSI '+x[7].toFixed(1),x[7]>50?'升勢較強':x[7]<50?'跌勢較強':'升跌力量相若'],['均線',gap>0?'10 分鐘平均價高過 20 分鐘':gap<0?'10 分鐘平均價低過 20 分鐘':'兩條均線重疊'],['SNLCSL',cross],['MACDG',x[13]|| (mac>0?'快線喺慢線上面':mac<0?'快線喺慢線下面':'兩條線重疊')]]
- return '<p>'+time(count())+' ET · '+(r.choice===2?'觀望一刻':'買入 '+names[r.choice])+' · SPX '+r.entry.toFixed(2)+'</p>'+rows.map(([a,b])=>'<div class="signalLine"><b>'+a+'</b><span>'+b+'</span></div>').join('')+'<p>呢啲係當時睇到嘅訊號，唔保證下一步升定跌。</p>'
+ return '<p>'+time(count())+' ET · '+(r.choice===2?'觀望一刻':'買入 '+names[r.choice])+' · '+ticker+' '+r.entry.toFixed(2)+'</p>'+rows.map(([a,b])=>'<div class="signalLine"><b>'+a+'</b><span>'+b+'</span></div>').join('')+'<p>呢啲係當時睇到嘅訊號，唔保證下一步升定跌。</p>'
 }
 function openDetail(signals){
  if(!state.done)return
@@ -369,7 +542,7 @@ function openDetail(signals){
  else{
   body='<div class="row"><b>'+names[r.choice]+' · '+(r.reason||'已結算')+'</b><b>'+signed(r.pnl)+'</b></div>'
   if(!skip)body+='<p>'+time(count())+' 買 '+money(r.buy)+' → '+time(count()+(r.minutes??30))+' 賣 '+money(r.cents)+'<br>行使價 '+r.strike+' · 持有 '+(r.minutes??30)+' 分鐘<br>結餘 '+usd(r.before)+' → '+usd(r.after)+'</p>'
-  body+='<p>標普指數由 '+r.entry.toFixed(2)+' 走到 '+r.exit.toFixed(2)+'。</p>'
+  body+='<p>'+ticker+' 由 '+r.entry.toFixed(2)+' 走到 '+r.exit.toFixed(2)+'。</p>'
   if(skip)body+=skipReview(r)
   if(r.tied)body+='<p>同一分鐘碰到兩個價位，按遊戲規則先止蝕。</p>'
   body+=debrief(r)
@@ -411,13 +584,14 @@ function updateHUD(log){
  hud.innerHTML='<div class="round"><strong>第 '+state.session+' 局</strong><span>'+badge+'</span></div><div><small>連勝</small><b>× '+streak+'</b></div><div><small>勝率</small><b>'+rate(trades)+'</b></div><div><small>本局最高</small><b>'+usd(peak)+'</b></div><div><small>最遲賣出</small><b>'+time(count()+horizon())+'</b></div>'
 }
 function render(){
+ $('marketButton').disabled=!!state.position
  const {i,h,done,log,round,session}=state
  const lv=level()
  $('challenge').innerHTML='<span>'+lv.label+' · '+usd(state.cash)+'</span><div class="track"><div style="width:'+Math.max(0,Math.min(100,state.cash/lv.goal*100))+'%"></div></div><span>目標 '+usd(lv.goal)+'</span>'+(finished()?'<button onclick="outcome()">戰績</button>':'')
  updateHUD(log.filter(r=>r.session===session))
  if($('playerBtn'))$('playerBtn').textContent=playerID(roster.active)+' · '+roster.names[roster.active]
  $('points').innerHTML='結餘 <em>'+usd(state.cash)+'</em>'
- $('side').innerHTML='<div class="row"><b class="accent">第 '+i+' 題 · 共 '+questions.length+' 題</b><small>第 '+round+' 輪</small></div><div id="progress"><div style="width:'+((i+Number(done))*100/questions.length)+'%"></div></div>'+wallet()+(state.position?'<h3>實戰持倉 · '+names[state.position.choice]+'</h3><p>在圖表上方控制速度或賣出。切換分頁、收到快訊或重新整理時自動暫停。美東 14:00 自動平倉。</p>':done?review(log.at(-1)):'<div id="orders">'+order()+'</div>')+'<div class="line"></div>'+metrics(log.filter(r=>r.session===session))
+ $('side').innerHTML='<div class="row"><b class="accent">第 '+i+' 題 · 共 '+state.deck.length+' 題</b><small>第 '+round+' 輪</small></div><div id="progress"><div style="width:'+((i+Number(done))*100/state.deck.length)+'%"></div></div>'+wallet()+(state.position?'<h3>實戰持倉 · '+names[state.position.choice]+'</h3><p>在圖表上方控制速度或賣出。切換分頁、收到快訊或重新整理時自動暫停。美東 14:00 自動平倉。</p>':done?review(log.at(-1)):'<div id="orders">'+order()+'</div>')+'<div class="line"></div>'+metrics(log.filter(r=>r.session===session))
  $('qnum').textContent=(done?dayKey()+' · ':'')+'第 '+i+' 題 · '+time(count())+' → '+time(count()+reviewMinutes())
  $('more').disabled=!!state.position||done||h>=MAX_HINTS
  $('more').textContent=done?'已揭曉':h>=MAX_HINTS?'已達上限':'＋5 根 K 棒'
@@ -437,7 +611,7 @@ function skipReview(r){
  }).join('')+'<small>按即時結算玩法試算，唔會改變結餘。</small>'
 }
 function dialog(t,html){stopReplay();if(state.position){pauseClock();paintPosition()}$('title').textContent=t;$('content').innerHTML=html;if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0}
-function help(){dialog('盲測玩法','<p>實戰持倉模式每根 K 棒預設 6 秒，2× 用 3 秒，3× 用 1 秒，可自行賣出、加速或逐根查看，唔設一小時限制，美東 14:00 仍持有就會自動賣出。即時結算模式沿用止賺止蝕。完成交易或觀望後揭曉日期。市場快訊只涵蓋部分歷史事件，並非即時新聞服務。</p><p>連贏 10 鋪可獲「股神！」稱號。觀望唔斷連勝或連輸，打和同開新局會重新計。每題隨機抽取一個交易日，隱藏日期。可看前一交易日全段及當日 09:30–09:59 的 30 根一分鐘 K 棒。可以切換圖表、放大、移動滑桿，或點選圖中 K 棒查看數值。</p><p>容易 $5,000 → $10,000，中等 $3,000 → $12,000，困難 $2,000 → $15,000，極難 $1,000 → $20,000。用模擬美元玩，平倉後達標就通關，低過 $700 就出局。交易日包括觀望日，持倉時間只計有買賣嘅日子。選擇行使價及 CALL 或 PUT 報價，再確認買一張，亦可觀望。快捷鍵選擇最接近指定價格且買得起嘅合約，實際成本為報價 × 100。只開放期權金高於 $2 嘅合約。每局結餘跨輪累積，低於 $700 時可另開新局，保留紀錄。觀望不計入勝率。</p><p>即時結算模式買入後逐分鐘檢查，按「修改」自訂一張合約嘅止賺及止蝕美元金額，預設各 $200。止蝕最多為買入成本。開新局由第 0 題開始，保留玩家設定及過往紀錄。遊戲假設剛好按門檻成交，無滑價。先檢查開市價，再看分鐘高低位，若同分鐘觸及兩邊而先後不明，按止蝕計。最後用該分鐘更新後嘅波幅及收市價檢查。60 分鐘未觸發就按當時期權金平倉。每分鐘以結束時間標記，重播可拖動。</p><p>0DTE 指當日 16:00 ET 到期。用 Black–Scholes 模擬，利率及股息率為零。模擬波幅 使用前一日及近 30 分鐘已知回報嘅年化方差，加上 20% 基準，權重分別為 25%、50%、25%，開方後限制於 10% 至 60%。分鐘內高低位按該分鐘開始時嘅波幅及剩餘時間估算。Δ 為指數每變一點期權價嘅近似變化，Γ 為 Δ 嘅變化率，Θ 為其他條件不變時每分鐘時間值變化。無真實期權報價，未計交易成本。</p><p>加開 5 根不扣錢，入場時間推遲 5 分鐘，最遲 13:00 入場。實戰持倉最遲美東 14:00 賣出。揭曉後可切換「全日至 14:00」，紫色範圍代表實戰持倉時間或即時結算嘅觀察時段，其他時間只供覆盤。成績與進度儲存在這個瀏覽器。</p><p>紅跌綠升。MA10／20／200 為簡單移動平均線，RSI 為 21 期。SNLCSL 用 5.9 推算紅綠柱、黃區及雙線。紅 ▲ 代表紅線上穿綠線，綠 ▼ 代表紅線下穿綠線，黃 ▲ 代表紅柱升穿 20，MACDG 顯示 DIF、DEA、柱狀差及生死訊號。指標連續計算，只顯示當刻已知部分。</p><p>全年 251 個交易日，扣除首日及兩個提早收市日，共 248 題。每輪由第 0 題至第 247 題，不重複。</p>')}
+function help(){dialog('盲測玩法','<p>實戰持倉模式每根 K 棒預設 6 秒，2× 用 3 秒，3× 用 1 秒，可自行賣出、加速或逐根查看，唔設一小時限制，美東 14:00 仍持有就會自動賣出。即時結算模式沿用止賺止蝕。完成交易或觀望後揭曉日期。市場快訊只涵蓋部分歷史事件，並非即時新聞服務。</p><p>連贏 10 鋪可獲「股神！」稱號。觀望唔斷連勝或連輸，打和同開新局會重新計。每題隨機抽取一個交易日，隱藏日期。可看前一交易日全段及當日 09:30–09:59 的 30 根一分鐘 K 棒。可以切換圖表、放大、移動滑桿，或點選圖中 K 棒查看數值。</p><p>容易 $5,000 → $10,000，中等 $3,000 → $12,000，困難 $2,000 → $15,000，極難 $1,000 → $20,000。用模擬美元玩，平倉後達標就通關，低過 $700 就出局。交易日包括觀望日，持倉時間只計有買賣嘅日子。選擇行使價及 CALL 或 PUT 報價，再確認買一張，亦可觀望。快捷鍵選擇最接近指定價格且買得起嘅合約，實際成本為報價 × 100。只開放期權金高於 $2 嘅合約。每局結餘跨輪累積，低於 $700 時可另開新局，保留紀錄。觀望不計入勝率。</p><p>即時結算模式買入後逐分鐘檢查，按「修改」自訂一張合約嘅止賺及止蝕美元金額，預設各 $200。止蝕最多為買入成本。開新局由第 0 題開始，保留玩家設定及過往紀錄。遊戲假設剛好按門檻成交，無滑價。先檢查開市價，再看分鐘高低位，若同分鐘觸及兩邊而先後不明，按止蝕計。最後用該分鐘更新後嘅波幅及收市價檢查。60 分鐘未觸發就按當時期權金平倉。每分鐘以結束時間標記，重播可拖動。</p><p>0DTE 指當日 16:00 ET 到期。用 Black–Scholes 模擬，利率及股息率為零。模擬波幅 使用前一日及近 30 分鐘已知回報嘅年化方差，加上 20% 基準，權重分別為 25%、50%、25%，開方後限制於 10% 至 60%。分鐘內高低位按該分鐘開始時嘅波幅及剩餘時間估算。Δ 為指數每變一點期權價嘅近似變化，Γ 為 Δ 嘅變化率，Θ 為其他條件不變時每分鐘時間值變化。無真實期權報價，未計交易成本。</p><p>加開 5 根不扣錢，入場時間推遲 5 分鐘，最遲 13:00 入場。實戰持倉最遲美東 14:00 賣出。揭曉後可切換「全日至 14:00」，紫色範圍代表實戰持倉時間或即時結算嘅觀察時段，其他時間只供覆盤。成績與進度儲存在這個瀏覽器。</p><p>紅跌綠升。MA10／20／200 為簡單移動平均線，RSI 為 21 期。SNLCSL 用 5.9 推算紅綠柱、黃區及雙線。紅 ▲ 代表紅線上穿綠線，綠 ▼ 代表紅線下穿綠線，黃 ▲ 代表紅柱升穿 20，MACDG 顯示 DIF、DEA、柱狀差及生死訊號。指標連續計算，只顯示當刻已知部分。</p><p>月份挑戰每日一題，最後一日結算。隨機挑戰每輪不重複。個股行使價每 $1 一格，所有戰區以模擬即日到期合約練習，未必有對應真實合約。</p>')}
 function historyView(v=0){
  if(roster.active&&v)return
  let l=state.log
@@ -451,8 +625,8 @@ function historyView(v=0){
 function csv(){
  const rows=state.log.map(r=>[r.session,r.round,r.num,r.h*5,time(30+5*r.h),time(30+5*r.h+(r.minutes??30)),r.reason||"舊版",r.iv?.toFixed(5)??"",names[r.choice],r.entry,r.exit,r.strike?.toFixed(4)??'',r.choice===2?'':(r.buy/100).toFixed(2),r.choice===2?'':(r.cents/100).toFixed(2),r.before,r.buy,r.cents??0,r.pnl,r.after,r.live?'':r.tp??200,r.live?'':r.sl??200,playerID(roster.active),r.horizon??30,r.date||'',r.choice===2?'觀望':r.live?'實戰持倉':'即時結算',levels[r.level]?.label||'舊版',levels[r.level]?.cash??1000,levels[r.level]?.goal??''].join(','))
  const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob(['\ufeff局,輪,題,加開根數,入場ET,結算ET,原因,模擬年化IV,選擇,入場SPX,結算SPX,模擬行使價,期權買入價,期權結算價,期初USD,成本USD,收回USD,盈虧USD,結餘USD,止賺設定USD,止蝕設定USD,玩家ID,最長持倉分鐘,交易日,模式,難度,起始本金,通關目標\n'+rows.join('\n')],{type:'text/csv'}))
- a.download='SPX500-'+playerID(roster.active)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ a.href=URL.createObjectURL(new Blob(['\ufeff局,輪,題,加開根數,入場ET,結算ET,原因,模擬年化IV,選擇,入場價位,結算價位,模擬行使價,期權買入價,期權結算價,期初USD,成本USD,收回USD,盈虧USD,結餘USD,止賺設定USD,止蝕設定USD,玩家ID,最長持倉分鐘,交易日,模式,難度,起始本金,通關目標\n'+rows.join('\n')],{type:'text/csv'}))
+ a.download=ticker+'-'+month+'-'+playerID(roster.active)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 function tradeMarkers(){
  if(state.position&&view===1)return [{at:count(),spot:ref(),price:state.position.buy,title:'買入 '+names[state.position.choice],color:'#2057bf'}]
@@ -470,7 +644,7 @@ function tab(j){
  if(note){
   const pins=tradeMarkers()
   note.hidden=j<2
-  note.innerHTML=pins.length?'<div class="fills">'+pins.map(p=>'<div style="color:'+p.color+'"><b>'+time(p.at)+' '+p.title+' '+money(p.price)+'</b><br>SPX '+p.spot.toFixed(2)+'</div>').join('')+'</div>':'觀望不買 · '+time(count())+' – '+time(count()+horizon())+' ET'
+  note.innerHTML=pins.length?'<div class="fills">'+pins.map(p=>'<div style="color:'+p.color+'"><b>'+time(p.at)+' '+p.title+' '+money(p.price)+'</b><br>'+ticker+' '+p.spot.toFixed(2)+'</div>').join('')+'</div>':'觀望不買 · '+time(count())+' – '+time(count()+horizon())+' ET'
   if(j===3)note.innerHTML+=liveReview()?'<small>紫色範圍係你持倉嘅 '+reviewMinutes()+' 分鐘</small>':'<small>紫色區域為完整 '+horizon()+' 分鐘觀察時段</small>'
  }
  span=0;start=0;hover=-1
@@ -602,7 +776,7 @@ cv.onpointerleave=()=>{hover=-1;draw()}
 window.onresize=draw
 // The controller only prices the current completed minute until settlement.
 let clock=null, running=false
-const dayKey=()=>sessionDates[state.deck[state.i]]
+const dayKey=()=>gameDates()[state.deck[state.i]]
 const activeMinute=()=>count()+(state.position?.minutes??0)
 function modeUI(){
  return '<div class="modes">'+['即時結算','實戰持倉'].map((x,i)=>'<button aria-pressed="'+(!!state.live===!!i)+'" onclick="modeChange('+i+')">'+x+'</button>').join('')+'</div><div class="brief">'+(state.live?'每根 K 棒用 6 秒（2× 係 3 秒，3× 係 1 秒），最遲美東 14:00 賣出。':'設定賺幾多、蝕幾多就走，即刻睇結果。')+'</div>'
@@ -652,6 +826,7 @@ function toggleClock(){
 }
 function paintPosition(){
  const p=state.position,b=$('liveBar')
+ $('marketButton').disabled=!!p
  b.hidden=!p
  if(!p){b.innerHTML='';return}
  const q=snap(p,p.minutes),profit=q.price-p.buy,tone=profit>0?'up':profit<0?'dn':'flat'
@@ -674,7 +849,7 @@ function settle(){
  state.cash+=pnl
  state.log.push({...p,live:true,date:dayKey(),level:state.level,reason,pnl,before,after:state.cash,ok:pnl>0,cents:q.price,exit:q.spot,session:state.session,round:state.round,h:state.h,num:state.i,horizon:liveLimit()})
  state.position=null;state.done=true;save();render();soundtrack.resultSound(0)
- $('qnum').scrollIntoView?.({block:'start'});if(state.log.at(-1).choice!==2)outcome()
+ $('qnum').scrollIntoView?.({block:'start'});if(state.log.at(-1).choice!==2||finished())outcome()
 }
 function debrief(r){
  const events=eventsToday()
@@ -765,7 +940,7 @@ const soundtrack=(()=>{
  }
  function pump(){
   const lift=dynamics()
-  const i=preview>=0?preview:1
+  const i=preview>=0?preview:({SPY:0,SPX:1,QQQ:2,NVDA:3,TSLA:4,AAPL:1,MSFT:1,META:2,AMZN:2,GOOGL:2}[ticker]??1)
   const [,,bpm,keyNote,roots,riff]=tracks[i],beat=60/bpm
   if(next<ctx.currentTime)next=ctx.currentTime+.025
   while(next<ctx.currentTime+.16){
@@ -853,4 +1028,9 @@ const soundtrack=(()=>{
  return {open,toggle,listen,gain,cue,resultSound,mark}
 })()
 
-load()
+$('marketUI').addEventListener?.('close',()=>{
+ requestNo++;pending=null
+ if(!today&&!$('levelPanel').open&&!busy&&source==='builtin')load()
+})
+if(window.futuUS)marketMenu()
+else load()
