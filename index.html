@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-HK"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SPX500 末日期權大激鬥</title>
+<!doctype html><html lang="zh-HK"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>股市預言家 末日期權大激鬥</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f8fb;color:#17263b;font:16px/1.55 system-ui,"Microsoft JhengHei",sans-serif;--sub:#506077;--line:#dce3ed;--a:#5147bb;--up:#007e4e;--dn:#ca263e;color-scheme:light}button{font:inherit;cursor:pointer;color:inherit;border:1px solid var(--line);border-radius:9px;background:#f7f9fc;padding:9px 14px;transition:.15s}button:hover:not(:disabled){filter:brightness(.96);border-color:var(--a)}button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:2px solid var(--a)}header,nav,.row,.brand,.links,.score,.tools{display:flex;align-items:center;gap:12px}header,nav,.row{justify-content:space-between}header{padding:16px 3vw;border-bottom:1px solid var(--line);background:#ffffff}.brand{font-size:19px;font-weight:750}.brand svg{width:35px}.brand span{color:var(--a)}.links button{background:transparent;font-size:14px}.links b{font-size:15px}.links b em{color:var(--a);font:700 19px monospace}main{width:94%;max-width:1560px;margin:22px auto}.grid{display:grid;grid-template-columns:minmax(0,1fr) 325px;gap:18px;align-items:start}small,.muted,p{color:var(--sub)}small{font-size:14px}p{margin:10px 0;font-size:15px}h1,h2,h3{margin:0;line-height:1.4}h1{font-size:23px}h2{font-size:21px}h3{font-size:17px}.board,aside,dialog{background:#ffffff;border:1px solid var(--line);border-radius:16px;overflow:hidden}nav{padding:16px 18px;flex-wrap:wrap}.tabs{display:flex;flex-wrap:wrap;max-width:100%;background:#f1f4f8;border-radius:9px;padding:4px}.tabs button{background:none;padding:6px 14px;border-color:transparent;font-size:14px;color:var(--sub)}.tabs .on{background:#5147bb;color:#ffffff}#quote{font:600 22px ui-monospace,monospace;letter-spacing:-.6px}.tools{border-top:1px solid var(--line);padding:9px 18px;flex-wrap:wrap;gap:8px;font-size:14px;color:var(--sub)}.tools button{font:14px monospace;padding:4px 9px;border-radius:6px;background:transparent}.tools .off{opacity:.45;text-decoration:line-through}#readout{margin-left:auto;font:13px monospace}canvas{display:block;width:100%;height:clamp(613px,calc(65vh + 128px),928px);touch-action:pan-y;cursor:crosshair}.bottom{padding:10px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--sub);flex-wrap:wrap}.bottom button{padding:4px 10px;font-size:14px}aside{padding:21px}.score{margin:18px 0;gap:18px}.ring{border-radius:50%;background:conic-gradient(var(--a) var(--arc),#edf0f6 0);padding:5px;flex:none}.ring div{width:84px;height:84px;display:grid;place-content:center;text-align:center;background:#ffffff;border-radius:50%;line-height:1.2}.ring strong{font:700 29px monospace}.ring small{font-size:12px}.accent{color:var(--a)}.choices{display:grid;gap:10px;margin:16px 0}.choices button{display:flex;align-items:center;gap:14px;font-size:19px;font-weight:700;padding:13px 15px;background:color-mix(in srgb,currentColor 8%,#ffffff);border-color:color-mix(in srgb,currentColor 32%,#ffffff)}.choices svg{width:32px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2}.choices small{margin-left:auto;color:inherit;font:15px monospace}.up{color:var(--up)}.flat{color:#986000}.dn{color:var(--dn)}.wide{width:100%;padding:12px;font-size:16px}.primary{background:var(--a);color:#ffffff;font-weight:bold}.line{border-top:1px solid var(--line);margin:19px 0}.metrics{display:flex;justify-content:space-between;gap:8px;text-align:center}.metrics strong{display:block;font:600 21px monospace;margin-bottom:4px}#progress{height:4px;background:#e9edf5;margin:12px 0;border-radius:4px}#progress div{height:100%;background:var(--a)}dialog{width:min(660px,94vw);max-height:85vh;padding:22px;color:inherit;overflow:auto}dialog::backdrop{background:#000a;backdrop-filter:blur(4px)}table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}td,th{padding:9px 4px;border-bottom:1px solid var(--line)}th{color:var(--sub)}#review p{color:#34435a;line-height:1.7}#review h3{margin-top:16px}.foot{font-size:13px;color:var(--sub);margin-top:14px}#warn{color:#986000}#status{font-size:14px}
 @media(max-width:970px){.grid{grid-template-columns:minmax(0,1fr) 282px;gap:10px}aside{padding:15px}.brand{font-size:17px}nav{gap:8px}}
@@ -107,8 +107,71 @@ header{padding:5px 6px}.action{padding:5px}.action b{font-size:12px}
 #marketUI .wide,#marketUI details{margin-top:12px}
 #marketUI summary{cursor:pointer;color:#4930ad}
 .levelHeading button{color:#4732a9}
+body:has(#lobby[open]){overflow:hidden}
+#lobby{height:100vh;height:100dvh;max-height:none;width:min(100vw,65dvh);max-width:100vw;padding:0;border:0;border-radius:0;overflow:hidden;color:#fff;background:#143058;box-shadow:0 0 80px #0b1634}
+#lobby::backdrop{background:linear-gradient(#12244299,#111737de),url("bg.png") center/cover;backdrop-filter:none}
+.city{position:relative;width:100%;height:100%;background:linear-gradient(transparent 70%,#14174980 81%,#0b173c 100%),url("bg.png") center/100% 100%;container-type:size;font-weight:900}
+.city button{color:white;font-weight:800;touch-action:manipulation}
+.lbTop,.lbBottom,.wordmark{position:absolute;left:4%;right:4%;text-align:center;z-index:2}
+.lbTop{top:max(2%,env(safe-area-inset-top));display:flex;justify-content:space-between}
+.lbTop button,.lbLinks button,.city .cycle{background:linear-gradient(#314681,#162556);border:2px solid #87bcf7;border-radius:16px;box-shadow:0 4px #0c183d,inset 0 2px #ffffff42;text-shadow:0 2px #161638}
+#myBadge{display:flex;align-items:center;gap:9px;padding:3px 13px 3px 4px;max-width:78%;font-size:clamp(12px,3.5cqw,18px)}
+#myBadge b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+#myBadge small{display:block;font-weight:600;font-size:11px;color:#b2ecff}
+.lbNote{font-size:21px;padding:0 14px}
+.wordmark{top:12%;transform:rotate(-4deg);pointer-events:none;text-shadow:0 2px 1px #162856}
+.wordmark small,.wordmark strong{display:inline-block;background:#182d66;color:#fff3b6;letter-spacing:.14em;padding:2px 15px;border-radius:7px;font-size:min(3.3cqw,1.8cqh);box-shadow:0 3px #11244c}
+.wordmark h1{font:bold min(15.2cqw,8.6cqh)/1.3 "Microsoft JhengHei","PingFang TC",sans-serif;margin:0;color:#ffe450;-webkit-text-stroke:.09em #17295a;paint-order:stroke fill;text-shadow:0 .05em #f59023,0 .095em #b14c1e,0 .14em #152558,0 .18em .12em #16245877;letter-spacing:.01em}
+.wordmark strong{background:#cf3831;border:2px solid #ffe572;font-size:min(4cqw,2.25cqh);margin-top:.25em;color:white}
+#star{position:absolute;bottom:26.4%;height:min(40%,87cqw);aspect-ratio: .88;left:50%;transform:translateX(-50%);filter:drop-shadow(0 8px 5px #4d1c333d);animation:idleHero 3s ease-in-out infinite;transform-origin:bottom}
+@keyframes idleHero{50%{transform:translateX(-50%) scale(1.01,.985)}}
+.trader{display:block;height:100%;width:100%;background-image:url("people.png");background-repeat:no-repeat;background-size:512% 304%;background-position:var(--x) var(--y)}
+.portrait{width:46px;height:46px;display:inline-block;flex:none;overflow:hidden;background:linear-gradient(140deg,#c0f9ff,#74a5f2);border:2px solid #ffe06b;border-radius:50%;vertical-align:middle}
+.portrait .trader{width:142%;height:161%;margin:0 -21%}
+.city .cycle{position:absolute;top:51%;padding:0;width:clamp(42px,11cqw,62px);aspect-ratio:1;line-height:1;font-size:32px;border-radius:50%;border-color:#ffe680}
+.prevHero{left:5%}.nextHero{right:5%}
+.lbBottom{bottom:max(1%,env(safe-area-inset-bottom));display:grid;gap:1.25cqh;justify-items:center}
+.city .launch{width:86%;padding:0;height:7.4cqh;font-size:min(6.5cqw,3.4cqh);border-radius:20px;background:linear-gradient(#ffeb65,#ffae1b 65%,#ff9411);color:#492505;border:3px solid #fff7ae;box-shadow:0 5px #b74a0e,0 8px #14245a,0 10px 18px #14103255;text-shadow:0 1px #fff3a0}
+.lbLinks{display:flex;gap:7px;width:100%;margin-top:5px}
+.lbLinks button{flex:1;padding:0;font-size:min(4cqw,2.2cqh);height:6cqh;border-radius:12px}
+.city .signOptions{border:none;background:transparent;color:#d3e7ff;font-size:min(3.2cqw,1.8cqh);padding:3px}
+.city button:active{translate:0 3px}
+#lbSheet{width:min(95vw,460px);padding:16px;max-height:94dvh;color:#19295e}
+#lbSheet h2{font-size:21px;margin:0}
+#lbBody input,#lbBody select{font-size:16px;width:100%;border:1px solid #b2bed7;border-radius:10px;padding:8px;background:white;color:#122756}
+.lbForm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;font-size:13px}
+.heroGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.heroGrid button{padding:2px 0;color:#37466c;font-size:12px;display:grid;justify-items:center;gap:2px;border:2px solid #e4e8f5}
+.heroGrid .portrait{width:clamp(38px,min(13vw,7dvh),65px);height:clamp(38px,min(13vw,7dvh),65px)}
+.heroGrid button[aria-pressed=true]{background:#4234ab;color:white;border-color:#ffc846}
+.lbScore{display:flex;align-items:center;gap:8px;margin:8px 0;padding:9px;background:#f1f4fe;border-radius:12px;font-weight:bold}
+.lbScore:first-of-type{background:#fff3cf}
+.lbScore div{flex:1;min-width:0;overflow-wrap:anywhere}
+.lbScore small{display:block;font-weight:500}
+.lbScore strong{color:#047d58}
+#lbBody p{font-size:14px;line-height:1.6}
+#lbBody .wide{margin-top:8px}
+#cashShower{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1000}
+#cashShower i{position:absolute;top:-52px;background:#9cf3a9;color:#125d45;border:3px double #167450;width:44px;height:25px;text-align:center;font:bold 16px/19px Georgia;box-shadow:0 3px 5px #19214735;animation:shower 2s ease-in both}
+#cashShower i:nth-child(3n){width:27px;height:27px;border-radius:50%;border-color:#d7780d;background:#ffdf52;color:#a54b0b;line-height:21px}
+@keyframes shower{0%{transform:translate(0,-20px) rotate(0)}50%{transform:translate(var(--drift),48vh) rotate(185deg) rotateX(50deg)}100%{transform:translate(0,115vh) rotate(420deg)}}
+@media(prefers-reduced-motion:reduce){#star,#cashShower i{animation:none}#cashShower{display:none}}
+@media(max-height:520px) and (orientation:landscape){#lobby{width:100vw}.city{background-size:cover;background-position:center 68%}.wordmark{top:23%;right:48%}#star{height:51%;bottom:6%;left:27%}.city .cycle{top:65%}.nextHero{right:50%}.lbBottom{left:53%;bottom:10%;gap:4cqh}.city .launch,.lbLinks button{height:13cqh;font-size:15px}.city .signOptions{font-size:11px}.lbTop .portrait{height:30px;width:30px}}
 </style>
-<header><div class="brand"><svg viewBox="0 0 78 70" aria-hidden="true" stroke="#24204f" stroke-width="3" stroke-linejoin="round"><path fill="#ffb52e" d="M24 20 16 3 32 10 39 1 47 10 62 3 55 21Z"/><path fill="#ffc83e" d="M7 34Q11 15 27 19H51Q67 15 71 34L76 55Q75 73 60 64L49 54H29L18 64Q3 73 2 55Z"/><path fill="#fff4be" d="M7 32Q13 14 27 18H51Q65 14 71 32L74 48Q74 64 62 57L50 48H28L16 57Q4 64 4 48Z"/><rect x="25" y="25" width="28" height="18" rx="8" fill="#292154"/><path stroke="#66f8d6" stroke-linecap="round" d="M33 31v4m12-4v4"/><path stroke-width="4" d="M11 35h11m-5.5-5.5v11"/><circle cx="60" cy="39" r="3.4" fill="#f75080"/><circle cx="65" cy="30" r="3.4" fill="#5ce4c5"/></svg><div><b id="brandName">SPX500</b> <span>末日期權大激鬥</span></div></div><div class="links"><b id="points"></b><button id="playerBtn" title="切換或新增玩家" onclick="profiles()">玩家 ID</button><button onclick="requestRound()">開新局</button><button onclick="historyView()">成績紀錄</button><button onclick="soundtrack.open()" aria-label="音樂及音效" title="音樂及音效">♫</button><button onclick="help()">玩法</button></div></header>
+<dialog id="lobby" aria-label="股市預言家大廳">
+ <div class="city">
+ <div class="lbTop"><button onclick="editHero()" id="myBadge"></button><button class="lbNote" onclick="soundtrack.open()" aria-label="音樂設定">♫</button></div>
+ <div class="wordmark"><small>★　WALL STREET　★</small><h1>股市預言家</h1><strong>末日期權大激鬥</strong></div>
+ <div id="star"></div>
+ <button class="cycle prevHero" aria-label="上一個角色" onclick="rotateHero(-1)">‹</button><button class="cycle nextHero" aria-label="下一個角色" onclick="rotateHero(1)">›</button>
+ <div class="lbBottom">
+ <button class="launch" id="launch" onclick="playGuest()">▶　遊客開始</button>
+ <div class="lbLinks"><button onclick="editHero()">👤 角色</button><button onclick="showScores()">🏆 排行榜</button><button onclick="lobbyInfo('衣櫃','新衫設計中，遲啲再嚟！')">👕 衣櫃</button></div>
+ <button class="signOptions" onclick="lobbyInfo('登入方式','而家可以用遊客身份玩，進度只儲存喺呢個瀏覽器。Google（Gmail）同微信登入稍後開放。')">Google ／ 微信登入　·　稍後開放</button>
+ </div></div>
+</dialog>
+<dialog id="lbSheet" aria-labelledby="lbHeading"><div class="row"><h2 id="lbHeading"></h2><button onclick="document.getElementById('lbSheet').close()">返回</button></div><div id="lbBody"></div></dialog>
+<header><div class="brand"><svg viewBox="0 0 78 70" aria-hidden="true" stroke="#24204f" stroke-width="3" stroke-linejoin="round"><path fill="#ffb52e" d="M24 20 16 3 32 10 39 1 47 10 62 3 55 21Z"/><path fill="#ffc83e" d="M7 34Q11 15 27 19H51Q67 15 71 34L76 55Q75 73 60 64L49 54H29L18 64Q3 73 2 55Z"/><path fill="#fff4be" d="M7 32Q13 14 27 18H51Q65 14 71 32L74 48Q74 64 62 57L50 48H28L16 57Q4 64 4 48Z"/><rect x="25" y="25" width="28" height="18" rx="8" fill="#292154"/><path stroke="#66f8d6" stroke-linecap="round" d="M33 31v4m12-4v4"/><path stroke-width="4" d="M11 35h11m-5.5-5.5v11"/><circle cx="60" cy="39" r="3.4" fill="#f75080"/><circle cx="65" cy="30" r="3.4" fill="#5ce4c5"/></svg><div><b id="brandName">股市預言家</b> <span>末日期權大激鬥</span></div></div><div class="links"><b id="points"></b><button id="playerBtn" title="切換或新增玩家" onclick="profiles()">玩家 ID</button><button onclick="requestRound()">開新局</button><button onclick="historyView()">成績紀錄</button><button onclick="soundtrack.open()" aria-label="音樂及音效" title="音樂及音效">♫</button><button onclick="home()">大廳</button><button onclick="help()">玩法</button></div></header>
 <main><button id="marketButton" onclick="marketMenu()">戰區 · 月份挑戰 ▾</button>
 <dialog id="marketUI" aria-label="戰區及月份">
 <h2>揀戰區</h2>
@@ -138,4 +201,4 @@ header{padding:5px 6px}.action{padding:5px}.action b{font-size:12px}
 <div id="musicList"></div>
 <button class="primary wide" onclick="document.getElementById('mixPanel').close()">返回遊戲</button></dialog>
 <dialog id="levelPanel" aria-label="選擇難度"></dialog><div id="dock" hidden></div><dialog id="tradeSheet"><div class="row"><b>揀玩法同合約</b><button onclick="closeTrade()">返回圖表</button></div></dialog><dialog id="modal" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button onclick="$('modal').close()">關閉</button></div><div id="content"></div></dialog>
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=market1"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=oracle1"></script></html>

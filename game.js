@@ -156,7 +156,7 @@ async function enterMarket(){
  key=nextKey
  memory.clear();state=getPlayer(roster.active);selected=null;replay=[];pending=null
  $('assetName').textContent=ticker
- $('brandName').textContent=ticker
+ $('brandName').textContent='股市預言家'
  $('marketButton').textContent=marketLabel()+' ▾'
  await load()
 }
@@ -249,7 +249,7 @@ function chooseLevel(){
  if(state.position||busy)return
  const fresh=state.level==null
  const panel=$('levelPanel')
- panel.innerHTML='<div class="levelHeading"><button onclick="marketMenu()">'+marketLabel()+' · 揀戰區 / 月份 ▾</button><h2>揀個難度，開始挑戰！</h2></div>'+
+ panel.innerHTML='<div class="levelHeading"><button onclick="home()">大廳</button> <button onclick="marketMenu()">'+marketLabel()+' · 揀戰區 / 月份 ▾</button><h2>揀個難度，開始挑戰！</h2></div>'+
  '<p>'+(fresh?'由第 0 題出發，挑戰你嘅目標！':finished()?'今局成績已保存。揀個難度再玩！':'選擇難度會結束今局，保留過往紀錄。')+'</p>'+
  '<div class="levelRow captions"><span>難度</span><span>起始資金</span><span>通關目標</span></div>'+
  levels.map((v,i)=>'<button class="levelRow lvl'+i+'" onclick="newRound('+i+')"><b>'+v.icon+' '+v.label+'</b><span>'+usd(v.cash)+'</span><strong>'+usd(v.goal)+'</strong></button>').join('')+
@@ -408,7 +408,7 @@ function answer(choice){
  state.cash=cash+trade.pnl
  state.log.push({date:dayKey(),level:state.level,horizon:windowMinutes,session,round:state.round,num:state.i,tp:state.tp,sl:state.sl,choice,...trade,ok:trade.pnl>0,h:state.h,before:cash,after:state.cash})
  state.done=true;save();render();soundtrack.resultSound(.32)
- $('qnum').scrollIntoView?.({block:'start'});if(state.log.at(-1).choice!==2||finished())outcome()
+ $('qnum').scrollIntoView?.({block:'start'});if(state.log.at(-1).choice!==2||finished()){outcome();moneyRain()}
 }
 async function nextQuestion(){
  if(busy||!state.done)return
@@ -849,7 +849,7 @@ function settle(){
  state.cash+=pnl
  state.log.push({...p,live:true,date:dayKey(),level:state.level,reason,pnl,before,after:state.cash,ok:pnl>0,cents:q.price,exit:q.spot,session:state.session,round:state.round,h:state.h,num:state.i,horizon:liveLimit()})
  state.position=null;state.done=true;save();render();soundtrack.resultSound(0)
- $('qnum').scrollIntoView?.({block:'start'});if(state.log.at(-1).choice!==2||finished())outcome()
+ $('qnum').scrollIntoView?.({block:'start'});if(state.log.at(-1).choice!==2||finished()){outcome();moneyRain()}
 }
 function debrief(r){
  const events=eventsToday()
@@ -1030,7 +1030,125 @@ const soundtrack=(()=>{
 
 $('marketUI').addEventListener?.('close',()=>{
  requestNo++;pending=null
- if(!today&&!$('levelPanel').open&&!busy&&source==='builtin')load()
+ if(!today&&!$('levelPanel').open&&!busy&&source==='builtin'&&!$('lobby').open)load()
 })
-if(window.futuUS)marketMenu()
-else load()
+const castNames=['阿朗','莉亞','阿諾','米雅','馬高','嘉欣','里奧','卓雅','亨利','慧姐','阿森','露絲']
+const countries=('HK TW MO CN US GB JP KR CA AU SG MY TH VN PH ID IN NZ FR DE IT ES PT CH NL BR MX AE ZA '+ 'AD AF AG AI AL AM AO AQ AR AS AT AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BS BT BV BW BY BZ CC CD CF CG CI CK CL CM CO CR CU CV CW CX CY CZ DJ DK DM DO DZ EC EE EG EH ER ET FI FJ FK FM FO GA GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HM HN HR HT HU IE IL IM IO IQ IR IS JE JM JO KE KG KH KI KM KN KP KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MP MQ MR MS MT MU MV MW MZ NA NC NE NF NG NI NO NP NR NU OM PA PE PF PG PK PL PM PN PR PS PW PY QA RE RO RS RU RW SA SB SC SD SE SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TJ TK TL TM TN TO TR TT TV TZ UA UG UM UY UZ VA VC VE VG VI VU WF WS YE YT ZM ZW').split(' ')
+const geoNames=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames('zh-Hant',{type:'region'}):null
+function regionName(code){return ({HK:'香港',TW:'台灣',MO:'澳門',CN:'中國',US:'美國',GB:'英國'})[code]||geoNames?.of(code)||code}
+function guest(i=roster.active){
+ const v=roster.looks?.[i]
+ return {skin:castNames[v?.skin]?Number(v.skin):i%12,region:countries.includes(v?.region)?v.region:''}
+}
+function modelArt(i,icon=true){
+ const x=[5.1,34.65,65.45,95.7][i%4],y=[0,49.7,99.8][Math.floor(i/4)]
+ const pic='<span aria-hidden="true" class="trader" style="--x:'+x+'%;--y:'+y+'%"></span>'
+ return icon?'<span class="portrait">'+pic+'</span>':pic
+}
+function safeLabel(value){return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
+function regionOf(i){const code=guest(i).region;return code?regionName(code)+' · '+code:'未選地區'}
+function updateBadge(){
+ const i=roster.active,k=guest().skin
+ $('star').innerHTML=modelArt(k,false)
+ $('myBadge').innerHTML=modelArt(k)+'<b>'+safeLabel(roster.names[i])+'<small>'+regionOf(i)+'　✎</small></b>'
+ $('launch').textContent=state.level!=null?'▶　繼續遊戲':'▶　遊客開始'
+ $('playerBtn').textContent=playerID(i)+' · '+roster.names[i]
+}
+function home(){
+ if(busy)return
+ if(state.position){pauseClock();paintPosition()}
+ stopReplay();closeTrade();$('modal').close();$('levelPanel').close()
+ updateBadge();if(!$('lobby').open)$('lobby').showModal()
+}
+function rotateHero(delta){
+ const v=guest();v.skin=(v.skin+delta+12)%12
+ roster.looks??={};roster.looks[roster.active]=v;write(rosterKey,roster);updateBadge()
+}
+function sheet(title,html){
+ $('lbHeading').textContent=title;$('lbBody').innerHTML=html
+ if(!$('lbSheet').open)$('lbSheet').showModal()
+ $('lbSheet').scrollTop=0
+}
+function lobbyInfo(title,text){sheet(title,'<p>'+safeLabel(text)+'</p>')}
+let draftSkin=0
+function editHero(create=false){
+ const i=roster.active
+ draftSkin=create?roster.names.length%12:guest().skin
+ sheet(create?'新增遊客':'揀你嘅角色',
+ '<form onsubmit="event.preventDefault();commitHero('+create+')"><div class="lbForm"><label>顯示名<input required autocomplete="off" maxlength="16" id="heroName" placeholder="輸入暱稱"></label><label>國家／地區<select id="heroRegion" required><option value="">請選擇</option>'+countries.map(c=>'<option value="'+c+'">'+regionName(c)+'</option>').join('')+'</select></label></div>'+
+ '<div class="heroGrid">'+castNames.map((label,k)=>'<button type="button" id="face'+k+'" onclick="pickHero('+k+')">'+modelArt(k)+label+'</button>').join('')+'</div>'+
+ '<button class="primary wide">'+(create?'建立遊客':'儲存角色')+'</button></form>'+
+ (create?'':'<button class="wide" onclick="guestList()">切換／新增玩家</button>')+'<small>遊客資料只保留喺呢個瀏覽器。</small>')
+ $('heroName').value=create?'':roster.names[i]
+ $('heroRegion').value=create?'':guest().region
+ pickHero(draftSkin)
+}
+function pickHero(k){draftSkin=k;castNames.forEach((_,i)=>$('face'+i).setAttribute('aria-pressed',String(i===k)))}
+function guestList(){
+ sheet('本機玩家',roster.names.map((name,i)=>'<button class="wide" onclick="useGuest('+i+')">'+modelArt(guest(i).skin)+' '+safeLabel(name)+' · '+playerID(i)+(i===roster.active?' ✓':'')+'</button>').join('')+'<button class="wide primary" onclick="editHero(true)">＋ 新增玩家</button>')
+}
+function useGuest(i){
+ if(!roster.names[i])return
+ if(i!==roster.active){
+  if(state.level!=null)save()
+  roster.active=i;state=getPlayer(i);selected=null;replay=[];lines=[true,true,true]
+  write(rosterKey,roster)
+ }
+ $('lbSheet').close();updateBadge()
+}
+function commitHero(create){
+ const name=$('heroName').value.trim().slice(0,16),region=$('heroRegion').value
+ if(!name||!countries.includes(region))return
+ const i=create?roster.names.length:roster.active
+ roster.names[i]=name;roster.looks??={};roster.looks[i]={skin:draftSkin,region}
+ write(rosterKey,roster);useGuest(i)
+}
+async function playGuest(){
+ $('lobby').close()
+ if(window.futuUS&&!bank&&!state.position){marketMenu();return}
+ await load()
+}
+function bestRuns(){
+ const best=new Map()
+ const scan=(records,id,symbol,period)=>{
+  const trading=new Set()
+  for(const r of records||[]){
+   if(r.choice!==2)trading.add(r.session)
+   if(!trading.has(r.session)||!Number.isFinite(r.after))continue
+   const tier=levels[r.level]||levels[3],net=r.after-tier.cash
+   if(!best.has(id)||net>best.get(id).net)best.set(id,{id,net,symbol,period,tier:tier.label})
+  }
+ }
+ scan(state.log,roster.active,ticker,month)
+ try{
+  for(let j=0;j<localStorage.length;j++){
+   const k=localStorage.key(j)
+   if(!k?.startsWith(baseKey))continue
+   const m=k.slice(baseKey.length).match(/^(?:\.market\.(?:base|futu)\.([A-Z0-9]+)\.(random|\d{4}-\d\d))?(?:\.P(\d+))?$/)
+   if(!m)continue
+   const i=m[3]?Number(m[3])-1:0
+   if(roster.names[i])scan(read(k)?.log,i,m[1]||'SPX',m[2]==='random'?'':m[2])
+  }
+ }catch{}
+ return [...best.values()].sort((a,b)=>b.net-a.net||a.id-b.id)
+}
+function showScores(){
+ const scores=bestRuns()
+ sheet('🏆 本機排行榜','<p>每人只計單局最高淨賺，按平倉後結餘減開局本金計。只計呢個瀏覽器嘅玩家。</p>'+
+ (scores.map(({id,net,symbol,period,tier},j)=>'<div class="lbScore"><span>'+(j<3?['🥇','🥈','🥉'][j]:'#'+(j+1))+'</span>'+modelArt(guest(id).skin)+'<div>'+safeLabel(roster.names[id])+'<small>'+regionOf(id)+' · '+playerID(id)+'</small><small>'+symbol+' '+period+' · '+tier+'</small></div><strong>'+signed(net)+'</strong></div>').join('')||'<p>未有人上榜。完成第一筆買賣就有排名！</p>'))
+}
+function moneyRain(){
+ const r=state.log.at(-1)
+ if(!r||r.pnl<=0||r.choice===2||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||!document.createElement)return
+ document.getElementById('cashShower')?.remove()
+ const layer=document.createElement('div')
+ layer.id='cashShower';layer.setAttribute('aria-hidden','true')
+ const count=passed()?58:Math.min(44,24+Math.floor(r.pnl/30))
+ layer.innerHTML=Array.from({length:count},(_,i)=>'<i style="left:'+Math.random()*96+'%;--drift:'+(Math.random()*120-60)+'px;animation-duration:'+(1.35+Math.random()*.9)+'s;animation-delay:'+Math.random()*.95+'s">$</i>').join('')
+ $('modal').appendChild(layer);setTimeout(()=>layer.remove(),3400)
+}
+$('lobby').addEventListener?.('cancel',e=>e.preventDefault())
+$('modal').addEventListener?.('close',()=>document.getElementById('cashShower')?.remove())
+
+
+home()
