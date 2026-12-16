@@ -157,10 +157,111 @@ body:has(#lobby[open]){overflow:hidden}
 @keyframes shower{0%{transform:translate(0,-20px) rotate(0)}50%{transform:translate(var(--drift),48vh) rotate(185deg) rotateX(50deg)}100%{transform:translate(0,115vh) rotate(420deg)}}
 @media(prefers-reduced-motion:reduce){#star,#cashShower i{animation:none}#cashShower{display:none}}
 @media(max-height:520px) and (orientation:landscape){#lobby{width:100vw}.city{background-size:cover;background-position:center 68%}.wordmark{top:23%;right:48%}#star{height:51%;bottom:6%;left:27%}.city .cycle{top:65%}.nextHero{right:50%}.lbBottom{left:53%;bottom:10%;gap:4cqh}.city .launch,.lbLinks button{height:13cqh;font-size:15px}.city .signOptions{font-size:11px}.lbTop .portrait{height:30px;width:30px}}
+.languagePicker{color:#fff;background:#242459;border:1px solid #928ad8;padding:6px;border-radius:10px;font:600 14px system-ui;min-height:36px;max-width:110px}
+.languagePicker option{background:#fff;color:#171d49}
+.lbTop{gap:6px;align-items:center}
+.lbTop .languagePicker{margin-left:auto;min-height:41px;background:#1f3066;border:2px solid #89c6ff}
+#myBadge{max-width:calc(100% - 153px)}
+:lang(en) .wordmark h1{font-family:Impact,system-ui,sans-serif;font-size:min(11.2cqw,6.3cqh);letter-spacing:-.04em;font-weight:1000;text-transform:uppercase;white-space:nowrap}
+:lang(en) .wordmark{left:1%;right:1%}
+:lang(en) .lbLinks button{font-size:min(3.45cqw,2.25cqh)}
+:lang(en) .levelRow{font-size:14px;padding-inline:6px}
+:lang(en) .levelRow strong{font-size:15px}
+#mobileMenu{display:none}
+#heroRegion{min-width:0}
+.lbForm{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:800px){
+ header{padding:4px 7px;gap:5px;min-height:44px;display:flex;justify-content:space-between;flex-wrap:wrap}
+ header .brand{font-size:16px;flex:1;gap:3px;min-width:0}
+ header .brand svg{width:29px;height:31px}
+ header .brand span,header .links{display:none}
+ #mobileMenu{display:block;min-width:42px;height:36px;padding:0;color:white;background:#4735a6;border:1px solid #968ce0;font-size:20px}
+ header.expanded .links{display:flex;width:100%;max-width:100%;flex-wrap:wrap;gap:4px}
+ header.expanded .links button{min-height:38px;flex:1 0 auto;max-width:100%;padding:4px 8px}
+ header .languagePicker{font-size:13px}
+ main{width:100%;padding:0 4px calc(70px + env(safe-area-inset-bottom));margin:3px auto}
+ #marketButton{height:33px;font-size:14px;margin:0 0 3px;padding:2px}
+ #hud{margin:0 0 3px;grid-template-columns:repeat(5,1fr)}
+ #hud>div{padding:3px 0;gap:1px;line-height:1.25}
+ #hud b,#hud .round strong{font-size:12px}#hud small{font-size:10px}
+ .board{border-radius:12px;min-width:0}
+ #challenge{min-height:26px;padding:3px 7px;font-size:12px;gap:6px}
+ .board .row.action{font-size:12px;gap:4px;padding:3px 7px;min-height:29px}
+ #qnum{font-size:12px;flex:1}
+ #more,#alerts{font-size:12px;padding:6px;min-height:34px}
+ .board nav{padding:3px 6px;gap:4px;align-items:center}
+ .board nav>div:first-child{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+ .board nav h1{font-size:13px;white-space:nowrap}
+ .board nav h1 small{display:none}
+ #quote{font-size:14px;margin:0}
+ #quote small{font-size:10px}
+ #tabs{display:flex;gap:2px;padding:2px;flex:1;min-width:max-content}
+ #tabs button{flex:auto;font-size:12px;padding:5px 4px;white-space:nowrap;min-height:31px}
+ #tabs:has(button:nth-child(3)){min-width:100%;width:100%;display:grid;grid-template-columns:repeat(4,1fr)}
+ #tabs:has(button:nth-child(3)) button{font-size:11px;white-space:normal;line-height:1.15;padding:3px}
+ #tools{padding:2px 5px;gap:3px;min-height:29px;display:flex;flex-wrap:nowrap}
+ #tools button{font-size:10px;padding:5px 3px}
+ #readout{font-size:10px;line-height:1.2;text-align:right;flex:1;min-width:0;overflow-wrap:anywhere}
+ #chart{height:clamp(365px,calc(100dvh - 342px - env(safe-area-inset-bottom)),730px)}
+ #dock:not([hidden]){padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:5px}
+ #dock button{height:46px;padding:4px;line-height:1.15;min-width:0;flex:1 1 0;font-size:13px}
+ #dock button.primary{flex:1.5 1 0}
+ #windowNote{padding:3px 5px!important;font-size:11px!important}
+ #windowNote .fills{font-size:11px;line-height:1.35;gap:4px}
+ .board .bottom{padding:2px 4px;gap:2px;flex-wrap:wrap}
+ .bottom button{min-height:32px;padding:3px 5px}
+ .bottom #range{font-size:10px}
+ #liveBar:not([hidden]){position:fixed;bottom:0;top:auto;left:0;right:0;width:100%;padding:6px 8px calc(7px + env(safe-area-inset-bottom));background:white;border-top:2px solid #7162e0;box-shadow:0 -4px 20px #17153926;z-index:12}
+ #liveBar .posrow{font-size:13px;margin-bottom:3px;line-height:1.35}
+ #liveBar .posrow span,#liveBar .posrow small{font-size:11px}
+ #liveBar .controls{display:grid;grid-template-columns:1.6fr 1.5fr repeat(3,1fr);gap:4px}
+ #liveBar .controls button{min-height:39px;font-size:14px;padding:3px}
+ #liveBar .controls .sell{grid-column:1/-1;min-height:44px;font-size:17px}
+ body:has(#liveBar:not([hidden])) main{padding-bottom:calc(159px + env(safe-area-inset-bottom))}
+ body:has(#liveBar:not([hidden])) :is(#hud,#marketButton,#more){display:none}
+ .board:has(#liveBar:not([hidden])) #chart{height:clamp(354px,calc(100dvh - 358px - env(safe-area-inset-bottom)),750px)}
+ #tradeSheet{border-radius:18px 18px 0 0;padding:6px 8px calc(8px + env(safe-area-inset-bottom));max-height:98dvh}
+ #tradeSheet .row>button,#tradeSheet .quick button,#tradeSheet .modes button{min-height:36px;font-size:14px;padding:4px 6px}
+ #tradeSheet .quick{gap:3px}
+ #tradeSheet .brief,#tradeSheet p,#tradeSheet small{font-size:12px;line-height:1.35}
+ #tradeSheet .ticket .primary{min-height:44px}
+ #tradeSheet .ticket{position:sticky;bottom:0;background:#f2f2ff;z-index:4}
+ #tradeSheet .strike button{min-height:33px}
+ #tradeSheet #chain{max-height:clamp(94px,calc(100dvh - 502px),220px)}
+ #tradeSheet h3{font-size:14px}
+ #tradeSheet input,#lbBody select,#lbBody input{font-size:16px}
+ #tradeSheet #orders>.row,#tradeSheet #orders>p:first-of-type{display:none}
+ #tradeSheet .limits{margin:4px 0}
+}
+@media(max-height:720px) and (max-width:800px){
+ #hud{display:none}header .brand{font-size:14px}
+ #tradeSheet #orders>.brief,#tradeSheet #orders>p,#tradeSheet #orders>small{display:none}
+ #tradeSheet .ticket small{font-size:11px;line-height:1.2}
+ #tradeSheet .ticket{padding:4px}
+ #tradeSheet #orders>.wide{display:none}
+ #tradeSheet #chain{max-height:clamp(88px,calc(100dvh - 445px),165px)}
+ #tradeSheet .modes{margin:0}
+ #myBadge .portrait{width:34px;height:34px}
+ .lbNote{padding:0 9px}
+ #chart{height:clamp(335px,calc(100dvh - 282px),470px)}
+ .board:has(#liveBar:not([hidden])) #chart{height:clamp(335px,calc(100dvh - 311px),465px)}
+ .board nav{gap:2px}#tabs button{font-size:11px}
+ #liveBar .posrow span,#liveBar .posrow small{font-size:10px}
+}
+@media(max-width:360px){
+ :lang(en) #brandName{font-size:13px}
+ #liveBar .posrow{font-size:11px}
+ #liveBar .posrow small{display:none}
+ #quote small{display:none}
+ #levelPanel .levelRow{font-size:12px;padding-inline:4px}
+ #dock button{font-size:12px}
+ .heroGrid{gap:3px}
+ #lbSheet{padding:10px}
+}
 </style>
 <dialog id="lobby" aria-label="股市預言家大廳">
  <div class="city">
- <div class="lbTop"><button onclick="editHero()" id="myBadge"></button><button class="lbNote" onclick="soundtrack.open()" aria-label="音樂設定">♫</button></div>
+ <div class="lbTop"><button onclick="editHero()" id="myBadge"></button><select class="languagePicker" aria-label="Language / 語言 / 语言" onchange="setLanguage(this.value)"><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option><option value="en">English</option></select><button class="lbNote" onclick="soundtrack.open()" aria-label="音樂設定">♫</button></div>
  <div class="wordmark"><small>★　WALL STREET　★</small><h1>股市預言家</h1><strong>末日期權大激鬥</strong></div>
  <div id="star"></div>
  <button class="cycle prevHero" aria-label="上一個角色" onclick="rotateHero(-1)">‹</button><button class="cycle nextHero" aria-label="下一個角色" onclick="rotateHero(1)">›</button>
@@ -171,7 +272,7 @@ body:has(#lobby[open]){overflow:hidden}
  </div></div>
 </dialog>
 <dialog id="lbSheet" aria-labelledby="lbHeading"><div class="row"><h2 id="lbHeading"></h2><button onclick="document.getElementById('lbSheet').close()">返回</button></div><div id="lbBody"></div></dialog>
-<header><div class="brand"><svg viewBox="0 0 78 70" aria-hidden="true" stroke="#24204f" stroke-width="3" stroke-linejoin="round"><path fill="#ffb52e" d="M24 20 16 3 32 10 39 1 47 10 62 3 55 21Z"/><path fill="#ffc83e" d="M7 34Q11 15 27 19H51Q67 15 71 34L76 55Q75 73 60 64L49 54H29L18 64Q3 73 2 55Z"/><path fill="#fff4be" d="M7 32Q13 14 27 18H51Q65 14 71 32L74 48Q74 64 62 57L50 48H28L16 57Q4 64 4 48Z"/><rect x="25" y="25" width="28" height="18" rx="8" fill="#292154"/><path stroke="#66f8d6" stroke-linecap="round" d="M33 31v4m12-4v4"/><path stroke-width="4" d="M11 35h11m-5.5-5.5v11"/><circle cx="60" cy="39" r="3.4" fill="#f75080"/><circle cx="65" cy="30" r="3.4" fill="#5ce4c5"/></svg><div><b id="brandName">股市預言家</b> <span>末日期權大激鬥</span></div></div><div class="links"><b id="points"></b><button id="playerBtn" title="切換或新增玩家" onclick="profiles()">玩家 ID</button><button onclick="requestRound()">開新局</button><button onclick="historyView()">成績紀錄</button><button onclick="soundtrack.open()" aria-label="音樂及音效" title="音樂及音效">♫</button><button onclick="home()">大廳</button><button onclick="help()">玩法</button></div></header>
+<header><div class="brand"><svg viewBox="0 0 78 70" aria-hidden="true" stroke="#24204f" stroke-width="3" stroke-linejoin="round"><path fill="#ffb52e" d="M24 20 16 3 32 10 39 1 47 10 62 3 55 21Z"/><path fill="#ffc83e" d="M7 34Q11 15 27 19H51Q67 15 71 34L76 55Q75 73 60 64L49 54H29L18 64Q3 73 2 55Z"/><path fill="#fff4be" d="M7 32Q13 14 27 18H51Q65 14 71 32L74 48Q74 64 62 57L50 48H28L16 57Q4 64 4 48Z"/><rect x="25" y="25" width="28" height="18" rx="8" fill="#292154"/><path stroke="#66f8d6" stroke-linecap="round" d="M33 31v4m12-4v4"/><path stroke-width="4" d="M11 35h11m-5.5-5.5v11"/><circle cx="60" cy="39" r="3.4" fill="#f75080"/><circle cx="65" cy="30" r="3.4" fill="#5ce4c5"/></svg><div><b id="brandName">股市預言家</b> <span>末日期權大激鬥</span></div></div><select class="languagePicker" aria-label="Language / 語言 / 语言" onchange="setLanguage(this.value)"><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option><option value="en">English</option></select><button id="mobileMenu" aria-label="選單" aria-expanded="false" onclick="toggleMobile()">☰</button><div class="links"><b id="points"></b><button id="playerBtn" title="切換或新增玩家" onclick="profiles()">玩家 ID</button><button onclick="requestRound()">開新局</button><button onclick="historyView()">成績紀錄</button><button onclick="soundtrack.open()" aria-label="音樂及音效" title="音樂及音效">♫</button><button onclick="home()">大廳</button><button onclick="help()">玩法</button></div></header>
 <main><button id="marketButton" onclick="marketMenu()">戰區 · 月份挑戰 ▾</button>
 <dialog id="marketUI" aria-label="戰區及月份">
 <h2>揀戰區</h2>
@@ -201,4 +302,4 @@ body:has(#lobby[open]){overflow:hidden}
 <div id="musicList"></div>
 <button class="primary wide" onclick="document.getElementById('mixPanel').close()">返回遊戲</button></dialog>
 <dialog id="levelPanel" aria-label="選擇難度"></dialog><div id="dock" hidden></div><dialog id="tradeSheet"><div class="row"><b>揀玩法同合約</b><button onclick="closeTrade()">返回圖表</button></div></dialog><dialog id="modal" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button onclick="$('modal').close()">關閉</button></div><div id="content"></div></dialog>
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=oracle1"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=languages1"></script></html>

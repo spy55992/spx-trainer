@@ -1,3 +1,81 @@
+const translations={"股市預言家":["Market Oracle","股市预言家"],"末日期權大激鬥":["Zero-Day Showdown","末日期权大激斗"],"股市預言家大廳":["Market Oracle lobby","股市预言家大厅"],"音樂設定":["Sound settings","音乐设置"],"上一個角色":["Previous character","上一个角色"],"下一個角色":["Next character","下一个角色"],"遊客開始":["Play as guest","游客开始"],"角色":["Avatar","角色"],"排行榜":["Rankings","排行榜"],"衣櫃":["Closet","衣柜"],"新衫設計中":["New outfits are in the works","新服装设计中"],"遲啲再嚟":["Check back soon","稍后再来"],"登入方式":["Sign in","登录方式"],"而家可以用遊客身份玩":["Play as a guest for now","现在可以游客身份试玩"],"進度只儲存喺呢個瀏覽器":["Progress stays in this browser","进度只保存在本浏览器"],"同微信登入稍後開放":["and WeChat sign-in are coming soon","和微信登录稍后开放"],"微信登入":["WeChat sign-in","微信登录"],"稍後開放":["Coming soon","稍後开放"],"返回":["Back","返回"],"切換或新增玩家":["Switch or add a player","切换或添加玩家"],"玩家":["Player","玩家"],"開新局":["New game","开新局"],"成績紀錄":["History","成绩记录"],"音樂及音效":["Music & sound","音乐及音效"],"大廳":["Lobby","大厅"],"玩法":["Help","玩法"],"戰區":["Market","战区"],"月份挑戰":["Monthly challenge","月份挑战"],"戰區及月份":["Market & month","战区及月份"],"揀戰區":["Pick a market","选择战区"],"隨機挑戰":["Shuffle","随机挑战"],"股票":["Stock","股票"],"指數":["Index","指数"],"年份":["Year","年份"],"月份":["Month","月份"],"月份挑戰按日期順序":["Play in date order","月份挑战按日期顺序"],"每日一題":["one day at a time","每日一题"],"只計有齊資料嘅日子":["Only days with complete data count","仅包含数据完整的交易日"],"可能未齊全月":["some months may be partial","可能不满整月"],"最後一日結算":["Finish on the last day","最後一日结算"],"少過":["Below","低于"],"提早出局":["ends the run early","提早出局"],"所有期權價格及即日到期合約均為遊戲模擬":["All option prices and same-day contracts are simulated","所有期权价格及即日到期合约均为游戏模拟"],"進入戰區":["Enter market","进入战区"],"載入富途資料":["Import Futu data","导入富途数据"],"選取":["Choose the","选取"],"資料夾":["folder","文件夹"],"或揀同一隻股票嘅多個年份":["or select several years of","或选择同一只股票多个年份的"],"只喺本機讀取":["Files stay on this device","仅在本机读取"],"重新開網頁要再選檔":["Select them again after reloading","重新打开网页时需再次选择文件"],"進度會保留":["Your progress is saved","进度会保留"],"揀":["Choose","选择"],"本局戰況":["Run stats","本局战况"],"市場快訊":["Market news","市场快讯"],"根":["bars","根"],"棒":["bars","棒"],"標普":["S&P","标普"],"分鐘":["min","分钟"],"載入行情中":["Loading prices","载入行情中"],"一分鐘":["1-minute","一分钟"],"線":["chart","线"],"及":["and","及"],"互動圖表":["interactive chart","互动图表"],"訊號時間":["Signal times","讯号时间"],"放大":["Zoom in","放大"],"縮小":["Zoom out","缩小"],"全段":["Fit","全段"],"移動圖表時間":["Pan chart","移动图表时间"],"準備題庫":["Loading days","正在加载题库"],"股票市場瞬息萬變":["Markets move fast","股票市场瞬息万变"],"請勿借錢炒股":["Never borrow money to trade","请勿借钱炒股"],"美東時間":["ET","美东时间"],"歷史分鐘數據":["Historical 1-minute bars","历史分钟数据"],"指標沿用":["Indicators from","指标沿用"],"模擬訓練用途":["Simulation only","模拟训练用途"],"戰場音樂":["Market music","战场音乐"],"蝕得愈多":["The bigger the loss","亏得越多"],"心跳愈快":["the faster the heartbeat","心跳越快"],"資金超過目標八成":["Above 80% of your goal","资金超过目标八成"],"鼓點同旋律會逐步加強":["the beat and melody build","鼓点和旋律会逐渐加强"],"浮蝕時只加心跳":["Only the heartbeat kicks in during a loss","浮亏时只加心跳"],"音量":["Volume","音量"],"試聽戰區主題曲":["Preview themes","试听战区主题曲"],"試聽其他音樂唔會轉戰區":["Previews do not change your market","试听不会切换战区"],"返回遊戲":["Back to game","返回游戏"],"選擇難度":["Difficulty","选择难度"],"揀玩法同合約":["Mode & contract","选择模式和合约"],"返回圖表":["Chart","返回图表"],"關閉":["Close","关闭"],"觀望":["Skip","观望"],"輸":["Loss","输"],"未達標":["Off target","未达标"],"贏":["Win","赢"],"需要富途":["Requires Futu","需要富途"],"未有可用題目":["No playable days","暂无可用题目"],"請加入前一個交易日同完整交易日":["Include a complete session and the previous trading day","请加入前一交易日和完整交易日"],"生":["Buy","生"],"強":["Strong","强"],"假":["Weak","假"],"死":["Sell","死"],"危":["Risk","危"],"隨機":["Shuffle","随机"],"整理緊":["Loading","正在整理"],"富途":["Futu","富途"],"內置":["Built-in","内置"],"題":["days","题"],"至":["to","至"],"搵唔到富途":["No matching Futu files","找不到富途"],"請保留原檔名":["Keep the original file names","请保留原文件名"],"計算指標中":["Calculating indicators","计算指标中"],"舊存檔需要更多日期":["More dates needed for this save","旧存档需要更多日期"],"請連同原本年份嘅":["Include the original years of","请将原来年份的"],"一齊載入":["alongside these files","一起导入"],"原有進度已保留":["Your progress is safe","原有进度已保留"],"此瀏覽器無法保存進度":["This browser cannot save progress","此浏览器无法保存进度"],"離開前請匯出成績":["Export your results before leaving","离开前请导出成绩"],"今次匯入嘅日期唔齊":["Some saved dates are missing","本次导入的日期不全"],"玩家檔案":["Player profiles","玩家档案"],"每個":["Each","每个"],"有獨立本金":["has separate funds","有独立本金"],"進度":["progress","进度"],"止賺止蝕及交易紀錄":["exit rules and trades","止盈止损和交易记录"],"只儲存喺本瀏覽器":["Stored only in this browser","仅保存在本浏览器"],"任何使用此瀏覽器嘅人都可切換":["Anyone using it can switch profiles","使用此浏览器的人都能切换玩家"],"清除網站資料會移除存檔":["Clearing site data deletes saves","清除网站数据会删除存档"],"新玩家暱稱":["New nickname","新玩家昵称"],"輸入暱稱":["Enter nickname","输入昵称"],"建立並切換":["Create & switch","建立并切换"],"使用中":["Active","使用中"],"自訂止賺及止蝕":["Set exit targets","设置止盈和止损"],"輸入一張合約嘅美元盈虧金額":["Enter profit and loss limits in USD per contract","输入一张合约的美元盈亏金额"],"每":["Every","每"],"相當於期權金變動":["equals a premium change of","相当于期权价格变动"],"設定會沿用至下一題同新局":["These settings carry over to future days and runs","设置会沿用到下一题和新一局"],"止賺":["Take profit","止盈"],"賺幾多美元":["profit in USD","盈利金额"],"止蝕":["Stop loss","止损"],"蝕幾多美元":["loss in USD","亏损金额"],"止蝕金額最多為該張合約嘅買入成本":["Loss is capped at the premium paid","止损不超过合约买入成本"],"即時結算最長持有":["Instant mode holds for up to","即时结算最长持有"],"儲存設定":["Save settings","保存设置"],"容易":["Easy","容易"],"中等":["Normal","中等"],"困難":["Hard","困难"],"極難":["Extreme","极难"],"揀個難度":["Pick a level","选择难度"],"開始挑戰":["Start the challenge","开始挑战"],"由第":["Start at day","由第"],"題出發":[" ","题出发"],"挑戰你嘅目標":["aim for your goal","挑战你的目标"],"今局成績已保存":["Results saved","本局成绩已保存"],"揀個難度再玩":["Pick a level to play again","选择难度再玩"],"選擇難度會結束今局":["Picking a level ends this run","选择难度会结束本局"],"保留過往紀錄":["past records stay saved","保留历史记录"],"難度":["Level","难度"],"起始資金":["Start","起始资金"],"通關目標":["Goal","通关目标"],"模擬美元":["Virtual USD","模拟美元"],"平倉後少過":["Closing below","平仓后低于"],"就會出局":["ends the run","即出局"],"返回今局":["Resume run","返回本局"],"交易日":["Trading days","交易日"],"日":["days","日"],"有買賣":["Traded","有交易"],"單日最多賺":["Best day","单日最大盈利"],"未有盈利":["No gains","未有盈利"],"單日最多蝕":["Worst day","单日最大亏损"],"未有虧損":["No losses","暂无亏损"],"最長持倉":["Longest hold","最长持仓"],"最短持倉":["Shortest hold","最短持仓"],"第":["No.","第"],"局":["Run","局"],"成功通關":["You cleared it","成功通关"],"月份挑戰完成":["Month complete","月份挑战完成"],"今局完結":["Run over","本局结束"],"抖一抖":["Take a breather","休息一下"],"最後一鋪":["Last trade","最后一笔"],"目標":["Goal","目标"],"已完成":["reached","已完成"],"本月":["This month","本月"],"未達通關目標":["goal missed","未达通关目标"],"結餘少過":["Balance below","余额低于"],"成績已保存":["Results saved","成绩已保存"],"本月最高結餘":["Monthly high","本月最高结余"],"曾經達標":["Goal reached during play","曾经达标"],"睇返走勢":["View chart","查看走势"],"再揀難度":["Pick level","重选难度"],"持倉中":["In position","持仓中"],"請先賣出":["Sell first","请先卖出"],"才可開新局":["then start a new run","才可开新局"],"分":["pts","分"],"到時平倉":["Time exit","到时平仓"],"準備行情":["Loading prices","准备行情"],"未能載入題目":["Unable to load this day","未能载入题目"],"請用最新版":["Use the latest","请用最新版"],"或":["or","或"],"重新開啟":["and reopen the game","重新开启"],"交易":["Trades","交易"],"勝率":["Win rate","胜率"],"結餘":["Balance","余额"],"今局賺蝕":["Net P&L","本局盈亏"],"揀個價":["Pick a price","选择价格"],"再撳買入":["then tap Buy","再点买入"],"買入":["Buy","买入"],"自行決定離場":["You decide when to sell","自主决定卖出时间"],"不設自動止賺止蝕":["No automatic profit or loss limits","不设自动止盈止损"],"修改":["Edit","修改"],"揀張即日合約":["Pick a same-day option","选择当日到期合约"],"模擬波幅":["Simulated IV","模拟波动率"],"約":["~","约"],"行使價":["Strike","行权价"],"觀望不買":["Sit this one out","观望不买"],"隨時可暫停或賣出":["Pause or sell any time","随时可暂停或卖出"],"最遲美東":["Auto-close at","最迟美东"],"自動平倉":["ET","自动平仓"],"先觸及設定金額即平倉":["Sell when either limit is hit","先触及设定金额即平仓"],"最長":["up to","最长"],"灰色價錢暫時買唔到":["Grey prices are unavailable","灰色价格暂不可选"],"期權金由入場至平倉":["Premium from entry to exit","买入到平仓的期权价格"],"綠線為止賺":["Green marks take profit","绿线代表止盈"],"紅線為止蝕":["Red marks stop loss","红线代表止损"],"開個靚頭":["Nice win","漂亮的开局"],"呢鋪賺咗":["You made a profit","这笔赚了"],"睇吓邊一步做得好":["What worked this time","看看哪一步做对了"],"兩連勝":["Two in a row","两连胜"],"連贏兩鋪":["Back-to-back wins","连赢两铺"],"捉到節奏喇":["You found your rhythm","找到节奏了"],"三連勝":["Hat trick","三连胜"],"三鋪都賺":["Three profitable trades","三笔都赚了"],"今次真係有一手":["Great timing","真有一手"],"四連勝":["Four straight","四连胜"],"四鋪連住贏":["Four wins in a row","连赢四笔"],"眼光夠準":["Sharp eye","眼光真准"],"五連勝":["High five","五连胜"],"半路到股神":["Halfway to Market Legend","离股神只差一半"],"送你一座獎盃":["Have a trophy","送你一座奖盃"],"六連勝":["Six straight","六连胜"],"六六無窮":["Six for six","六连胜"],"呢個節奏值得記低":["Remember that rhythm","这个节奏值得记住"],"七連勝":["Lucky seven","七连胜"],"七鋪都捉到機會":["Seven chances taken","七笔都抓住了机会"],"值得截圖留念":["Worth a screenshot","值得截图留念"],"八連勝":["Eight straight","八连胜"],"八鋪都賺":["Eight profitable trades","八笔都赚了"],"離最高稱號仲差兩鋪":["Two more for the top title","离最高称号只差两笔"],"九連勝":["Nine straight","九连胜"],"九連勝達成":["Nine wins in a row","九连胜达成"],"慢慢揀":["Pick your moment","慢慢选"],"唔使急":["no rush","别着急"],"股神":["Market Legend","股神"],"十連勝達成":["Ten wins in a row","十连胜达成"],"最高榮譽到手":["You earned the top title","最高荣誉到手"],"今鋪觀望":["Sat this one out","本次观望"],"睇清楚先出手":["Wait for a clear signal","看清楚再出手"],"連勝紀錄照保留":["Your streak stays intact","保留连胜记录"],"打個和":["Break-even","打平了"],"不賺不蝕":["No gain or loss","不赚不亏"],"睇吓之後點走":["See what happened next","看看后续走势"],"抖一抖先":["Time for a break","先休息一下"],"連輸咗幾鋪":["A few losses in a row","连输了几笔"],"唔使急住追":["No need to chase","别急着追回来"],"休息一下":["Take a break","休息一下"],"連輸兩鋪":["Two losses in a row","连输两笔"],"慢慢嚟":["Take your time","慢慢来"],"下一鋪可以先觀望":["You can skip the next day","下一笔可以先观望"],"想睇返啱啱點解輸":["Review the last trade","想看看刚才为什么亏了吗"],"今鋪失手":["Tough trade","这笔失手了"],"唔緊要":["It happens","没关系"],"睇吓入場同離場邊度可以改善":["Look back at your entry and exit","看看买卖时机可以怎么改进"],"交易覆盤":["Trade recap","交易复盘"],"入場時嘅訊號":["Entry signals","入场信号"],"下一輪":["Next round","下一轮"],"下一題":["Next day","下一题"],"連勝":["Win streak","连胜"],"連輸":["Loss streak","连输"],"鋪":["trades","笔"],"今鋪蝕咗":["Trade lost","这笔亏了"],"平手":["Flat","平手"],"睇走勢":["Chart","看走势"],"休息時間":["Break time","休息时间"],"飲啖水":["Grab some water","喝口水"],"鬆一鬆":["relax","放松一下"],"準備好先繼續":["come back when ready","准备好先继续"],"返去睇走勢":["Back to chart","返回走势图"],"美東":["ET","美东"],"冇落單":["No trade","没下单"],"已結算":["Settled","已结算"],"紅線啱啱升穿綠線":["Red just crossed above green","红线刚上穿绿线"],"紅線啱啱跌穿綠線":["Red just crossed below green","红线刚下穿绿线"],"紅線喺上面":["Red above green","红线在上"],"綠線喺上面":["Green above red","绿线在上"],"兩條線重疊":["Lines overlap","两条线重叠"],"升勢較強":["Stronger upward momentum","升势较强"],"跌勢較強":["Stronger downward momentum","跌势较强"],"升跌力量相若":["Momentum is balanced","升跌力量相若"],"均線":["MA","均线"],"分鐘平均價高過":["min average above","分钟均价高于"],"分鐘平均價低過":["min average below","分钟均价低于"],"兩條均線重疊":["The averages overlap","两条均线重叠"],"快線喺慢線上面":["Fast line above slow","快线在慢线上方"],"快線喺慢線下面":["Fast line below slow","快线在慢线下方"],"觀望一刻":["At the skip","观望一刻"],"呢啲係當時睇到嘅訊號":["These were the signals at the time","这些是当时能看到的信号"],"唔保證下一步升定跌":["They cannot predict the next move with certainty","不能保证之后的涨跌"],"買":["Buy","买"],"賣":["Sell","卖"],"持有":["Held","持有"],"由":["from","由"],"走到":["to","走到"],"同一分鐘碰到兩個價位":["Both limits hit in one minute","同一分钟碰到两个价位"],"按遊戲規則先止蝕":["Stop loss takes priority in the game","按规则优先止损"],"重播呢鋪":["Replay trade","回放本次交易"],"持倉分鐘":["Minutes held","持仓分钟"],"返回成績":["Results","返回成绩"],"實戰持倉":["Live","实战持仓"],"通關":["Cleared","通关"],"本局結束":["Run over","本局结束"],"等待出招":["Ready","等待出招"],"今鋪贏咗":["Trade won","这笔赚了"],"本局最高":["Peak","本局最高"],"最遲賣出":["Exit by","最迟卖出"],"戰績":["Stats","战绩"],"共":["of","共"],"輪":["Round","轮"],"在圖表上方控制速度或賣出":["Sell or set the speed above the chart","在图表上方控制速度或卖出"],"切換分頁":["Switching tabs","切换标签页"],"收到快訊或重新整理時自動暫停":["news alerts and page reloads pause play","收到快讯或刷新页面时自动暂停"],"已揭曉":["Revealed","已揭晓"],"已達上限":["Limit reached","已达上限"],"如果當時買咗呢":["What if you had traded","如果当时买了呢"],"按即時結算玩法試算":["Instant mode estimate","按即时结算玩法试算"],"唔會改變結餘":["Your balance stays unchanged","不会改变余额"],"盲測玩法":["How to play","盲测玩法"],"實戰持倉模式每根":["Live mode shows a","实战持仓模式每根"],"棒預設":["bar every","棒预设"],"秒":["sec","秒"],"用":["uses","用"],"可自行賣出":["Sell whenever you want","可自行卖出"],"加速或逐根查看":["speed up or step through the bars","加速或逐根查看"],"唔設一小時限制":["No one-hour limit","不设一小时限制"],"仍持有就會自動賣出":["automatically closes open trades","仍持有就会自动卖出"],"即時結算模式沿用止賺止蝕":["Instant mode uses your exit limits","即时结算模式沿用止盈止损"],"完成交易或觀望後揭曉日期":["The date appears after trading or skipping","完成交易或观望後揭晓日期"],"市場快訊只涵蓋部分歷史事件":["News includes selected past events","市场快讯只涵盖部分历史事件"],"並非即時新聞服務":["not a live feed","并非实时新闻"],"連贏":["Win","连赢"],"鋪可獲":["trades for the","笔可获得"],"稱號":["title","称号"],"觀望唔斷連勝或連輸":["Skipping keeps your streak","观望不会打断连胜或连败"],"打和同開新局會重新計":["Breaking even or restarting resets it","打平或重新开局后重置"],"每題隨機抽取一個交易日":["Shuffle picks a different day","每题随机抽取一个交易日"],"隱藏日期":["with the date hidden","隐藏日期"],"可看前一交易日全段及當日":["View the previous session and today","可看前一交易日全段及当日"],"的":["the","的"],"根一分鐘":["one-minute","根一分钟"],"可以切換圖表":["Switch charts","可以切换图表"],"移動滑桿":["drag the slider","移动滑杆"],"或點選圖中":["or tap a","或点选图中"],"棒查看數值":["bar to see prices","棒查看数值"],"用模擬美元玩":["Play with virtual dollars","使用模拟美元"],"平倉後達標就通關":["Close at the goal to win","平仓後达标就通关"],"低過":["below","低过"],"就出局":["ends your run","就出局"],"交易日包括觀望日":["Days include skips","交易日包括观望日"],"持倉時間只計有買賣嘅日子":["Only trades count toward hold times","持仓时间只统计有交易的日子"],"選擇行使價及":["Pick a strike and","选择行权价和"],"報價":["price","报价"],"再確認買一張":["then buy one contract","再确认买一张"],"亦可觀望":["or skip","也可以观望"],"快捷鍵選擇最接近指定價格且買得起嘅合約":["Shortcuts select the closest affordable price","快捷键会选择最接近指定价格且买得起的合约"],"實際成本為報價":["Contract cost equals price ×","实际成本为报价"],"只開放期權金高於":["Premium must exceed","只开放期权金高於"],"嘅合約":["per contract","的合约"],"每局結餘跨輪累積":["Balance carries across rounds","每局余额跨轮累计"],"低於":["Below","低於"],"時可另開新局":["you can restart","时可另开新局"],"保留紀錄":["keeping history","保留记录"],"觀望不計入勝率":["Skips do not affect win rate","观望不计入胜率"],"即時結算模式買入後逐分鐘檢查":["Instant mode checks each minute","即时结算模式买入後逐分钟检查"],"按":["Tap","按"],"自訂一張合約嘅止賺及止蝕美元金額":["Set exit limits per contract","设置一张合约的止盈和止损金额"],"預設各":["both default to","默认各"],"止蝕最多為買入成本":["Loss cannot exceed cost","止损不超过买入成本"],"開新局由第":["New games begin on day","开新局由第"],"題開始":[" ","题开始"],"保留玩家設定及過往紀錄":["keeping settings and history","保留玩家设置和历史记录"],"遊戲假設剛好按門檻成交":["Orders fill at the limits","游戏假设刚好按门槛成交"],"無滑價":["without slippage","无滑价"],"先檢查開市價":["Open is checked first","先检查开市价"],"再看分鐘高低位":["then the high and low","再看分钟高低位"],"若同分鐘觸及兩邊而先後不明":["If both limits hit with unknown order","若同分钟触及两边而先後不明"],"按止蝕計":["stop loss applies","按止损计算"],"最後用該分鐘更新後嘅波幅及收市價檢查":["Then updated volatility and close are checked","最后用该分钟更新后的波动率和收盘价检查"],"分鐘未觸發就按當時期權金平倉":["minutes later any open position closes","分钟未触发则按当时期权价格平仓"],"每分鐘以結束時間標記":["Times mark the end of each minute","每分钟以结束时间标记"],"重播可拖動":["Drag to replay","回放可拖动"],"指當日":["expires at","指当日"],"到期":["same day","到期"],"模擬":["Simulated","模拟"],"利率及股息率為零":["Zero interest and dividends","利率及股息率为零"],"使用前一日及近":["Using the previous day and last","使用前一日及近"],"分鐘已知回報嘅年化方差":["minutes of annualized variance","分钟已知收益的年化方差"],"加上":["plus","加上"],"基準":["base","基准"],"權重分別為":["weights","权重分别为"],"開方後限制於":["square root capped at","开方後限制於"],"分鐘內高低位按該分鐘開始時嘅波幅及剩餘時間估算":["Intrabar estimates use volatility and time at the start of that minute","分钟内高低位按该分钟开始时的波动率和剩余时间估算"],"為指數每變一點期權價嘅近似變化":["approximates the premium change per index point","为指数每变一点期权价嘅近似变化"],"為":["is","为"],"嘅變化率":["rate of change","的变化率"],"為其他條件不變時每分鐘時間值變化":["is time decay per minute","为其他条件不变时每分钟时间值变化"],"無真實期權報價":["No real option quotes","无真实期权报价"],"未計交易成本":["Costs excluded","未计交易成本"],"加開":["Reveal","加开"],"根不扣錢":["bars for free","根不扣钱"],"入場時間推遲":["Entry moves by","入场时间推迟"],"最遲":["latest","最迟"],"入場":["Entry","入场"],"實戰持倉最遲美東":["Live deadline","实战持仓最迟美东"],"賣出":["Sell","卖出"],"揭曉後可切換":["After the reveal choose","揭晓後可切换"],"全日至":["Until","全天至"],"紫色範圍代表實戰持倉時間或即時結算嘅觀察時段":["Purple marks the live holding period or instant observation window","紫色区域表示实战持仓时间或即时结算的观察时段"],"其他時間只供覆盤":["other times are for review","其他时间仅供复盘"],"成績與進度儲存在這個瀏覽器":["Results stay in this browser","成绩和进度保存在本浏览器"],"紅跌綠升":["Red down and green up","红跌绿升"],"為簡單移動平均線":["simple moving averages","为简单移动平均线"],"期":["period","期"],"推算紅綠柱":["estimated red and green bars","推算红绿柱"],"黃區及雙線":["yellow zone and two lines","黄区及双线"],"紅":["Red","红"],"代表紅線上穿綠線":["red crosses above green","代表红线上穿绿线"],"綠":["Green","绿"],"代表紅線下穿綠線":["red crosses below green","代表红线下穿绿线"],"黃":["Yellow","黄"],"代表紅柱升穿":["red bars cross above","代表红柱升穿"],"顯示":["shows","显示"],"柱狀差及生死訊號":["histogram and crossover signals","柱状差及生死讯号"],"指標連續計算":["Indicators update continuously","指标连续计算"],"只顯示當刻已知部分":["Only known data is shown","只显示当刻已知部分"],"月份挑戰每日一題":["Monthly mode plays one day at a time","月份挑战每日一题"],"隨機挑戰每輪不重複":["Shuffle avoids repeats in a round","随机挑战每轮不重复"],"個股行使價每":["Stock strikes use","个股行权价每"],"一格":["steps","一格"],"所有戰區以模擬即日到期合約練習":["All markets simulate same-day options","所有战区以模拟即日到期合约练习"],"未必有對應真實合約":["Actual contracts may differ","未必有对应真实合约"],"美元帳戶":["USD account","美元帐户"],"舊版":["Legacy","旧版"],"舊版期權":["Legacy options","旧版期权"],"跌":["Down","跌"],"震盪":["Sideways","震荡"],"升":["Up","升"],"舊版成績":["Past results","旧版成绩"],"命中率":["Accuracy","命中率"],"選擇":["Choice","选择"],"結果":["Result","结果"],"分數":["Score","分数"],"模擬美元帳戶":["Virtual USD account","模拟美元帐户"],"本局勝率":["Run win rate","本局胜率"],"觀望除外":["excludes skips","观望除外"],"匯出全部美元紀錄":["Export all trades","导出全部美元记录"],"紀錄只保留喺此瀏覽器":["Records stay in this browser","记录仅保存在本浏览器"],"結算":["Exit","结算"],"盈虧":["P&L","盈亏"],"即時結算":["Instant","即时结算"],"加開根數":["Extra bars","加开根数"],"原因":["Reason","原因"],"模擬年化":["Simulated annual","模拟年化"],"入場價位":["Entry spot","入场价位"],"結算價位":["Exit spot","结算价位"],"模擬行使價":["Simulated strike","模拟行权价"],"期權買入價":["Buy premium","期权买入价"],"期權結算價":["Exit premium","期权结算价"],"期初":["Starting","期初"],"成本":["Cost","成本"],"收回":["Proceeds","收回"],"止賺設定":["Take profit","止盈设置"],"止蝕設定":["Stop loss","止损设置"],"最長持倉分鐘":["Max minutes","最长持仓分钟"],"模式":["Mode","模式"],"起始本金":["Initial funds","起始本金"],"紫色範圍係你持倉嘅":["Purple marks your hold of","紫色区域是你的持仓时间"],"紫色區域為完整":["Purple marks the full","紫色区域为完整"],"分鐘觀察時段":["minute window","分钟观察时段"],"前一日":["Previous","前一日"],"當日":["Today","当日"],"提示區":[" clues","提示区"],"持倉":["Held","持仓"],"入場後":["After entry","入场後"],"較開市":["vs open","较开市"],"較入場":["vs entry","较入场"],"較昨收":["vs prev close","较昨收"],"開":["On","开"],"高":["H","高"],"低":["L","低"],"收":["C","收"],"每根":["Each","每根"],"棒用":["bar takes","棒用"],"係":["takes","为"],"設定賺幾多":["Set exit limits","设置盈亏目标"],"蝕幾多就走":["for gains and losses","达到目标自动平仓"],"即刻睇結果":["see results instantly","立即看结果"],"平倉":["Close","平仓"],"已持":["Held","已持"],"餘":["Left","余"],"帳戶總值":["Equity","账户总值"],"暫停":["Pause","暂停"],"繼續":["Resume","继续"],"下一根":["Step","下一根"],"止賺賣出":["Take profit","止盈卖出"],"止蝕賣出":["Stop loss","止损卖出"],"平手賣出":["Exit flat","平手卖出"],"播放中":["Playing","播放中"],"已暫停":["Paused","已暂停"],"當日事件與來源":["Events & sources","当日事件与来源"],"查閱來源":["Source","查阅来源"],"回望呢":["Last","回顾这"],"最好時可以賺":["Best possible gain","最多可赚"],"賺到當中":["Captured","利润捕捉率"],"如果遲啲賣":["If you sold later","如果晚点卖"],"賺蝕由":["P&L ranged from","盈亏从"],"最多可多賺":["Extra upside","最多可多赚"],"避開回落":["Drop avoided","避开回落"],"已持有至時限":["Held to deadline","已持有至时限"],"用每分鐘收市價估算":["Estimated from minute closes","按每分钟收盘价估算"],"唔會改變你嘅結餘":["Your balance stays unchanged","不会改变你的余额"],"行情已暫停":["Game paused","行情已暂停"],"關閉後可先檢查圖表":["Close to check the chart","关闭后可查看图表"],"繼續持有":["Keep holding","继续持有"],"按現價賣出":["Sell now","按现价卖出"],"只供判斷風險":["Risk context only","只供判断风险"],"唔代表升跌方向":["No directional signal","不代表涨跌方向"],"晨光":["Daybreak","晨光"],"開市鐘聲":["Opening Bell","开市钟声"],"霓虹追逐":["Neon Chase","霓虹追逐"],"晶片警報":["Chip Alert","芯片警报"],"極速風暴":["Overdrive","极速风暴"],"動態音樂":["Dynamic music","动态音乐"],"關":["Off","关"],"音樂":["Music","音乐"],"音效":["Sound FX","音效"],"阿朗":["Leo","阿朗"],"莉亞":["Leah","莉亚"],"阿諾":["Noah","阿诺"],"米雅":["Mia","米雅"],"馬高":["Marco","马高"],"嘉欣":["Jade","嘉欣"],"里奧":["Rio","里奥"],"卓雅":["Zoya","卓雅"],"亨利":["Henry","亨利"],"慧姐":["Grace","慧姐"],"阿森":["Sam","阿森"],"露絲":["Rose","露丝"],"香港":["Hong Kong","香港"],"台灣":["Taiwan","台湾"],"澳門":["Macao","澳门"],"中國":["China","中国"],"美國":["United States","美国"],"英國":["United Kingdom","英国"],"未選地區":["No region","未选地区"],"繼續遊戲":["Continue","继续游戏"],"新增遊客":["New guest","新增游客"],"揀你嘅角色":["Pick your avatar","选择你的角色"],"顯示名":["Display name","显示名"],"國家":["Country","国家"],"地區":["Region","地区"],"請選擇":["Choose","请选择"],"建立遊客":["Create guest","建立游客"],"儲存角色":["Save avatar","储存角色"],"切換":["Switch","切换"],"新增玩家":["Add player","新增玩家"],"遊客資料只保留喺呢個瀏覽器":["Guest data stays in this browser","游客数据仅保存在本浏览器"],"本機玩家":["Local players","本机玩家"],"本機排行榜":["Local rankings","本机排行榜"],"每人只計單局最高淨賺":["Each player ranks by peak net profit in one run","每人只计算单局最高净利润"],"按平倉後結餘減開局本金計":["Balance after closing minus initial funds","按平仓余额减去开局本金计算"],"只計呢個瀏覽器嘅玩家":["Only players in this browser appear","仅统计本浏览器的玩家"],"未有人上榜":["No scores yet","暂无玩家上榜"],"完成第一筆買賣就有排名":["Finish a trade to join the board","完成第一笔买卖就有排名"],"到期日提醒":["Expiry alert","到期日提醒"],"三巫日":["Triple witching","三巫日"],"季度衍生工具到期":["Quarterly expiry","季度衍生工具到期"],"股指期貨":["Index futures","股指期货"],"股指期權及個股期權集中到期":["index and stock options expire together","股指期权及个股期权集中到期"],"轉倉及對沖可能放大成交量":["Rollovers and hedging may lift volume","转仓及对冲可能放大成交量"],"留意開市及尾市流動性":["Watch liquidity at open and close","留意开市及尾市流动性"],"預定事件":["Scheduled event","预定事件"],"聯儲局議息日":["Fed decision day","联储局议息日"],"預定":["Scheduled","预定"],"公布政策決定":["policy decision","公布政策决定"],"舉行記者會":["press conference","举行记者会"],"公布前的倉位調整可能影響期權價格":["Position changes may affect options before the announcement","公布前的仓位调整可能影响期权价格"],"預定發布時間":["Scheduled release","预定发布时间"],"製造業":["Manufacturing","制造业"],"製造業活動及價格指數可能影響增長與利率預期":["Factory activity and prices may shift growth and rate expectations","制造业活动和价格指数可能影响增长及利率预期"],"此提示只列發布時間":["Scheduled time only","此提示只列发布时间"],"未載入公布數值":["actual figures unavailable","未载入公布数值"],"突發政策":["Breaking policy news","突发政策"],"延後提示":["Delayed alert","延後提示"],"最高法院裁定特朗普部分關稅缺乏法源":["Supreme Court rejects legal basis for some Trump tariffs","最高法院裁定特朗普部分关税缺乏法律依据"],"最高法院裁定":["The Supreme Court ruled the","最高法院裁定"],"國際緊急經濟權力法":["International Emergency Economic Powers Act","国际紧急经济权力法"],"未授權總統徵收關稅":["does not authorize presidential tariffs","未授权总统徵收关税"],"其他法律下的關稅仍須分開看待":["Tariffs under other laws are separate","其他法律下的关税仍须分开看待"],"為遊戲延後提示時間":["is the delayed in-game alert time","为游戏延後提示时间"],"貿易政策":["Trade policy","贸易政策"],"美國臨時進口附加稅生效":["Temporary US import surcharge takes effect","美国临时进口附加税生效"],"特朗普政府援引":["The Trump administration invoked the","特朗普政府援引"],"貿易法":["Trade Act","贸易法"],"條徵收臨時進口附加稅":["to impose a temporary import surcharge","条徵收临时进口附加税"],"部分貨品豁免":["Some goods are exempt","部分商品豁免"],"留意入口成本及供應鏈風險":["Watch costs and supply chains","留意进口成本和供应链风险"],"當日提示區":["Clues","当日提示"],"根數":["bars","根数"],"詳細":["Details","详情"],"選單":["Menu","菜单"],"買入價":["Buy price","买入价"],"結算價":["Exit price","结算价"],"生死訊號":["crossovers","生死信号"]}
+const uiLanguages=['zh-HK','zh-CN','en']
+let uiLang='zh-HK'
+try{const val=localStorage.getItem('oracle.language');if(uiLanguages.includes(val))uiLang=val}catch{}
+function translateUI(value){
+ if(typeof value!=='string'||uiLang==='zh-HK'||!/[一-鿿]/.test(value))return value
+ if(uiLang==='zh-CN')return value.replace(/[一-鿿]+/g,w=>translations[w]?.[1]||w)
+ let s=value
+ .replace(/第 (\d+) 題 · 共 (\d+) 題/g,'Day $1 of $2').replace(/第 (\d+) 題/g,'Day $1').replace(/第 (\d+) 局/g,'Run $1').replace(/第 (\d+) 輪/g,'Round $1')
+ .replace(/第 122 條徵收臨時進口附加稅/g,'Section 122 to impose a temporary import surcharge')
+ .replace(/由第 0 題出發/g,'Start at day 0').replace(/每根 K 棒用 6 秒（2× 係 3 秒，3× 係 1 秒），最遲美東 14:00 賣出。/g,'One bar every 6s · 2× 3s · 3× 1s. Auto-close at 14:00 ET.')
+ .replace(/設定賺幾多、蝕幾多就走，即刻睇結果。/g,'Set profit and loss limits for an instant result.')
+ .replace(/最遲美東 14:00 自動平倉/g,'auto-close at 14:00 ET')
+ .replace(/(\d+) 根 K 棒/g,'$1 bars').replace(/K 棒/g,'candles').replace(/K 線/g,'candlestick chart')
+ .replace(/國家／地區/g,'Country / region').replace(/Google ／ 微信登入　·　稍後開放/g,'Google / WeChat · Coming soon')
+ .replace(/Google（Gmail）同微信登入稍後開放/g,'Google and WeChat sign-in are coming soon')
+ .replace(/或揀同一隻股票嘅多個年份 CSV/g,'or CSV files for several years of one stock')
+ .replace(/美東時間 ET/g,'ET').replace(/標普 500/g,'S&P 500').replace(/美東 14:00/g,'14:00 ET')
+ .replace(/(\d+) 連勝/g,'$1 wins').replace(/連輸 (\d+) 鋪/g,'$1 losses').replace(/盤後/g,'After hours')
+ .replace(/10 分鐘平均價高過 20 分鐘/g,'MA10 above MA20').replace(/10 分鐘平均價低過 20 分鐘/g,'MA10 below MA20')
+ .replace(/(\d+) 秒\/根/g,'$1s/bar').replace(/(\d+) 題/g,'$1 days').replace(/當日提示區/g,'Clues')
+ .replace(/觀望不買/g,'Skip').replace(/入場後 (\d+) 分鐘/g,'Next $1m').replace(/全日至 14:00/g,'To 14:00')
+ .replace(/(\d+) 分鐘/g,'$1 min').replace(/14:00 平倉/g,'Exit 14:00').replace(/開(?=\d)/g,'O')
+ .replace(/生▲強/g,'Buy▲+').replace(/生▲假/g,'Buy▲?').replace(/死▼危/g,'Sell▼!')
+ .replace(/根數/g,'bars').replace(/根 K/g,'bars')
+ .replace(/[一-鿿]+/g,w=>translations[w]?.[0]??w)
+ return s.replaceAll('。','. ').replace(/[、，]/g,', ').replaceAll('！','! ').replaceAll('？','? ').replaceAll('（',' (').replaceAll('）',')').replaceAll('「','“').replaceAll('」','”').replaceAll('　',' ').replace(/([.,?!]) +$/,'$1')
+}
+const uiOriginal=new WeakMap()
+function localizeNode(node){
+ if(node.nodeType===3){
+  const host=node.parentElement
+  if(!host||host.closest('script,style,.keepText,.languagePicker,#heroRegion'))return
+  const last=uiOriginal.get(node),raw=last?.output===node.data?last.raw:node.data
+  if(!/[一-鿿]/.test(raw))return
+  let output=translateUI(raw)
+  if(uiLang==='en'&&host.parentElement?.id==='content'&&host.closest('#modal')&&host.tagName==='P'&&raw.startsWith('實戰持倉模式'))output='Live mode starts at one candle every 6 seconds. Pick 2× for 3 seconds or 3× for 1 second. Sell whenever you like before the 14:00 ET deadline. Instant mode uses your profit and loss limits. The date appears after selling or skipping. Alerts cover selected past events only.'
+  if(node.data!==output)node.data=output
+  uiOriginal.set(node,{raw,output});return
+ }
+ if(node.nodeType!==1||node.matches('script,style,.keepText,.languagePicker'))return
+ const attrs=uiOriginal.get(node)||{}
+ for(const name of ['title','aria-label','placeholder']){
+  if(!node.hasAttribute(name))continue
+  const value=node.getAttribute(name),old=attrs[name],raw=old?.output===value?old.raw:value
+  const output=translateUI(raw);attrs[name]={raw,output}
+  if(value!==output)node.setAttribute(name,output)
+ }
+ if(Object.keys(attrs).length)uiOriginal.set(node,attrs)
+ if(node.dataset?.geocode){node.textContent=regionName(node.dataset.geocode);return}
+ if(node.id==='heroRegion'){
+  for(const o of node.options)o.textContent=o.value?regionName(o.value):translateUI('請選擇')
+  return
+ }
+ for(const child of node.childNodes)localizeNode(child)
+}
+function setLanguage(lang){
+ if(!uiLanguages.includes(lang))return
+ uiLang=lang
+ try{localStorage.setItem('oracle.language',lang)}catch{}
+ document.documentElement.lang=lang
+ for(const e of document.querySelectorAll('.languagePicker'))e.value=lang
+ localizeNode(document.documentElement)
+ if(today&&!busy)draw()
+}
+function watchUI(){
+ if(typeof MutationObserver==='undefined')return
+ setLanguage(uiLang)
+ new MutationObserver(list=>{
+  for(const change of list){
+   if(change.target.parentElement?.id==='heroRegion'||change.target.dataset?.geocode)continue
+   if(change.type==='characterData')localizeNode(change.target)
+   else for(const child of change.addedNodes)if(child.isConnected)localizeNode(child)
+  }
+ }).observe(document.documentElement,{childList:true,subtree:true,characterData:true})
+}
+
+
 let $=id=>document.getElementById(id),key=location.search.includes('practice=1')?'spx.demo.wallet1':'spx.trainer.wallet1',names=['CALL','PUT','觀望'],colors=['up','dn'],verdict=['輸','未達標','贏'],tone=['dn','flat','up'],ma=['#c37700','#1867cd','#9047c9'],pad=x=>String(x).padStart(2,'0'),time=i=>pad(Math.floor((570+i)/60))+':'+pad((570+i)%60),pct=x=>(x>0?'+':'')+x.toFixed(2)+'%',rate=a=>a.length?(100*a.filter(x=>x.ok).length/a.length).toFixed(1)+'%':'—'
 function parseMarket(texts){
  const byDate=new Map()
@@ -205,7 +283,7 @@ function profiles(){
  dialog('玩家檔案','<p>每個 ID 有獨立本金、進度、止賺止蝕及交易紀錄。只儲存喺本瀏覽器，任何使用此瀏覽器嘅人都可切換，清除網站資料會移除存檔。</p><div id="players"></div><form onsubmit="event.preventDefault();addPlayer()"><label>新玩家暱稱<input id="nickname" maxlength="16" required placeholder="輸入暱稱"></label><button class="primary">建立並切換</button></form>')
  roster.names.forEach((name,i)=>{
   const button=document.createElement('button')
-  button.textContent=playerID(i)+' · '+name+(i===roster.active?'　使用中':'')
+  button.innerHTML=playerID(i)+' · '+guestName(name)+(i===roster.active?'　使用中':'')
   button.disabled=i===roster.active
   button.onclick=()=>switchPlayer(i)
   $('players').append(button)
@@ -551,10 +629,14 @@ function openDetail(signals){
  dialog(signals?'入場時嘅訊號':'交易覆盤',body+'<div class="resultNav"><button onclick="outcome()">返回成績</button><button onclick="openDetail('+(!signals)+')">'+(signals?'交易覆盤':'入場時嘅訊號')+'</button></div>')
  if(!signals&&replay.length>1)showStep(replay.length-1)
 }
+function toggleMobile(){
+ const header=document.querySelector('header')
+ $('mobileMenu').setAttribute('aria-expanded',String(header.classList.toggle('expanded')))
+}
 function openTrade(){
  if(state.done||state.position||busy)return
  const sheet=$('tradeSheet')
- sheet.appendChild($('side'));sheet.showModal()
+ sheet.appendChild($('side'));sheet.showModal();sheet.scrollTop=0
  focusContract()
 }
 function closeTrade(){
@@ -589,7 +671,7 @@ function render(){
  const lv=level()
  $('challenge').innerHTML='<span>'+lv.label+' · '+usd(state.cash)+'</span><div class="track"><div style="width:'+Math.max(0,Math.min(100,state.cash/lv.goal*100))+'%"></div></div><span>目標 '+usd(lv.goal)+'</span>'+(finished()?'<button onclick="outcome()">戰績</button>':'')
  updateHUD(log.filter(r=>r.session===session))
- if($('playerBtn'))$('playerBtn').textContent=playerID(roster.active)+' · '+roster.names[roster.active]
+ if($('playerBtn'))$('playerBtn').innerHTML=playerID(roster.active)+' · '+guestName(roster.names[roster.active])
  $('points').innerHTML='結餘 <em>'+usd(state.cash)+'</em>'
  $('side').innerHTML='<div class="row"><b class="accent">第 '+i+' 題 · 共 '+state.deck.length+' 題</b><small>第 '+round+' 輪</small></div><div id="progress"><div style="width:'+((i+Number(done))*100/state.deck.length)+'%"></div></div>'+wallet()+(state.position?'<h3>實戰持倉 · '+names[state.position.choice]+'</h3><p>在圖表上方控制速度或賣出。切換分頁、收到快訊或重新整理時自動暫停。美東 14:00 自動平倉。</p>':done?review(log.at(-1)):'<div id="orders">'+order()+'</div>')+'<div class="line"></div>'+metrics(log.filter(r=>r.session===session))
  $('qnum').textContent=(done?dayKey()+' · ':'')+'第 '+i+' 題 · '+time(count())+' → '+time(count()+reviewMinutes())
@@ -611,7 +693,9 @@ function skipReview(r){
  }).join('')+'<small>按即時結算玩法試算，唔會改變結餘。</small>'
 }
 function dialog(t,html){stopReplay();if(state.position){pauseClock();paintPosition()}$('title').textContent=t;$('content').innerHTML=html;if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0}
-function help(){dialog('盲測玩法','<p>實戰持倉模式每根 K 棒預設 6 秒，2× 用 3 秒，3× 用 1 秒，可自行賣出、加速或逐根查看，唔設一小時限制，美東 14:00 仍持有就會自動賣出。即時結算模式沿用止賺止蝕。完成交易或觀望後揭曉日期。市場快訊只涵蓋部分歷史事件，並非即時新聞服務。</p><p>連贏 10 鋪可獲「股神！」稱號。觀望唔斷連勝或連輸，打和同開新局會重新計。每題隨機抽取一個交易日，隱藏日期。可看前一交易日全段及當日 09:30–09:59 的 30 根一分鐘 K 棒。可以切換圖表、放大、移動滑桿，或點選圖中 K 棒查看數值。</p><p>容易 $5,000 → $10,000，中等 $3,000 → $12,000，困難 $2,000 → $15,000，極難 $1,000 → $20,000。用模擬美元玩，平倉後達標就通關，低過 $700 就出局。交易日包括觀望日，持倉時間只計有買賣嘅日子。選擇行使價及 CALL 或 PUT 報價，再確認買一張，亦可觀望。快捷鍵選擇最接近指定價格且買得起嘅合約，實際成本為報價 × 100。只開放期權金高於 $2 嘅合約。每局結餘跨輪累積，低於 $700 時可另開新局，保留紀錄。觀望不計入勝率。</p><p>即時結算模式買入後逐分鐘檢查，按「修改」自訂一張合約嘅止賺及止蝕美元金額，預設各 $200。止蝕最多為買入成本。開新局由第 0 題開始，保留玩家設定及過往紀錄。遊戲假設剛好按門檻成交，無滑價。先檢查開市價，再看分鐘高低位，若同分鐘觸及兩邊而先後不明，按止蝕計。最後用該分鐘更新後嘅波幅及收市價檢查。60 分鐘未觸發就按當時期權金平倉。每分鐘以結束時間標記，重播可拖動。</p><p>0DTE 指當日 16:00 ET 到期。用 Black–Scholes 模擬，利率及股息率為零。模擬波幅 使用前一日及近 30 分鐘已知回報嘅年化方差，加上 20% 基準，權重分別為 25%、50%、25%，開方後限制於 10% 至 60%。分鐘內高低位按該分鐘開始時嘅波幅及剩餘時間估算。Δ 為指數每變一點期權價嘅近似變化，Γ 為 Δ 嘅變化率，Θ 為其他條件不變時每分鐘時間值變化。無真實期權報價，未計交易成本。</p><p>加開 5 根不扣錢，入場時間推遲 5 分鐘，最遲 13:00 入場。實戰持倉最遲美東 14:00 賣出。揭曉後可切換「全日至 14:00」，紫色範圍代表實戰持倉時間或即時結算嘅觀察時段，其他時間只供覆盤。成績與進度儲存在這個瀏覽器。</p><p>紅跌綠升。MA10／20／200 為簡單移動平均線，RSI 為 21 期。SNLCSL 用 5.9 推算紅綠柱、黃區及雙線。紅 ▲ 代表紅線上穿綠線，綠 ▼ 代表紅線下穿綠線，黃 ▲ 代表紅柱升穿 20，MACDG 顯示 DIF、DEA、柱狀差及生死訊號。指標連續計算，只顯示當刻已知部分。</p><p>月份挑戰每日一題，最後一日結算。隨機挑戰每輪不重複。個股行使價每 $1 一格，所有戰區以模擬即日到期合約練習，未必有對應真實合約。</p>')}
+function help(){
+ if(uiLang==='en')return dialog('How to play','<p><b>Read the chart.</b> Start with the previous session and the first 30 minutes today. Add five bars at a time for free until 13:00 ET. A date is revealed after a trade or skip.</p><p><b>Choose a trade.</b> Buy a CALL or PUT, or skip. One contract costs 100 times the quoted premium. Quick picks find the nearest affordable contract above $2.</p><p><b>Live.</b> A minute passes every 6 seconds, or every 3 seconds at 2× and 1 second at 3×. Pause, step or sell at any time. Any open position closes at 14:00 ET.</p><p><b>Instant.</b> Set your profit and loss limits (default $200 each). The game checks each open, then the high and low, then the close. If both limits are hit with no clear order, the loss is counted first. Otherwise you exit after 60 minutes. Loss is capped at cost.</p><p><b>Win.</b> Close at or above your goal. Monthly runs are scored on the final playable day. Below $700 ends a run. A skip keeps your streak, a flat trade resets it. Win ten in a row for Market Legend.</p><p><b>Chart.</b> Green bars rise, red bars fall. Purple highlights your live hold or the instant window. MA10/20/200, RSI 21, SNLCSL and MACDG use available bars only. Alerts cover selected historical events.</p><p>Prices simulate same-day options with Black–Scholes, estimated volatility, zero rates and no fees or slippage. Actual contracts may differ. Saves are local to this browser. Never borrow money to trade.</p>')
+ dialog('盲測玩法','<p>實戰持倉模式每根 K 棒預設 6 秒，2× 用 3 秒，3× 用 1 秒，可自行賣出、加速或逐根查看，唔設一小時限制，美東 14:00 仍持有就會自動賣出。即時結算模式沿用止賺止蝕。完成交易或觀望後揭曉日期。市場快訊只涵蓋部分歷史事件，並非即時新聞服務。</p><p>連贏 10 鋪可獲「股神！」稱號。觀望唔斷連勝或連輸，打和同開新局會重新計。每題隨機抽取一個交易日，隱藏日期。可看前一交易日全段及當日 09:30–09:59 的 30 根一分鐘 K 棒。可以切換圖表、放大、移動滑桿，或點選圖中 K 棒查看數值。</p><p>容易 $5,000 → $10,000，中等 $3,000 → $12,000，困難 $2,000 → $15,000，極難 $1,000 → $20,000。用模擬美元玩，平倉後達標就通關，低過 $700 就出局。交易日包括觀望日，持倉時間只計有買賣嘅日子。選擇行使價及 CALL 或 PUT 報價，再確認買一張，亦可觀望。快捷鍵選擇最接近指定價格且買得起嘅合約，實際成本為報價 × 100。只開放期權金高於 $2 嘅合約。每局結餘跨輪累積，低於 $700 時可另開新局，保留紀錄。觀望不計入勝率。</p><p>即時結算模式買入後逐分鐘檢查，按「修改」自訂一張合約嘅止賺及止蝕美元金額，預設各 $200。止蝕最多為買入成本。開新局由第 0 題開始，保留玩家設定及過往紀錄。遊戲假設剛好按門檻成交，無滑價。先檢查開市價，再看分鐘高低位，若同分鐘觸及兩邊而先後不明，按止蝕計。最後用該分鐘更新後嘅波幅及收市價檢查。60 分鐘未觸發就按當時期權金平倉。每分鐘以結束時間標記，重播可拖動。</p><p>0DTE 指當日 16:00 ET 到期。用 Black–Scholes 模擬，利率及股息率為零。模擬波幅 使用前一日及近 30 分鐘已知回報嘅年化方差，加上 20% 基準，權重分別為 25%、50%、25%，開方後限制於 10% 至 60%。分鐘內高低位按該分鐘開始時嘅波幅及剩餘時間估算。Δ 為指數每變一點期權價嘅近似變化，Γ 為 Δ 嘅變化率，Θ 為其他條件不變時每分鐘時間值變化。無真實期權報價，未計交易成本。</p><p>加開 5 根不扣錢，入場時間推遲 5 分鐘，最遲 13:00 入場。實戰持倉最遲美東 14:00 賣出。揭曉後可切換「全日至 14:00」，紫色範圍代表實戰持倉時間或即時結算嘅觀察時段，其他時間只供覆盤。成績與進度儲存在這個瀏覽器。</p><p>紅跌綠升。MA10／20／200 為簡單移動平均線，RSI 為 21 期。SNLCSL 用 5.9 推算紅綠柱、黃區及雙線。紅 ▲ 代表紅線上穿綠線，綠 ▼ 代表紅線下穿綠線，黃 ▲ 代表紅柱升穿 20，MACDG 顯示 DIF、DEA、柱狀差及生死訊號。指標連續計算，只顯示當刻已知部分。</p><p>月份挑戰每日一題，最後一日結算。隨機挑戰每輪不重複。個股行使價每 $1 一格，所有戰區以模擬即日到期合約練習，未必有對應真實合約。</p>')}
 function historyView(v=0){
  if(roster.active&&v)return
  let l=state.log
@@ -625,7 +709,7 @@ function historyView(v=0){
 function csv(){
  const rows=state.log.map(r=>[r.session,r.round,r.num,r.h*5,time(30+5*r.h),time(30+5*r.h+(r.minutes??30)),r.reason||"舊版",r.iv?.toFixed(5)??"",names[r.choice],r.entry,r.exit,r.strike?.toFixed(4)??'',r.choice===2?'':(r.buy/100).toFixed(2),r.choice===2?'':(r.cents/100).toFixed(2),r.before,r.buy,r.cents??0,r.pnl,r.after,r.live?'':r.tp??200,r.live?'':r.sl??200,playerID(roster.active),r.horizon??30,r.date||'',r.choice===2?'觀望':r.live?'實戰持倉':'即時結算',levels[r.level]?.label||'舊版',levels[r.level]?.cash??1000,levels[r.level]?.goal??''].join(','))
  const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob(['\ufeff局,輪,題,加開根數,入場ET,結算ET,原因,模擬年化IV,選擇,入場價位,結算價位,模擬行使價,期權買入價,期權結算價,期初USD,成本USD,收回USD,盈虧USD,結餘USD,止賺設定USD,止蝕設定USD,玩家ID,最長持倉分鐘,交易日,模式,難度,起始本金,通關目標\n'+rows.join('\n')],{type:'text/csv'}))
+ a.href=URL.createObjectURL(new Blob([translateUI('\ufeff局,輪,題,加開根數,入場ET,結算ET,原因,模擬年化IV,選擇,入場價位,結算價位,模擬行使價,期權買入價,期權結算價,期初USD,成本USD,收回USD,盈虧USD,結餘USD,止賺設定USD,止蝕設定USD,玩家ID,最長持倉分鐘,交易日,模式,難度,起始本金,通關目標\n'+rows.join('\n'))],{type:'text/csv'}))
  a.download=ticker+'-'+month+'-'+playerID(roster.active)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 function tradeMarkers(){
@@ -663,13 +747,13 @@ function draw(){
  const b=all.slice(start,start+n),w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(devicePixelRatio||1,2),compact=w<610,l=12,r=w-67,width=r-l,x=i=>l+width*(i+.5)/n,now=hover>=0&&hover<n?hover:n-1,z=b[now],end=all.at(-1),col='#556478',up='#009759',dn='#e53646',purple='#7545cc'
  cv.width=w*dpr;cv.height=h*dpr;ctx.scale(dpr,dpr)
  function stroke(a,b,c,d,color,weight=1){ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke()}
- function label(t,X,Y,color=col,align='left',size=12){ctx.fillStyle=color;ctx.font='500 '+size+'px ui-monospace,Consolas,monospace';ctx.textAlign=align;ctx.fillText(t,X,Y)}
+ function label(t,X,Y,color=col,align='left',size=12){ctx.fillStyle=color;ctx.font='500 '+size+'px ui-monospace,Consolas,monospace';ctx.textAlign=align;ctx.fillText(translateUI(t),X,Y)}
  function curve(k,y,c){ctx.beginPath();let pen=false;b.forEach((v,i)=>{if(v[k]==null){pen=false;return}if(pen)ctx.lineTo(x(i),y(v[k]));else ctx.moveTo(x(i),y(v[k]));pen=true});ctx.strokeStyle=c;ctx.lineWidth=k===7?1.9:1.45;ctx.stroke()}
  let base=view===0?all[0][0]:state.done&&view===2?ref():prev.at(-1)[3],delta=(end[3]/base-1)*100
  $('quote').innerHTML=end[3].toFixed(2)+' <small class="'+(delta>=0?'up':'dn')+'">'+pct(delta)+' '+(view===0?'較開市':view===2?'較入場':view===3?time(all.length)+' 較昨收':'較昨收')+'</small>'
  $('range').textContent=time(start)+' – '+time(start+n)+' ET · '+n+' 根'
  $('readout').textContent=time(start+now)+'  '+['開','高','低','收'].map((t,k)=>t+z[k].toFixed(2)).join(' ')
- const H=h-24,extra=84,baseH=H-extra-44,cuts=[0,baseH*.39,baseH*.55+extra,baseH*.80+extra,H],jumps=[1,2,5,10,15,30,60,90,120,180].find(k=>n/k<=width/55)||240
+ const H=h-24,extra=Math.min(84,Math.max(33,h-360)),baseH=H-extra-44,cuts=[0,baseH*.39,baseH*.55+extra,baseH*.80+extra,H],jumps=[1,2,5,10,15,30,60,90,120,180].find(k=>n/k<=width/55)||240
  const pins=tradeMarkers().filter(p=>p.at>=start&&p.at<=start+n)
  const entryX=x(count()-.5-start),exitX=x(count()+reviewMinutes()-.5-start)
  if(view===3){
@@ -727,7 +811,7 @@ function draw(){
   marks.push(time(start+i)+' '+tag)
   stroke(X,Y+(buy?-10:9),X,Y+(buy?-15:14),c,2)
   ctx.font='bold 13px system-ui,sans-serif'
-  const text=tag==='⬆'?'↑':tag==='⬇'?'↓':tag
+  const text=tag==='⬆'?'↑':tag==='⬇'?'↓':translateUI(tag)
   const half=ctx.measureText(text).width/2+3
   let center=Math.max(l+half,Math.min(r-half,X))
   if(center-half<used[row]){center=used[row]+half}
@@ -739,7 +823,7 @@ function draw(){
  })
  const signalList=$('macSignals')
  if(signalList){
-  const summary=marks.join('　')
+  const summary=translateUI(marks.join('　'))
   signalList.hidden=!marks.length
   if(signalList.textContent!==summary)signalList.textContent=summary
  }
@@ -747,7 +831,7 @@ function draw(){
  if(pins.length){
   const tags=pins.map(p=>{
    const X=x(p.at-start-.5),Y=py(p.spot)
-   const t=(compact?p.title.split(' ')[0]:p.title)+' '+time(p.at)
+   const t=translateUI(compact?p.title.split(' ')[0]:p.title)+' '+time(p.at)
    ctx.font='bold 12px system-ui,sans-serif'
    const size=Math.min(width/2-3,Math.ceil(ctx.measureText(t).width)+14)
    return {...p,X,Y,t,size,left:Math.max(l,Math.min(r-size,X-size/2))}
@@ -800,7 +884,7 @@ function schedule(){
 function startLive(choice,strike,buy){
  state.position={choice,strike,buy,entry:ref(),minutes:0,speed:1,iv:volatility(count())}
  selected=null;save();running=true;render();schedule()
- $('liveBar').scrollIntoView({block:'start'})
+ if(window.matchMedia?.('(max-width:800px)').matches)window.scrollTo(0,0);else $('liveBar').scrollIntoView({block:'start'})
 }
 function advance(auto=false){
  const p=state.position
@@ -1034,8 +1118,8 @@ $('marketUI').addEventListener?.('close',()=>{
 })
 const castNames=['阿朗','莉亞','阿諾','米雅','馬高','嘉欣','里奧','卓雅','亨利','慧姐','阿森','露絲']
 const countries=('HK TW MO CN US GB JP KR CA AU SG MY TH VN PH ID IN NZ FR DE IT ES PT CH NL BR MX AE ZA '+ 'AD AF AG AI AL AM AO AQ AR AS AT AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BS BT BV BW BY BZ CC CD CF CG CI CK CL CM CO CR CU CV CW CX CY CZ DJ DK DM DO DZ EC EE EG EH ER ET FI FJ FK FM FO GA GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HM HN HR HT HU IE IL IM IO IQ IR IS JE JM JO KE KG KH KI KM KN KP KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MP MQ MR MS MT MU MV MW MZ NA NC NE NF NG NI NO NP NR NU OM PA PE PF PG PK PL PM PN PR PS PW PY QA RE RO RS RU RW SA SB SC SD SE SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TJ TK TL TM TN TO TR TT TV TZ UA UG UM UY UZ VA VC VE VG VI VU WF WS YE YT ZM ZW').split(' ')
-const geoNames=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames('zh-Hant',{type:'region'}):null
-function regionName(code){return ({HK:'香港',TW:'台灣',MO:'澳門',CN:'中國',US:'美國',GB:'英國'})[code]||geoNames?.of(code)||code}
+const geoNames=typeof Intl.DisplayNames==='function'?Object.fromEntries(uiLanguages.map(lang=>[lang,new Intl.DisplayNames(lang,{type:'region'})])):{}
+function regionName(code){return uiLang==='zh-HK'?({HK:'香港',TW:'台灣',MO:'澳門',CN:'中國',US:'美國',GB:'英國'})[code]||geoNames[uiLang]?.of(code)||code:geoNames[uiLang]?.of(code)||code}
 function guest(i=roster.active){
  const v=roster.looks?.[i]
  return {skin:castNames[v?.skin]?Number(v.skin):i%12,region:countries.includes(v?.region)?v.region:''}
@@ -1045,14 +1129,15 @@ function modelArt(i,icon=true){
  const pic='<span aria-hidden="true" class="trader" style="--x:'+x+'%;--y:'+y+'%"></span>'
  return icon?'<span class="portrait">'+pic+'</span>':pic
 }
+function guestName(n){return /^玩家 \d+$/.test(n)?safeLabel(n):'<span class="keepText">'+safeLabel(n)+'</span>'}
 function safeLabel(value){return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
-function regionOf(i){const code=guest(i).region;return code?regionName(code)+' · '+code:'未選地區'}
+function regionOf(i){const code=guest(i).region;return code?'<span data-geocode="'+code+'">'+regionName(code)+'</span> · '+code:'未選地區'}
 function updateBadge(){
  const i=roster.active,k=guest().skin
  $('star').innerHTML=modelArt(k,false)
- $('myBadge').innerHTML=modelArt(k)+'<b>'+safeLabel(roster.names[i])+'<small>'+regionOf(i)+'　✎</small></b>'
+ $('myBadge').innerHTML=modelArt(k)+'<b>'+guestName(roster.names[i])+'<small>'+regionOf(i)+'　✎</small></b>'
  $('launch').textContent=state.level!=null?'▶　繼續遊戲':'▶　遊客開始'
- $('playerBtn').textContent=playerID(i)+' · '+roster.names[i]
+ $('playerBtn').innerHTML=playerID(i)+' · '+guestName(roster.names[i])
 }
 function home(){
  if(busy)return
@@ -1085,7 +1170,7 @@ function editHero(create=false){
 }
 function pickHero(k){draftSkin=k;castNames.forEach((_,i)=>$('face'+i).setAttribute('aria-pressed',String(i===k)))}
 function guestList(){
- sheet('本機玩家',roster.names.map((name,i)=>'<button class="wide" onclick="useGuest('+i+')">'+modelArt(guest(i).skin)+' '+safeLabel(name)+' · '+playerID(i)+(i===roster.active?' ✓':'')+'</button>').join('')+'<button class="wide primary" onclick="editHero(true)">＋ 新增玩家</button>')
+ sheet('本機玩家',roster.names.map((name,i)=>'<button class="wide" onclick="useGuest('+i+')">'+modelArt(guest(i).skin)+' '+guestName(name)+' · '+playerID(i)+(i===roster.active?' ✓':'')+'</button>').join('')+'<button class="wide primary" onclick="editHero(true)">＋ 新增玩家</button>')
 }
 function useGuest(i){
  if(!roster.names[i])return
@@ -1135,7 +1220,7 @@ function bestRuns(){
 function showScores(){
  const scores=bestRuns()
  sheet('🏆 本機排行榜','<p>每人只計單局最高淨賺，按平倉後結餘減開局本金計。只計呢個瀏覽器嘅玩家。</p>'+
- (scores.map(({id,net,symbol,period,tier},j)=>'<div class="lbScore"><span>'+(j<3?['🥇','🥈','🥉'][j]:'#'+(j+1))+'</span>'+modelArt(guest(id).skin)+'<div>'+safeLabel(roster.names[id])+'<small>'+regionOf(id)+' · '+playerID(id)+'</small><small>'+symbol+' '+period+' · '+tier+'</small></div><strong>'+signed(net)+'</strong></div>').join('')||'<p>未有人上榜。完成第一筆買賣就有排名！</p>'))
+ (scores.map(({id,net,symbol,period,tier},j)=>'<div class="lbScore"><span>'+(j<3?['🥇','🥈','🥉'][j]:'#'+(j+1))+'</span>'+modelArt(guest(id).skin)+'<div>'+guestName(roster.names[id])+'<small>'+regionOf(id)+' · '+playerID(id)+'</small><small>'+symbol+' '+period+' · '+tier+'</small></div><strong>'+signed(net)+'</strong></div>').join('')||'<p>未有人上榜。完成第一筆買賣就有排名！</p>'))
 }
 function moneyRain(){
  const r=state.log.at(-1)
@@ -1151,4 +1236,6 @@ $('lobby').addEventListener?.('cancel',e=>e.preventDefault())
 $('modal').addEventListener?.('close',()=>document.getElementById('cashShower')?.remove())
 
 
+watchUI()
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{if(today&&!busy)draw()}).observe($('chart'))
 home()
