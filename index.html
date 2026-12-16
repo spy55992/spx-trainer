@@ -67,11 +67,31 @@ header{padding:5px 6px}.action{padding:5px}.action b{font-size:12px}
 #macSignals{max-height:42px!important}
 }
 @media(max-height:650px){.prizeIcon{font-size:26px}.prize h2{font-size:20px}.prize strong{font-size:25px}.prize{margin:5px 0;padding:7px}.prize p{font-size:13px}.resultNav,.recapBtns{margin:6px 0}}
+#levelPanel{width:min(440px,94vw);padding:18px;text-align:center;max-height:94dvh}
+.levelHeading{background:linear-gradient(125deg,#4325a8,#7446e8);border-radius:15px;padding:16px;color:white}
+.levelHeading small{color:#fff0b4;letter-spacing:1px;font-weight:800}
+.levelHeading h2{margin:3px 0;color:white;font-size:23px}
+#levelPanel p{font-size:14px;margin:10px 0}
+.levelRow{display:grid;width:100%;grid-template-columns:1fr 1fr 1.1fr;align-items:center;text-align:right;gap:4px;padding:13px 10px;margin-bottom:9px;border-radius:12px;font-size:16px;font-variant-numeric:tabular-nums}
+.levelRow :first-child{text-align:left}
+.levelRow strong{font-size:18px}.levelRow.captions{font-size:13px;padding:0 10px;color:#545775}
+.lvl0{background:#e3faee;color:#07674b;border-color:#a7e3cb}.lvl1{background:#eef3ff;color:#1b50ac;border-color:#b3cbff}
+.lvl2{background:#fff2e3;color:#904006;border-color:#f9c888}.lvl3{background:#f2eaff;color:#5e25b3;border-color:#cdacf9}
+.risk{color:#814407!important;font-size:13px;font-weight:700;text-align:center;margin:8px auto;line-height:1.5}
+#modal .finalCard{padding:10px;margin:8px 0}#modal .finalCard p{margin:3px 0;font-size:13px}
+.totals{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.totals>div{display:flex;flex-direction:column;padding:6px 9px;border-radius:10px;background:#f2f3fd}
+.totals b{font-size:16px}.totals small{color:#525777;font-size:12px}
+#challenge{display:flex;align-items:center;gap:9px;padding:6px 12px;font-size:13px;background:#efebff;color:#462997;font-weight:750}
+#challenge .track{flex:1;min-width:20px;background:#dad5f1;height:8px;border-radius:10px;overflow:hidden}
+#challenge .track div{height:100%;background:linear-gradient(90deg,#7450de,#ae6de9)}
+#challenge button{font-size:12px;padding:3px 8px}
+@media(max-width:390px){.levelRow,.levelRow strong{font-size:14px}#levelPanel{padding:11px}.levelHeading h2{font-size:20px}#challenge{gap:5px;font-size:12px;padding:5px 7px}.totals b{font-size:14px}}
 </style>
 <header><div class="brand"><svg viewBox="0 0 78 70" aria-hidden="true" stroke="#24204f" stroke-width="3" stroke-linejoin="round"><path fill="#ffb52e" d="M24 20 16 3 32 10 39 1 47 10 62 3 55 21Z"/><path fill="#ffc83e" d="M7 34Q11 15 27 19H51Q67 15 71 34L76 55Q75 73 60 64L49 54H29L18 64Q3 73 2 55Z"/><path fill="#fff4be" d="M7 32Q13 14 27 18H51Q65 14 71 32L74 48Q74 64 62 57L50 48H28L16 57Q4 64 4 48Z"/><rect x="25" y="25" width="28" height="18" rx="8" fill="#292154"/><path stroke="#66f8d6" stroke-linecap="round" d="M33 31v4m12-4v4"/><path stroke-width="4" d="M11 35h11m-5.5-5.5v11"/><circle cx="60" cy="39" r="3.4" fill="#f75080"/><circle cx="65" cy="30" r="3.4" fill="#5ce4c5"/></svg><div>SPX500 <span>末日期權大激鬥</span></div></div><div class="links"><b id="points"></b><button id="playerBtn" title="切換或新增玩家" onclick="profiles()">玩家 ID</button><button onclick="requestRound()">開新局</button><button onclick="historyView()">成績紀錄</button><button onclick="help()">玩法</button></div></header>
-<main><div id="hud" aria-label="本局戰況"></div><div id="warn"></div><div class="grid"><section class="board"><div class="row action"><b id="qnum" aria-live="polite"></b><button id="alerts" hidden onclick="notifications(true)">市場快訊</button><button id="more" class="primary" onclick="hint()">＋5 根 K 棒</button></div><div id="liveBar" hidden></div><nav><div><h1>標普 500 <small> · 1 分鐘</small></h1><div id="quote">載入行情中…</div></div><div class="tabs" id="tabs"></div></nav><div hidden id="windowNote" style="padding:7px 12px;background:#f1edff;color:#5147a6;font-size:14px"></div>
+<main><div id="hud" aria-label="本局戰況"></div><div id="warn"></div><div class="grid"><section class="board"><div id="challenge"></div><div class="row action"><b id="qnum" aria-live="polite"></b><button id="alerts" hidden onclick="notifications(true)">市場快訊</button><button id="more" class="primary" onclick="hint()">＋5 根 K 棒</button></div><div id="liveBar" hidden></div><nav><div><h1>標普 500 <small> · 1 分鐘</small></h1><div id="quote">載入行情中…</div></div><div class="tabs" id="tabs"></div></nav><div hidden id="windowNote" style="padding:7px 12px;background:#f1edff;color:#5147a6;font-size:14px"></div>
 <div class="tools" id="tools"></div><canvas id="chart" aria-label="一分鐘 K 線、RSI、SNLCSL 及 MACDG 互動圖表"></canvas><div id="macSignals" aria-label="MACDG 訊號時間" style="padding:6px 12px;font:600 13px/1.7 system-ui;color:#394567;max-height:82px;overflow:auto;border-top:1px solid var(--line);word-spacing:1px" hidden></div>
 <div class="row bottom"><span id="range"></span><div><button onclick="zoom(1)">放大 ＋</button> <button onclick="zoom(-1)">縮小 −</button> <button onclick="zoom(0)">全段</button></div></div><input hidden id="pan" type="range" min="0" aria-label="移動圖表時間" style="width:94%;margin:0 3% 12px;accent-color:#5147bb" oninput="start=+this.value;draw()"></section>
-<div id="homeSide"><aside id="side">準備題庫…</aside></div></div><div class="foot">美東時間 ET　·　SPX 500 歷史分鐘數據　·　指標沿用 SPX Lab 5.9　·　模擬訓練用途</div></main>
-<div id="dock" hidden></div><dialog id="tradeSheet"><div class="row"><b>揀玩法同合約</b><button onclick="closeTrade()">返回圖表</button></div></dialog><dialog id="modal" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button onclick="$('modal').close()">關閉</button></div><div id="content"></div></dialog>
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=streak2"></script></html>
+<div id="homeSide"><aside id="side">準備題庫…</aside></div></div><p class="risk">股票市場瞬息萬變，請勿借錢炒股。</p><div class="foot">美東時間 ET　·　SPX 500 歷史分鐘數據　·　指標沿用 SPX Lab 5.9　·　模擬訓練用途</div></main>
+<dialog id="levelPanel" aria-label="選擇難度"></dialog><div id="dock" hidden></div><dialog id="tradeSheet"><div class="row"><b>揀玩法同合約</b><button onclick="closeTrade()">返回圖表</button></div></dialog><dialog id="modal" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button onclick="$('modal').close()">關閉</button></div><div id="content"></div></dialog>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=levels1"></script></html>
