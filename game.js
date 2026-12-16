@@ -11,6 +11,8 @@ function write(k,value){
 }
 const roster=read(rosterKey)||{active:0,names:['玩家 1']}
 const playerID=i=>'P'+String(i+1).padStart(3,'0')
+const liveRates=[1,2,3]
+function secondsPerBar(rate){return rate===3?1:rate===2?3:6}
 function getPlayer(i){
  if(memory.has(i))return memory.get(i)
  const file=read(i?key+'.'+playerID(i):key)
@@ -20,6 +22,7 @@ function getPlayer(i){
   s.zeroBased=true
  }
  if(s.level==null&&(s.position||s.done||s.log.some(r=>r.session===s.session)||s.i||s.h||s.cash!==1000))s.level=3
+ if(s.position&&!liveRates.includes(s.position.speed))s.position.speed=1
  s.tp??=200;s.sl??=200
  memory.set(i,s)
  return s
@@ -433,7 +436,7 @@ function skipReview(r){
  }).join('')+'<small>按即時結算玩法試算，唔會改變結餘。</small>'
 }
 function dialog(t,html){stopReplay();if(state.position){pauseClock();paintPosition()}$('title').textContent=t;$('content').innerHTML=html;if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0}
-function help(){dialog('盲測玩法','<p>實戰持倉模式每 10 秒播放 1 根 K 棒，可自行賣出、加速或逐根查看，唔設一小時限制，美東 14:00 仍持有就會自動賣出。即時結算模式沿用止賺止蝕。完成交易或觀望後揭曉日期。市場快訊只涵蓋部分歷史事件，並非即時新聞服務。</p><p>連贏 10 鋪可獲「股神！」稱號。觀望唔斷連勝或連輸，打和同開新局會重新計。每題隨機抽取一個交易日，隱藏日期。可看前一交易日全段及當日 09:30–09:59 的 30 根一分鐘 K 棒。可以切換圖表、放大、移動滑桿，或點選圖中 K 棒查看數值。</p><p>容易 $5,000 → $10,000，中等 $3,000 → $12,000，困難 $2,000 → $15,000，極難 $1,000 → $20,000。用模擬美元玩，平倉後達標就通關，低過 $700 就出局。交易日包括觀望日，持倉時間只計有買賣嘅日子。選擇行使價及 CALL 或 PUT 報價，再確認買一張，亦可觀望。快捷鍵選擇最接近指定價格且買得起嘅合約，實際成本為報價 × 100。只開放期權金高於 $2 嘅合約。每局結餘跨輪累積，低於 $700 時可另開新局，保留紀錄。觀望不計入勝率。</p><p>即時結算模式買入後逐分鐘檢查，按「修改」自訂一張合約嘅止賺及止蝕美元金額，預設各 $200。止蝕最多為買入成本。開新局由第 0 題開始，保留玩家設定及過往紀錄。遊戲假設剛好按門檻成交，無滑價。先檢查開市價，再看分鐘高低位，若同分鐘觸及兩邊而先後不明，按止蝕計。最後用該分鐘更新後嘅波幅及收市價檢查。60 分鐘未觸發就按當時期權金平倉。每分鐘以結束時間標記，重播可拖動。</p><p>0DTE 指當日 16:00 ET 到期。用 Black–Scholes 模擬，利率及股息率為零。模擬波幅 使用前一日及近 30 分鐘已知回報嘅年化方差，加上 20% 基準，權重分別為 25%、50%、25%，開方後限制於 10% 至 60%。分鐘內高低位按該分鐘開始時嘅波幅及剩餘時間估算。Δ 為指數每變一點期權價嘅近似變化，Γ 為 Δ 嘅變化率，Θ 為其他條件不變時每分鐘時間值變化。無真實期權報價，未計交易成本。</p><p>加開 5 根不扣錢，入場時間推遲 5 分鐘，最遲 13:00 入場。實戰持倉最遲美東 14:00 賣出。揭曉後可切換「全日至 14:00」，紫色範圍代表實戰持倉時間或即時結算嘅觀察時段，其他時間只供覆盤。成績與進度儲存在這個瀏覽器。</p><p>紅跌綠升。MA10／20／200 為簡單移動平均線，RSI 為 21 期。SNLCSL 用 5.9 推算紅綠柱、黃區及雙線。紅 ▲ 代表紅線上穿綠線，綠 ▼ 代表紅線下穿綠線，黃 ▲ 代表紅柱升穿 20，MACDG 顯示 DIF、DEA、柱狀差及生死訊號。指標連續計算，只顯示當刻已知部分。</p><p>全年 251 個交易日，扣除首日及兩個提早收市日，共 248 題。每輪由第 0 題至第 247 題，不重複。</p>')}
+function help(){dialog('盲測玩法','<p>實戰持倉模式每根 K 棒預設 6 秒，2× 用 3 秒，3× 用 1 秒，可自行賣出、加速或逐根查看，唔設一小時限制，美東 14:00 仍持有就會自動賣出。即時結算模式沿用止賺止蝕。完成交易或觀望後揭曉日期。市場快訊只涵蓋部分歷史事件，並非即時新聞服務。</p><p>連贏 10 鋪可獲「股神！」稱號。觀望唔斷連勝或連輸，打和同開新局會重新計。每題隨機抽取一個交易日，隱藏日期。可看前一交易日全段及當日 09:30–09:59 的 30 根一分鐘 K 棒。可以切換圖表、放大、移動滑桿，或點選圖中 K 棒查看數值。</p><p>容易 $5,000 → $10,000，中等 $3,000 → $12,000，困難 $2,000 → $15,000，極難 $1,000 → $20,000。用模擬美元玩，平倉後達標就通關，低過 $700 就出局。交易日包括觀望日，持倉時間只計有買賣嘅日子。選擇行使價及 CALL 或 PUT 報價，再確認買一張，亦可觀望。快捷鍵選擇最接近指定價格且買得起嘅合約，實際成本為報價 × 100。只開放期權金高於 $2 嘅合約。每局結餘跨輪累積，低於 $700 時可另開新局，保留紀錄。觀望不計入勝率。</p><p>即時結算模式買入後逐分鐘檢查，按「修改」自訂一張合約嘅止賺及止蝕美元金額，預設各 $200。止蝕最多為買入成本。開新局由第 0 題開始，保留玩家設定及過往紀錄。遊戲假設剛好按門檻成交，無滑價。先檢查開市價，再看分鐘高低位，若同分鐘觸及兩邊而先後不明，按止蝕計。最後用該分鐘更新後嘅波幅及收市價檢查。60 分鐘未觸發就按當時期權金平倉。每分鐘以結束時間標記，重播可拖動。</p><p>0DTE 指當日 16:00 ET 到期。用 Black–Scholes 模擬，利率及股息率為零。模擬波幅 使用前一日及近 30 分鐘已知回報嘅年化方差，加上 20% 基準，權重分別為 25%、50%、25%，開方後限制於 10% 至 60%。分鐘內高低位按該分鐘開始時嘅波幅及剩餘時間估算。Δ 為指數每變一點期權價嘅近似變化，Γ 為 Δ 嘅變化率，Θ 為其他條件不變時每分鐘時間值變化。無真實期權報價，未計交易成本。</p><p>加開 5 根不扣錢，入場時間推遲 5 分鐘，最遲 13:00 入場。實戰持倉最遲美東 14:00 賣出。揭曉後可切換「全日至 14:00」，紫色範圍代表實戰持倉時間或即時結算嘅觀察時段，其他時間只供覆盤。成績與進度儲存在這個瀏覽器。</p><p>紅跌綠升。MA10／20／200 為簡單移動平均線，RSI 為 21 期。SNLCSL 用 5.9 推算紅綠柱、黃區及雙線。紅 ▲ 代表紅線上穿綠線，綠 ▼ 代表紅線下穿綠線，黃 ▲ 代表紅柱升穿 20，MACDG 顯示 DIF、DEA、柱狀差及生死訊號。指標連續計算，只顯示當刻已知部分。</p><p>全年 251 個交易日，扣除首日及兩個提早收市日，共 248 題。每輪由第 0 題至第 247 題，不重複。</p>')}
 function historyView(v=0){
  if(roster.active&&v)return
  let l=state.log
@@ -601,7 +604,7 @@ let clock=null, running=false
 const dayKey=()=>sessionDates[state.deck[state.i]]
 const activeMinute=()=>count()+(state.position?.minutes??0)
 function modeUI(){
- return '<div class="modes">'+['即時結算','實戰持倉'].map((x,i)=>'<button aria-pressed="'+(!!state.live===!!i)+'" onclick="modeChange('+i+')">'+x+'</button>').join('')+'</div><div class="brief">'+(state.live?'每 10 秒出一根 K 棒，最遲美東 14:00 賣出。':'設定賺幾多、蝕幾多就走，即刻睇結果。')+'</div>'
+ return '<div class="modes">'+['即時結算','實戰持倉'].map((x,i)=>'<button aria-pressed="'+(!!state.live===!!i)+'" onclick="modeChange('+i+')">'+x+'</button>').join('')+'</div><div class="brief">'+(state.live?'每根 K 棒用 6 秒（2× 係 3 秒，3× 係 1 秒），最遲美東 14:00 賣出。':'設定賺幾多、蝕幾多就走，即刻睇結果。')+'</div>'
 }
 function modeChange(v){
  if(busy||state.position||state.done)return
@@ -617,7 +620,7 @@ function pauseClock(){
 }
 function schedule(){
  clearTimeout(clock)
- if(running&&state.position)clock=setTimeout(()=>advance(true),10000/state.position.speed)
+ if(running&&state.position)clock=setTimeout(()=>advance(true),1000*secondsPerBar(state.position.speed))
 }
 function startLive(choice,strike,buy){
  state.position={choice,strike,buy,entry:ref(),minutes:0,speed:1,iv:volatility(count())}
@@ -637,7 +640,7 @@ function advance(auto=false){
  schedule()
 }
 function changeRate(v){
- if(!state.position)return
+ if(!state.position||!liveRates.includes(v))return
  state.position.speed=v;save();running=true;paintPosition();schedule()
 }
 function toggleClock(){
@@ -654,10 +657,10 @@ function paintPosition(){
  b.innerHTML='<div class="posrow"><b>'+names[p.choice]+' '+p.strike+' · '+time(activeMinute())+' ET</b><b>'+money(p.buy)+' → '+money(q.price)+'</b><strong class="'+tone+'">'+signed(profit)+'</strong></div>'+
  '<div class="posrow"><span>14:00 平倉 · 已持 '+p.minutes+' 分鐘 · 餘 '+(liveLimit()-p.minutes)+' 分鐘</span><small>帳戶總值 '+usd(state.cash+profit)+'</small></div>'+
  '<div class="controls"><button onclick="toggleClock()">'+(running?'暫停':'繼續')+'</button><button onclick="advance()">下一根</button>'+
- [1,2,5,10].map(x=>'<button aria-pressed="'+(p.speed===x)+'" onclick="changeRate('+x+')">'+x+'×</button>').join('')+
+ liveRates.map(x=>'<button aria-pressed="'+(p.speed===x)+'" onclick="changeRate('+x+')">'+x+'×</button>').join('')+
  '<button class="sell '+tone+'" onclick="settle()">'+(profit>0?'止賺賣出':profit<0?'止蝕賣出':'平手賣出')+' '+signed(profit)+'</button></div>'
  $('points').innerHTML='帳戶總值 <em>'+usd(state.cash+profit)+'</em>'
- $('qnum').textContent='第 '+state.i+' 題 · '+time(activeMinute())+' ET · '+(running?'播放中':'已暫停')
+ $('qnum').textContent='第 '+state.i+' 題 · '+time(activeMinute())+' ET · '+(running?'播放中':'已暫停')+' · '+secondsPerBar(p.speed)+' 秒/根'
  $('more').textContent='持倉中'
 }
 function settle(){
