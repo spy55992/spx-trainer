@@ -278,6 +278,14 @@ body:has(#lobby[open]){overflow:hidden}
  #liveBar .posrow{margin-bottom:2px}
  #tradeSheet .quick button{min-height:34px}
 }
+ 
+.story,.tips article,.tipsBtn{padding:10px 12px;background:#fff6dd;color:#70401a;border:1px solid #efd18e;border-radius:12px;line-height:1.5;margin:7px 0;font-size:14px}
+.tipsBtn,.tipLink{min-height:44px;font-weight:700}
+.tipLink{display:flex;align-items:center;justify-content:center;color:#4930a3;background:#f2efff;border-radius:10px;margin:6px 0}
+.tips textarea{display:block;width:100%;padding:10px;font:16px inherit;font-size:16px;min-height:95px;margin:10px 0;border-radius:10px;border:1px solid #aea5dc}
+.tips{overflow-wrap:anywhere;font-size:14px;line-height:1.5}
+#tipList{margin:10px 0}
+#dock button[onclick="tips()"]{flex:0 0 38px;padding:0}
 </style>
 <dialog id="lobby" aria-label="股市預言家大廳">
  <div class="city">
@@ -322,4 +330,4 @@ body:has(#lobby[open]){overflow:hidden}
 <div id="musicList"></div>
 <button class="primary wide" onclick="document.getElementById('mixPanel').close()">返回遊戲</button></dialog>
 <dialog id="levelPanel" aria-label="選擇難度"></dialog><div id="dock" hidden></div><dialog id="tradeSheet"><div class="row"><b>揀玩法同合約</b><button onclick="closeTrade()">返回圖表</button></div></dialog><dialog id="modal" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button onclick="$('modal').close()">關閉</button></div><div id="content"></div></dialog>
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=languages3"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=tips1"></script></html>

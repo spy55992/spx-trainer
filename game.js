@@ -356,7 +356,7 @@ function finishCard(r,sparks,title){
  const items=[['交易日',a.days+' 日'],['有買賣 / 觀望',a.traded+' / '+a.skipped+' 日'],['單日最多賺',a.high?signed(a.high):'未有盈利'],['單日最多蝕',a.low?signed(a.low):'未有虧損'],['最長持倉',a.longest==null?'—':a.longest+' 分鐘'],['最短持倉',a.shortest==null?'—':a.shortest+' 分鐘']]
  dialog('第 '+state.session+' 局 · '+v.label+' · '+marketLabel()+' · '+dayKey(),'<div class="prize finalCard '+(won?'won':'lost')+'">'+sparks+'<h2>'+(won?'🏆 成功通關！':monthEnd()&&state.cash>=700?'月份挑戰完成！':'今局完結，抖一抖！')+'</h2><small>最後一鋪 '+names[r.choice]+' · '+signed(r.pnl)+'</small><br><b>'+usd(v.cash)+' → '+usd(state.cash)+'</b><p>'+(won?title+' 目標 '+usd(v.goal)+' 已完成。':monthEnd()&&state.cash>=700?'本月 '+signed(state.cash-v.cash)+'，未達通關目標。':'結餘少過 $700，成績已保存。')+'</p></div>'+
  '<div class="totals">'+items.map(([k,n])=>'<div><small>'+k+'</small><b>'+n+'</b></div>').join('')+'</div>'+
- (month?'<p>本月最高結餘 '+usd(Math.max(v.cash,...state.log.filter(x=>x.session===state.session).map(x=>x.after)))+' · '+(state.log.some(x=>x.session===state.session&&x.after>=v.goal)?'曾經達標':'未達標')+'</p>':'')+'<p class="risk">'+warning+'</p>'+recapButtons()+'<div class="resultNav"><button onclick="dismissResult()">睇返走勢</button><button class="primary" onclick="continueGame()">再揀難度</button></div>')
+ (month?'<p>本月最高結餘 '+usd(Math.max(v.cash,...state.log.filter(x=>x.session===state.session).map(x=>x.after)))+' · '+(state.log.some(x=>x.session===state.session&&x.after>=v.goal)?'曾經達標':'未達標')+'</p>':'')+'<p class="risk">'+warning+'</p>'+recapButtons()+tipButton()+'<div class="resultNav"><button onclick="dismissResult()">睇返走勢</button><button class="primary" onclick="continueGame()">再揀難度</button></div>')
 }
 function requestRound(){
  if(state.position)return dialog('持倉中','請先賣出，才可開新局。')
@@ -430,8 +430,8 @@ function chain(){
  }
  return rows
 }
-function result(choice,strike,tp=state.tp,sl=state.sl,limit=HOLD){
- const n=count(),entry=ref(),iv=volatility(n),buy=quote(entry,strike,390-n,choice,iv)
+function result(choice,strike,tp=state.tp,sl=state.sl,limit=HOLD,n=count()){
+ const entry=today[n-1][3],iv=volatility(n),buy=quote(entry,strike,390-n,choice,iv)
  const path=[{spot:entry,price:buy,iv}],target=buy+tp,stop=Math.max(0,buy-sl)
  for(let m=1;m<=limit;m++){
   const [o,h,l,c]=today[n+m-1],v=path[m-1].iv,t=390-n-m,w=volatility(n+m)
@@ -602,7 +602,7 @@ function outcome(){
  const sparks=win?'<div class="sparks" aria-hidden="true">'+Array.from({length:8+Math.min(s,10)*2},(_,i)=>'<i style="left:'+((i*37)%99)+'%;animation-delay:'+(i%6)*.065+'s"></i>').join('')+'</div>':''
  if(finished())return finishCard(r,sparks,title)
  dialog('第 '+state.i+' 題 · '+dayKey()+' ET','<div class="prize '+(win?'won':down?'lost':'even')+'">'+sparks+'<div class="prizeIcon" aria-hidden="true">'+icon+'</div><small>'+chain+' · '+names[r.choice]+'</small><h2>'+title+'</h2><strong class="'+(win?'up':down?'dn':'')+'">'+signed(r.pnl)+'</strong><p>'+msg+'</p><b>結餘 '+usd(state.cash)+'</b></div>'+
- recapButtons()+
+ recapButtons()+tipButton()+
  '<div class="resultNav"><button onclick="'+(s<=-2&&down?'restGame()':'dismissResult()')+'">'+(s<=-2&&down?'休息一下':'睇走勢')+'</button><button class="primary" onclick="continueGame()">'+nextLabel()+'</button></div>')
 }
 function restGame(){
@@ -612,7 +612,7 @@ function dismissResult(){stopReplay();$('modal').close();$('qnum').scrollIntoVie
 function continueGame(){if(busy||!state.done)return;$('modal').close();nextQuestion()}
 function review(r){
  replay=r.live?tape(r,r.minutes):r.choice!==2&&r.minutes?result(r.choice,r.strike,r.tp??200,r.sl??200,r.horizon??30).path:[]
- return '<section id="review"><div class="dateTag">'+dayKey()+' · 美東</div><div class="row"><b>'+names[r.choice]+' · '+(r.choice===2?'冇落單':r.reason||'已結算')+'</b><strong class="'+(r.pnl>0?'up':r.pnl<0?'dn':'')+'">'+signed(r.pnl)+'</strong></div>'+recapButtons()+'<button class="primary wide" onclick="nextQuestion()">'+nextLabel()+'</button></section>'
+ return '<section id="review"><div class="dateTag">'+dayKey()+' · 美東</div><div class="row"><b>'+names[r.choice]+' · '+(r.choice===2?'冇落單':r.reason||'已結算')+'</b><strong class="'+(r.pnl>0?'up':r.pnl<0?'dn':'')+'">'+signed(r.pnl)+'</strong></div>'+recapButtons()+tipButton()+'<button class="primary wide" onclick="nextQuestion()">'+nextLabel()+'</button></section>'
 }
 function entryInfo(r){
  const x=today[count()-1],gap=x[4]-x[5],mac=x[10]-x[11],cross=x[16]===1?'紅線啱啱升穿綠線':x[16]===-1?'紅線啱啱跌穿綠線':x[8]>x[9]?'紅線喺上面':x[8]<x[9]?'綠線喺上面':'兩條線重疊'
@@ -656,7 +656,7 @@ function closeTrade(){
 function dock(){
  const bar=$('dock')
  bar.hidden=!!state.position
- bar.innerHTML=state.position?'':state.done?recapButtons()+'<button class="primary" onclick="nextQuestion()">'+nextLabel()+'</button>':'<button onclick="hint()" '+(state.h>=MAX_HINTS?'disabled':'')+'>＋5 根</button><button onclick="answer(2)">觀望</button><button class="primary" onclick="openTrade()">買 CALL / PUT</button>'
+ bar.innerHTML=state.position?'':state.done?recapButtons()+(tipRound()?'<button onclick="tips()" aria-label="Tips">💬</button>':'')+'<button class="primary" onclick="nextQuestion()">'+nextLabel()+'</button>':'<button onclick="hint()" '+(state.h>=MAX_HINTS?'disabled':'')+'>＋5 根</button><button onclick="answer(2)">觀望</button><button class="primary" onclick="openTrade()">買 CALL / PUT</button>'
 }
 $('levelPanel').addEventListener?.('cancel',e=>{if(state.level==null)e.preventDefault()})
 $('tradeSheet').addEventListener?.('cancel',closeTrade)
@@ -1180,14 +1180,14 @@ function editHero(create=false){
  draftSkin=create?roster.names.length%12:guest().skin
  sheet(create?'新增遊客':'揀你嘅角色',
  '<form onsubmit="event.preventDefault();commitHero('+create+')"><div class="lbForm"><label>顯示名<input required autocomplete="off" maxlength="16" id="heroName" placeholder="輸入暱稱"></label><label>國家／地區<select id="heroRegion" required><option value="">請選擇</option>'+countries.map(c=>'<option value="'+c+'">'+regionName(c)+'</option>').join('')+'</select></label></div>'+
- '<div class="heroGrid">'+castNames.map((label,k)=>'<button type="button" id="face'+k+'" onclick="pickHero('+k+')">'+modelArt(k)+label+'</button>').join('')+'</div>'+
+ '<div class="keepText story" id="story"></div><div class="heroGrid">'+castNames.map((label,k)=>'<button type="button" id="face'+k+'" onclick="pickHero('+k+')">'+modelArt(k)+label+'</button>').join('')+'</div>'+
  '<button class="primary wide">'+(create?'建立遊客':'儲存角色')+'</button></form>'+
  (create?'':'<button class="wide" onclick="guestList()">切換／新增玩家</button>')+'<small>遊客資料只保留喺呢個瀏覽器。</small>')
  $('heroName').value=create?'':roster.names[i]
  $('heroRegion').value=create?'':guest().region
  pickHero(draftSkin)
 }
-function pickHero(k){draftSkin=k;castNames.forEach((_,i)=>$('face'+i).setAttribute('aria-pressed',String(i===k)))}
+function pickHero(k){draftSkin=k;$('story').textContent='📖 '+flavor(...originStories[k]);castNames.forEach((_,i)=>$('face'+i).setAttribute('aria-pressed',String(i===k)))}
 function guestList(){
  sheet('本機玩家',roster.names.map((name,i)=>'<button class="wide" onclick="useGuest('+i+')">'+modelArt(guest(i).skin)+' '+guestName(name)+' · '+playerID(i)+(i===roster.active?' ✓':'')+'</button>').join('')+'<button class="wide primary" onclick="editHero(true)">＋ 新增玩家</button>')
 }
@@ -1257,4 +1257,85 @@ $('modal').addEventListener?.('close',()=>document.getElementById('cashShower')?
 
 watchUI()
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{if(today&&!busy){draw();fitTradingView()}}).observe($('chart'))
+const flavor=(hk,cn,en)=>uiLang==='en'?en:uiLang==='zh-CN'?cn:hk
+const originStories=[
+['爸爸間麵舖差啲執笠。阿朗想學識，幾時應該收手。','爸爸的面馆险些关门。阿朗想学会什么时候该收手。','After his dad nearly lost the noodle shop, Long wants to learn when to walk away.'],
+['莉亞整咗個估市機械人。今日，佢想親手贏返佢一次。','莉亚做了个预测行情的机器人。今天她想亲手赢它一次。','Leah built a market bot. Today she wants to beat it herself.'],
+['阿諾以前係拳手。輸過一鋪之後，佢決定練好防守。','阿诺以前是拳手。输了一局后，他决定练好防守。','Arno used to box. One costly loss brought him back to basics. Guard up.'],
+['米雅想畫一套股市漫畫。第一話，主角忍唔忍到手？','米雅想画一部股市漫画。第一话，主角能忍住不下单吗？','Mia is drawing a market comic. Can her hero resist a bad trade in chapter one?'],
+['馬高靠速度贏過無數場賽車。今次，佢要學識等。','马高靠速度赢过无数场赛车。这次他要学会等。','Speed won Marco a shelf full of racing trophies. Now he has to learn patience.'],
+['嘉欣收到婆婆本手寫交易簿。最後一頁，留咗畀佢寫。','嘉欣收到外婆的手写交易本。最后一页，留给她来写。','Grandma left Yan her trading diary. The last page is blank, waiting for her.'],
+['里奧同家姐打賭，邊個可以用最少交易日通關？','里奥向姐姐发起挑战，谁能用最少交易日通关？','Leo challenged his sister to finish in the fewest trading days.'],
+['卓雅係鼓手。佢想試吓，K 棒入面有冇節奏。','卓雅是鼓手。她想试试，K 线里有没有节奏。','Zoya plays drums. Can she find a beat in the candles?'],
+['亨利退休第一日，收到個孫嘅挑戰書。','亨利退休第一天，收到了孙子的挑战书。','On his first day of retirement, Henry got a challenge from his grandson.'],
+['慧姐教咗三十年數學。今次佢要同學生鬥冷靜。','慧姐教了三十年数学。这次她要和学生比谁更冷静。','After thirty years teaching maths, May wants to see who stays cooler, her or her class.'],
+['阿森以前淨係跟人買。今次，每一單佢都要講得出原因。','阿森以前只跟别人买。这次每一单他都要说出理由。','Sam used to copy every trade. Now he wants a reason of his own for each move.'],
+['露絲曾經一日輸晒成局。今日佢返嚟，想留低一招幫新手。','露丝曾经一天输掉整局。今天她回来，想留下一招帮新手。','Ruth once lost a whole run in one day. She came back to leave a tip for the next rookie.']
+]
+const tipRepo='spy55992/spx-trainer',tipWeb='https://github.com/'+tipRepo+'/issues'
+function tipRound(){
+ const r=state.log.at(-1)
+ return state.done&&!state.position&&r&&r.date===dayKey()&&[0,1].includes(r.choice)&&(r.pnl>=500||r.pnl<0)?r:null
+}
+function tipButton(){
+ const r=tipRound()
+ return r?'<button class="wide tipsBtn keepText" onclick="tips()">💬 '+(r.pnl>=500?flavor('分享過關心得','分享过关心得','Share a tip'):flavor('睇同關高手點玩','看看同关高手怎么玩','See winning plays'))+'</button>':''
+}
+const tipKey=r=>'OraclePlay '+ticker+' '+r.date
+function tipLink(url,label){
+ return '<a class="tipLink" target="_blank" rel="noopener noreferrer" href="'+url+'">'+label+' ↗</a>'
+}
+function tipTrade(r){
+ return [r.h,r.choice,r.strike,r.minutes,r.live?0:r.tp,r.live?0:r.sl,r.pnl]
+}
+function verifiedTip(a){
+ if(!Array.isArray(a)||a.length!==7||!a.every(Number.isSafeInteger))return false
+ const [h,c,k,m,tp,sl,g]=a,n=30+5*h
+ if(h<0||h>MAX_HINTS||![0,1].includes(c)||k<=0||k%spacing()||k>today[n-1][3]*3||m<1||m>270-n||g<500||tp<0||sl<0||!!tp!==!!sl)return false
+ if(tp){
+  const q=result(c,k,tp,sl,HOLD,n)
+  return q.minutes===m&&q.pnl===g
+ }
+ const cost=i=>quote(today[i-1][3],k,390-i,c,volatility(i))
+ return cost(n+m)-cost(n)===g
+}
+function playLine(a){
+ const [h,c,k,m,tp,,g]=a,n=30+5*h
+ return (tp?flavor('即時','即时','Instant'):flavor('實戰','实战','Live'))+' · '+names[c]+' '+k+' · '+time(n)+' → '+time(n+m)+' ET · '+signed(g)
+}
+function tipDraft(){
+ const r=tipRound(),box=$('tipText')
+ if(!r||r.pnl<500||!box)return
+ const note=box.value.trim().replace(/[\r\n]+/g,' '),a=tipTrade(r)
+ $('tipPost').innerHTML=note&&note.length<=160&&verifiedTip(a)?tipLink(tipWeb+'/new?title='+encodeURIComponent(tipKey(r))+'&amp;body='+encodeURIComponent(playLine(a)+'\n\n'+note+'\n\n<!-- Oracle1 '+JSON.stringify(a)+' -->'),flavor('去 GitHub 確認公開發佈','去 GitHub 确认公开发布','Review public post on GitHub')):''
+}
+async function tips(){
+ const r=tipRound()
+ if(!r)return
+ const win=r.pnl>=500,key=tipKey(r)
+ dialog(ticker+' · '+r.date+' ET','<div class="keepText tips"><h3>💬 '+(win?flavor('你靠咩捉到呢一浪？','你是怎么抓住这波行情的？','How did you catch that move?'):flavor('同一日，佢哋點玩？','同一天，他们怎么玩？','How did others play this day?'))+'</h3>'+
+ (win?'<b>'+playLine(tipTrade(r))+'</b><textarea id="tipText" maxlength="160" oninput="tipDraft()" placeholder="'+flavor('講吓入場同離場嘅原因（160 字內）','分享进场和离场的理由（160 字以内）','Why did you enter and exit? (160 characters)')+'"></textarea><small>'+flavor('發文同回覆要登入 GitHub。帳號、交易明細同留言會公開，請勿填個人資料。保留預填標題及結尾，先可以喺遊戲顯示。','发帖和回复需登录 GitHub。账号、交易详情和留言会公开，请勿填写个人信息。保留预填标题和结尾才能在游戏显示。','Posting and replies require GitHub. Your account, trade and note will be public. Avoid personal details. Keep the title and footer for in-game display.')+'</small><div id="tipPost"></div>':'')+
+ '<p>'+flavor('單筆賺 US$500 或以上 · 玩家分享，僅供遊戲參考','单笔赚 US$500 或以上 · 玩家分享，仅供游戏参考','US$500+ per trade · Player tips for this game only')+'</p><div id="tipList">…</div><button class="wide" onclick="outcome()">'+flavor('返回成績','返回成绩','Back to results')+'</button></div>')
+ const list=$('tipList'),query=encodeURIComponent('repo:'+tipRepo+' is:issue is:open in:title "'+key+'"')
+ try{
+  const res=await fetch('https://api.github.com/search/issues?per_page=30&q='+query,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(9000)})
+  if(!res.ok)throw Error()
+  const data=await res.json()
+  if(tipRound()!==r||list!==$('tipList'))return
+  let html=''
+  for(const item of data.items){
+   if(item.title!==key||!Number.isSafeInteger(item.number)||item.locked)continue
+   const match=/^[^\n]+\n\n([^\n]{1,160})\n\n<!-- Oracle1 (\[[0-9,]{1,100}\]) -->$/.exec((item.body||'').replaceAll('\r','').trim())
+   if(!match)continue
+   let trade
+   try{trade=JSON.parse(match[2])}catch{continue}
+   if(!verifiedTip(trade))continue
+   html+='<article><b>'+playLine(trade)+'</b><p dir="auto">'+safeLabel(match[1])+'</p>'+tipLink(tipWeb+'/'+item.number,'@'+safeLabel(item.user.login)+' · '+flavor('回覆','回复','Reply'))+'</article>'
+  }
+  list.innerHTML=html||flavor('暫時未有符合條件嘅心得。新留言可能要等一陣。','暂时没有符合条件的心得。新留言可能稍后才显示。','No matching tips yet. New posts can take a moment.')
+ }catch{
+  list.innerHTML=flavor('暫時讀唔到留言。','暂时无法读取留言。','Tips unavailable. ')+tipLink(tipWeb+'?q='+query,flavor('去 GitHub 睇原帖','到 GitHub 看原帖','View posts on GitHub'))
+ }
+}
+
 home()
