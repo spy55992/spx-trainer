@@ -617,7 +617,7 @@ function snap(p,m){
 }
 function tape(p,len){return Array.from({length:len+1},(_,i)=>snap(p,i))}
 function pauseClock(){
- clearTimeout(clock);clock=null;running=false
+ clearTimeout(clock);clock=null;running=false;soundtrack.mark(0)
 }
 function schedule(){
  clearTimeout(clock)
@@ -655,6 +655,7 @@ function paintPosition(){
  b.hidden=!p
  if(!p){b.innerHTML='';return}
  const q=snap(p,p.minutes),profit=q.price-p.buy,tone=profit>0?'up':profit<0?'dn':'flat'
+ soundtrack.mark(profit)
  b.innerHTML='<div class="posrow"><b>'+names[p.choice]+' '+p.strike+' · '+time(activeMinute())+' ET</b><b>'+money(p.buy)+' → '+money(q.price)+'</b><strong class="'+tone+'">'+signed(profit)+'</strong></div>'+
  '<div class="posrow"><span>14:00 平倉 · 已持 '+p.minutes+' 分鐘 · 餘 '+(liveLimit()-p.minutes)+' 分鐘</span><small>帳戶總值 '+usd(state.cash+profit)+'</small></div>'+
  '<div class="controls"><button onclick="toggleClock()">'+(running?'暫停':'繼續')+'</button><button onclick="advance()">下一根</button>'+
@@ -714,12 +715,13 @@ const soundtrack=(()=>{
   ['TSLA','極速風暴',148,36,[0,1,0,-2],[0,12,1,7,0,13,12,7]]
  ]
  const key='spx.audio.1'
+ let dynamic=true,profitNow=0,pulseBus,pulseAt=0
  let music=true,fx=true,volume=32,ctx,bus,back,timer,preview=-1,step=0,next=0
  try{
   const prefs=JSON.parse(localStorage.getItem(key))
-  if(prefs){music=!!prefs.music;fx=!!prefs.fx;volume=Math.min(100,Math.max(0,Number(prefs.volume)||0))}
+  if(prefs){dynamic=prefs.dynamic!==false;music=!!prefs.music;fx=!!prefs.fx;volume=Math.min(100,Math.max(0,Number(prefs.volume)||0))}
  }catch{}
- function savePrefs(){try{localStorage.setItem(key,JSON.stringify({music,fx,volume}))}catch{}}
+ function savePrefs(){try{localStorage.setItem(key,JSON.stringify({music,fx,volume,dynamic}))}catch{}}
  function tone(note,start,len,gain,type='sine',out=back){
   const osc=ctx.createOscillator(),env=ctx.createGain()
   osc.type=type;osc.frequency.value=440*2**((note-69)/12)
@@ -728,7 +730,41 @@ const soundtrack=(()=>{
   env.gain.exponentialRampToValueAtTime(.0001,start+len)
   osc.connect(env);env.connect(out);osc.start(start);osc.stop(start+len+.01)
  }
+ function fadePulse(){
+  if(!pulseBus)return
+  const out=pulseBus
+  pulseBus=null
+  out.gain.setTargetAtTime(0,ctx.currentTime,.012)
+  setTimeout(()=>out.disconnect(),100)
+ }
+ function mark(profit){
+  profitNow=profit
+  if(profit>=0||!running)fadePulse()
+ }
+ function dynamics(){
+  if(!dynamic||preview>=0||state.level==null||finished()||state.position&&!running){
+   fadePulse();return 0
+  }
+  const pnl=state.position?profitNow:0
+  if(pnl<0){
+   const stress=Math.min(1,-pnl/state.position.buy/.6)
+   const now=ctx.currentTime
+   if(!pulseBus){
+    pulseBus=ctx.createGain();pulseBus.connect(back);pulseAt=now
+   }
+   if(now>=pulseAt){
+    const t=now+.01,amp=.14+.14*stress
+    tone(42,t,.16,amp,'triangle',pulseBus)
+    tone(39,t+.155,.19,amp*.68,'triangle',pulseBus)
+    pulseAt=now+60/(66+54*stress)
+   }
+   return 0
+  }
+  fadePulse()
+  return Math.max(0,Math.min(1,((state.cash+pnl)/level().goal-.8)*5))
+ }
  function pump(){
+  const lift=dynamics()
   const i=preview>=0?preview:1
   const [,,bpm,keyNote,roots,riff]=tracks[i],beat=60/bpm
   if(next<ctx.currentTime)next=ctx.currentTime+.025
@@ -747,11 +783,17 @@ const soundtrack=(()=>{
    }
    if(i&&n%(i>=3?2:4)===0)tone(34,next,.18,.24)
    if(i>=2&&n%2)tone(92,next,.055,.023,'triangle')
+   if(lift>0){
+    const high=root+24+[0,3,7,10,12,10,7,3][n]
+    if(n%2===0||lift>.55)tone(high,next,beat*.95,.105*lift,'triangle')
+    if(n===2||n===6)tone(47,next,.21,.18*lift,'triangle')
+    if(lift>.65&&n%2)tone(95,next,.06,.034*lift)
+   }
    next+=beat/2;step++
   }
  }
  function sync(){
-  clearInterval(timer)
+  clearInterval(timer);fadePulse()
   if(!ctx)return
   if(back){const old=back;old.gain.setTargetAtTime(0,ctx.currentTime,.02);setTimeout(()=>old.disconnect(),160);back=null}
   if(document.hidden||preview<0&&!music||ctx.state!=='running')return
@@ -781,6 +823,8 @@ const soundtrack=(()=>{
   if(r.choice!==2)cue(passed()?'clear':finished()?'end':r.pnl>0?'win':r.pnl<0?'loss':'flat',delay)
  }
  function controls(){
+  $('dynamicChoice').textContent='動態音樂　'+(dynamic?'開':'關')
+  $('dynamicChoice').disabled=!music
   $('bgChoice').textContent='音樂　'+(music?'開':'關')
   $('fxChoice').textContent='音效　'+(fx?'開':'關')
   $('musicList').innerHTML=tracks.map(([code,title,bpm],i)=>'<button onclick="soundtrack.listen('+i+')" aria-pressed="'+(preview===i)+'"><b>'+(preview===i?'■':'▶')+' '+code+'</b><span>'+title+'</span><small>'+bpm+' BPM</small></button>').join('')
@@ -792,7 +836,8 @@ const soundtrack=(()=>{
  }
  function toggle(which){
   enable()
-  if(which==='fx'){fx=!fx;cue('buy')}
+  if(which==='dynamic'){dynamic=!dynamic;fadePulse()}
+  else if(which==='fx'){fx=!fx;cue('buy')}
   else{music=!music;preview=-1;sync()}
   savePrefs();controls()
  }
@@ -805,7 +850,7 @@ const soundtrack=(()=>{
   if(document.hidden){sync();ctx.suspend().catch(()=>{})}
   else enable()
  })
- return {open,toggle,listen,gain,cue,resultSound}
+ return {open,toggle,listen,gain,cue,resultSound,mark}
 })()
 
 load()

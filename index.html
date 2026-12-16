@@ -106,9 +106,11 @@ header{padding:5px 6px}.action{padding:5px}.action b{font-size:12px}
 <dialog id="mixPanel" aria-label="音樂及音效">
 <h3>♫ 戰場音樂</h3>
 <div class="row"><button id="bgChoice" onclick="soundtrack.toggle('music')"></button><button id="fxChoice" onclick="soundtrack.toggle('fx')"></button></div>
+<button class="wide" style="margin:9px 0 4px" id="dynamicChoice" onclick="soundtrack.toggle('dynamic')"></button>
+<small>蝕得愈多，心跳愈快。資金超過目標八成，鼓點同旋律會逐步加強。浮蝕時只加心跳。</small>
 <label>音量<input id="mixVolume" type="range" min="0" max="100" oninput="soundtrack.gain(this.value)"></label>
 <h3>試聽戰區主題曲</h3><small>而家玩緊 SPX。試聽其他音樂唔會轉戰區。</small>
 <div id="musicList"></div>
 <button class="primary wide" onclick="document.getElementById('mixPanel').close()">返回遊戲</button></dialog>
 <dialog id="levelPanel" aria-label="選擇難度"></dialog><div id="dock" hidden></div><dialog id="tradeSheet"><div class="row"><b>揀玩法同合約</b><button onclick="closeTrade()">返回圖表</button></div></dialog><dialog id="modal" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button onclick="$('modal').close()">關閉</button></div><div id="content"></div></dialog>
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=music631"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=dynamic1"></script></html>
