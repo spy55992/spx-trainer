@@ -26,11 +26,52 @@ button:active:not(:disabled){transform:translateY(2px);box-shadow:none!important
 @media(max-width:1100px){#hud>div{gap:5px;flex-direction:column;padding:8px 3px}#hud .round:before{display:none}#hud b{font-size:16px}.links b{display:none}.brand svg{width:46px}}
 @media(max-width:800px){header{padding:8px 3% 12px;justify-content:center}.brand{font-size:21px}.brand svg{width:40px}.links{justify-content:center;gap:6px}.links button{font-size:12px;padding:6px 8px}main{width:97%;margin:10px auto}#hud{margin-bottom:10px;grid-template-columns:1.1fr .75fr 1fr 1.15fr 1fr;border-radius:12px}#hud b,.round strong{font-size:clamp(12px,3.5vw,16px)}#hud small,.round span{font-size:11px}#hud>div{padding:8px 1px}.action{padding:8px}.action b{font-size:13px}#more{font-size:13px}nav{padding:8px 10px}.board,aside{border-radius:13px}}@media(max-width:365px){.links button{padding:5px 4px}#hud small,.round span{font-size:10px}#hud b{font-size:11px}}.modes,.controls,.posrow{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.posrow{justify-content:space-between;margin-bottom:6px}.modes{background:#eeeffa;border-radius:12px;padding:4px;margin:12px 0 4px}.modes button{flex:1;font-weight:750}.modes button[aria-pressed=true],.controls button[aria-pressed=true]{background:#4e42bd;color:white}.brief,.fish small{color:#53617e;font-size:13px}.brief{margin:7px 0 12px}#liveBar{padding:10px 14px;background:#f2f4ff;border-bottom:1px solid #d9d8fb;font-size:14px;font-weight:600}#liveBar strong{font-size:21px}.controls button{padding:7px 10px;min-height:36px}.controls .sell{flex:1;min-width:125px;font-weight:750;color:white;background:#5147bb}.controls .sell.up{background:#007a56;color:white}.controls .sell.dn{background:#c22a46;color:white}.dateTag{font-weight:800;color:#493fb4;margin:10px 0}.fish,.flash,.events{border-radius:12px;background:#f3f5fc;padding:12px;margin:10px 0}.events summary{cursor:pointer;font-weight:650}.flash,#alerts{background:#fff3d8;color:#754508}.flash{border-left:4px solid #e6a129}.flash h3{margin:5px 0}.flash small{color:#794907}.flash p,.fish p{margin:6px 0}#alerts[hidden],#liveBar[hidden]{display:none!important}.action{flex-wrap:wrap}#review{scroll-margin:12px}
 @media(max-width:650px){.controls button{padding:6px 8px}#liveBar{font-size:13px;padding:8px}.controls .sell{min-width:100%}.posrow{gap:3px}}.board:has(#liveBar:not([hidden])){overflow:clip}#liveBar{position:sticky;top:0;z-index:5}#liveBar button{touch-action:manipulation}.dateTag{scroll-margin-top:12px}#liveBar .controls button{font-size:14px}#liveBar .sell{white-space:nowrap}.fish p{font-size:14px}#liveBar .posrow span{font-size:13px}
+#dock,#dock[hidden]{display:none}
+body:has(dialog[open]){overflow:hidden}
+dialog:has(.prize),dialog:has(.resultNav){width:min(410px,95vw);padding:16px;max-height:92dvh;border:0;overscroll-behavior:contain}
+dialog:has(.resultNav) #title{font-size:16px;margin:0;color:#534890}
+.prize{position:relative;overflow:hidden;text-align:center;padding:14px 12px;margin:12px 0;border-radius:16px;background:#f1f2ff}
+.prize.won{background:linear-gradient(160deg,#fff2c1,#fff9ea 55%,#dcfaee)}
+.prize.lost{background:linear-gradient(145deg,#edf2ff,#f4edff)}
+.prize h2{font-size:24px;line-height:1.3;margin:4px 0;color:#302364}
+.prize strong{font:900 34px/1.2 system-ui}.prize p,.ended{font-size:15px;line-height:1.45;margin:7px auto}
+.prizeIcon{font-size:46px;line-height:1.25}.prize small{font-weight:800;color:#574a85}
+.recapBtns,.resultNav{display:grid;grid-template-columns:1fr 1.2fr;gap:7px;margin:10px 0}
+.recapBtns button,.resultNav button,#dock button{min-height:44px;padding:6px;font-weight:700;font-size:14px}
+.recapBtns button{color:#4d399f;background:#f4f1ff;border-color:#d7cdfa}
+.resultNav{margin-bottom:4px}.signalLine{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 8px;border-bottom:1px solid #e2e3f5;font-size:15px}.signalLine b{color:#5337b6}
+.sparks{position:absolute;inset:0;pointer-events:none}.sparks i{position:absolute;top:-14px;width:7px;height:12px;border-radius:2px;background:#ec9b11;animation:rain 1.5s ease-in both}
+.sparks i:nth-child(3n){background:#8c70fb}.sparks i:nth-child(3n+1){background:#00bc90}
+@keyframes rain{to{transform:translate(-12px,340px) rotate(530deg);opacity:0}}
+@keyframes bounce{50%{transform:translateY(-6px) rotate(9deg)}}
+.won .prizeIcon{animation:bounce .5s ease-out 2}
+@media(prefers-reduced-motion:reduce){.won .prizeIcon,.sparks i{animation:none}}
+#tradeSheet{padding:8px;width:min(440px,100vw);margin:auto auto 0;max-height:94dvh;overscroll-behavior:contain}
+#tradeSheet aside{margin:0;padding:8px;border:0;box-shadow:none}
+#tradeSheet aside>.row,#tradeSheet #progress,#tradeSheet .wallet,#tradeSheet .metrics,#tradeSheet .line{display:none}
+#tradeSheet .modes{margin:3px 0}#tradeSheet p,#tradeSheet h3{margin:4px 0}
+#tradeSheet #chain{max-height:clamp(88px,19dvh,170px)}
+#tradeSheet .ticket{margin:5px 0;padding:5px}#tradeSheet .ticket small{margin:3px 0}
+#tradeSheet .ticket .primary{margin-top:4px}
+@media(max-width:800px){
+#homeSide{display:none}#dock:not([hidden]){display:flex;align-items:center;gap:6px;position:fixed;bottom:0;left:0;right:0;z-index:10;padding:8px 9px calc(10px + env(safe-area-inset-bottom));background:white;box-shadow:0 -4px 18px #2218531a}
+#dock .recapBtns{display:contents}#dock button{flex:1 0 auto;font-size:clamp(12px,3.45vw,15px)}
+#dock button.primary{flex-grow:2}
+main{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+#hud{margin-bottom:5px}#hud>div{padding:5px 1px}#hud .round span,.foot{display:none}
+#chart{height:clamp(450px,calc(100dvh - 320px),640px)}
+.board:has(#liveBar:not([hidden])) #chart{height:clamp(450px,calc(100dvh - 285px),640px)}
+header{padding:5px 6px}.action{padding:5px}.action b{font-size:12px}
+.tabs button{padding:4px 3px;font-size:12px}
+#windowNote .fills{gap:4px;font-size:11px}
+#macSignals{max-height:42px!important}
+}
+@media(max-height:650px){.prizeIcon{font-size:26px}.prize h2{font-size:20px}.prize strong{font-size:25px}.prize{margin:5px 0;padding:7px}.prize p{font-size:13px}.resultNav,.recapBtns{margin:6px 0}}
 </style>
 <header><div class="brand"><svg viewBox="0 0 78 70" aria-hidden="true" stroke="#24204f" stroke-width="3" stroke-linejoin="round"><path fill="#ffb52e" d="M24 20 16 3 32 10 39 1 47 10 62 3 55 21Z"/><path fill="#ffc83e" d="M7 34Q11 15 27 19H51Q67 15 71 34L76 55Q75 73 60 64L49 54H29L18 64Q3 73 2 55Z"/><path fill="#fff4be" d="M7 32Q13 14 27 18H51Q65 14 71 32L74 48Q74 64 62 57L50 48H28L16 57Q4 64 4 48Z"/><rect x="25" y="25" width="28" height="18" rx="8" fill="#292154"/><path stroke="#66f8d6" stroke-linecap="round" d="M33 31v4m12-4v4"/><path stroke-width="4" d="M11 35h11m-5.5-5.5v11"/><circle cx="60" cy="39" r="3.4" fill="#f75080"/><circle cx="65" cy="30" r="3.4" fill="#5ce4c5"/></svg><div>SPX500 <span>末日期權大激鬥</span></div></div><div class="links"><b id="points"></b><button id="playerBtn" title="切換或新增玩家" onclick="profiles()">玩家 ID</button><button onclick="requestRound()">開新局</button><button onclick="historyView()">成績紀錄</button><button onclick="help()">玩法</button></div></header>
 <main><div id="hud" aria-label="本局戰況"></div><div id="warn"></div><div class="grid"><section class="board"><div class="row action"><b id="qnum" aria-live="polite"></b><button id="alerts" hidden onclick="notifications(true)">市場快訊</button><button id="more" class="primary" onclick="hint()">＋5 根 K 棒</button></div><div id="liveBar" hidden></div><nav><div><h1>標普 500 <small> · 1 分鐘</small></h1><div id="quote">載入行情中…</div></div><div class="tabs" id="tabs"></div></nav><div hidden id="windowNote" style="padding:7px 12px;background:#f1edff;color:#5147a6;font-size:14px"></div>
 <div class="tools" id="tools"></div><canvas id="chart" aria-label="一分鐘 K 線、RSI、SNLCSL 及 MACDG 互動圖表"></canvas><div id="macSignals" aria-label="MACDG 訊號時間" style="padding:6px 12px;font:600 13px/1.7 system-ui;color:#394567;max-height:82px;overflow:auto;border-top:1px solid var(--line);word-spacing:1px" hidden></div>
 <div class="row bottom"><span id="range"></span><div><button onclick="zoom(1)">放大 ＋</button> <button onclick="zoom(-1)">縮小 −</button> <button onclick="zoom(0)">全段</button></div></div><input hidden id="pan" type="range" min="0" aria-label="移動圖表時間" style="width:94%;margin:0 3% 12px;accent-color:#5147bb" oninput="start=+this.value;draw()"></section>
-<aside id="side">準備題庫…</aside></div><div class="foot">美東時間 ET　·　SPX 500 歷史分鐘數據　·　指標沿用 SPX Lab 5.9　·　模擬訓練用途</div></main>
-<dialog id="modal"><div class="row"><h2 id="title"></h2><button onclick="$('modal').close()">關閉</button></div><div id="content"></div></dialog>
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=live1"></script></html>
+<div id="homeSide"><aside id="side">準備題庫…</aside></div></div><div class="foot">美東時間 ET　·　SPX 500 歷史分鐘數據　·　指標沿用 SPX Lab 5.9　·　模擬訓練用途</div></main>
+<div id="dock" hidden></div><dialog id="tradeSheet"><div class="row"><b>揀玩法同合約</b><button onclick="closeTrade()">返回圖表</button></div></dialog><dialog id="modal" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button onclick="$('modal').close()">關閉</button></div><div id="content"></div></dialog>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=streak2"></script></html>
