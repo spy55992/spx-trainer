@@ -964,7 +964,7 @@ function debrief(r){
  const best=Math.max(0,r.pnl,...all)
  return html+'<div class="fish"><b>回望呢 '+horizon()+'  分鐘</b><p>最好時可以賺 '+signed(best)+' · 賺到當中 '+(best>0?(100*Math.max(0,r.pnl)/best).toFixed(1)+'%':'—')+'</p>'+
  (rest.length?'<p>如果遲啲賣，賺蝕由 '+signed(Math.min(...rest))+' 至 '+signed(Math.max(...rest))+'。<br>最多可多賺 '+usd(Math.max(0,Math.max(...rest)-r.pnl))+' · 避開回落 '+usd(Math.max(0,r.pnl-Math.min(...rest)))+'</p>':'<p>已持有至時限。</p>')+
- '<small>用每分鐘收市價估算，唔會改變你嘅結餘。</small></div>'
+ '<small>用每分鐘收市價估算，唔會改變結餘。</small></div>'
 }
 function liveTrace(){
  const vals=replay.map(x=>x.price),lo=Math.min(...vals),hi=Math.max(...vals)
@@ -1160,7 +1160,7 @@ function updateBadge(){
 }
 function home(){
  if(busy)return
- if(state.position){pauseClock();paintPosition()}
+ if(state.position)pauseClock()
  stopReplay();closeTrade();$('modal').close();$('levelPanel').close()
  updateBadge();if(!$('lobby').open)$('lobby').showModal()
 }
