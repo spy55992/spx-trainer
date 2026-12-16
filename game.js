@@ -227,13 +227,14 @@ function answer(choice){
   if(!selected||selected.j!==choice)return
   const row=chain().find(r=>r[2]===selected.k)
   if(!row||row[choice]>cash||row[choice]<=200)return
+  soundtrack.cue('buy')
   if(state.live)return startLive(choice,selected.k,row[choice])
   trade=result(choice,selected.k)
   delete trade.path
  }
  state.cash=cash+trade.pnl
  state.log.push({date:dayKey(),level:state.level,horizon:windowMinutes,session,round:state.round,num:state.i,tp:state.tp,sl:state.sl,choice,...trade,ok:trade.pnl>0,h:state.h,before:cash,after:state.cash})
- state.done=true;save();render()
+ state.done=true;save();render();soundtrack.resultSound(.32)
  $('qnum').scrollIntoView?.({block:'start'});if(state.log.at(-1).choice!==2)outcome()
 }
 async function nextQuestion(){
@@ -671,7 +672,7 @@ function settle(){
  const reason=p.minutes>=liveLimit()?'14:00 平倉':pnl>0?'止賺賣出':pnl<0?'止蝕賣出':'平手賣出'
  state.cash+=pnl
  state.log.push({...p,live:true,date:dayKey(),level:state.level,reason,pnl,before,after:state.cash,ok:pnl>0,cents:q.price,exit:q.spot,session:state.session,round:state.round,h:state.h,num:state.i,horizon:liveLimit()})
- state.position=null;state.done=true;save();render()
+ state.position=null;state.done=true;save();render();soundtrack.resultSound(0)
  $('qnum').scrollIntoView?.({block:'start'});if(state.log.at(-1).choice!==2)outcome()
 }
 function debrief(r){
@@ -703,5 +704,108 @@ function notifications(manual=false){
  (state.position?'<p>行情已暫停。關閉後可先檢查圖表。</p><button class="primary wide" onclick="$(\'modal\').close();toggleClock()">繼續持有</button><button class="wide" onclick="$(\'modal\').close();settle()">按現價賣出 '+signed(snap(state.position,state.position.minutes).price-state.position.buy)+'</button>':'<p>只供判斷風險，唔代表升跌方向。</p>'))
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.position){pauseClock();paintPosition()}})
+
+const soundtrack=(()=>{
+ const tracks=[
+  ['SPY','晨光',78,41,[0,5,9,7],[0,4,7,11,14,11,7,4]],
+  ['SPX','開市鐘聲',96,38,[0,-4,3,-2],[0,7,12,15,14,7,10,7]],
+  ['QQQ','霓虹追逐',112,40,[0,3,-2,-5],[0,12,7,10,3,7,14,12]],
+  ['NVDA','晶片警報',130,37,[0,1,-4,-2],[0,7,0,12,1,7,10,7]],
+  ['TSLA','極速風暴',148,36,[0,1,0,-2],[0,12,1,7,0,13,12,7]]
+ ]
+ const key='spx.audio.1'
+ let music=true,fx=true,volume=32,ctx,bus,back,timer,preview=-1,step=0,next=0
+ try{
+  const prefs=JSON.parse(localStorage.getItem(key))
+  if(prefs){music=!!prefs.music;fx=!!prefs.fx;volume=Math.min(100,Math.max(0,Number(prefs.volume)||0))}
+ }catch{}
+ function savePrefs(){try{localStorage.setItem(key,JSON.stringify({music,fx,volume}))}catch{}}
+ function tone(note,start,len,gain,type='sine',out=back){
+  const osc=ctx.createOscillator(),env=ctx.createGain()
+  osc.type=type;osc.frequency.value=440*2**((note-69)/12)
+  env.gain.setValueAtTime(0,start)
+  env.gain.linearRampToValueAtTime(gain,start+.014)
+  env.gain.exponentialRampToValueAtTime(.0001,start+len)
+  osc.connect(env);env.connect(out);osc.start(start);osc.stop(start+len+.01)
+ }
+ function pump(){
+  const i=preview>=0?preview:1
+  const [,,bpm,keyNote,roots,riff]=tracks[i],beat=60/bpm
+  if(next<ctx.currentTime)next=ctx.currentTime+.025
+  while(next<ctx.currentTime+.16){
+   const bar=Math.floor(step/8),n=step%8,root=keyNote+roots[bar%4]
+   if(n===0){
+    tone(root, next,beat*3.9,.25,'triangle')
+    tone(root+19,next,beat*4,.08)
+    tone(root+(i?15:16),next,beat*4,.08)
+   }
+   if(n===4||i>=3&&n%2===0)tone(root,next,.29,.19,'triangle')
+   if(i>=3||n%2===0||i>0&&n===5||i===2&&n===3){
+    const note=root+12+riff[n]+(bar%8>=4&&n>=4?12:0)
+    tone(note,next,beat*(i>=3?.7:1.55),.12,i>1?'triangle':'sine')
+    if(i===4&&n%2)tone(root+12,next+beat/4,.12,.06,'triangle')
+   }
+   if(i&&n%(i>=3?2:4)===0)tone(34,next,.18,.24)
+   if(i>=2&&n%2)tone(92,next,.055,.023,'triangle')
+   next+=beat/2;step++
+  }
+ }
+ function sync(){
+  clearInterval(timer)
+  if(!ctx)return
+  if(back){const old=back;old.gain.setTargetAtTime(0,ctx.currentTime,.02);setTimeout(()=>old.disconnect(),160);back=null}
+  if(document.hidden||preview<0&&!music||ctx.state!=='running')return
+  back=ctx.createGain();back.connect(bus)
+  step=0;next=ctx.currentTime+.03;pump();timer=setInterval(pump,65)
+ }
+ function enable(){
+  if(document.hidden)return
+  try{
+   if(!ctx){
+    const AC=window.AudioContext||window.webkitAudioContext
+    if(!AC)return
+    ctx=new AC();bus=ctx.createGain();bus.gain.value=volume/100;bus.connect(ctx.destination)
+    ctx.onstatechange=sync;sync()
+   }
+   if(ctx.state==='suspended')ctx.resume().catch(()=>{})
+  }catch{}
+ }
+ function cue(kind,delay=0){
+  if(!fx||document.hidden)return
+  enable();if(!bus)return
+  const seq={buy:[64,71],win:[72,76,79,84],loss:[67,62],flat:[67],clear:[60,64,67,72,76,79,84],end:[69,65,62,57]}[kind]
+  seq.forEach((n,j)=>tone(n,ctx.currentTime+delay+.115*j,.46,.22,'triangle',bus))
+ }
+ function resultSound(delay){
+  const r=state.log.at(-1)
+  if(r.choice!==2)cue(passed()?'clear':finished()?'end':r.pnl>0?'win':r.pnl<0?'loss':'flat',delay)
+ }
+ function controls(){
+  $('bgChoice').textContent='音樂　'+(music?'開':'關')
+  $('fxChoice').textContent='音效　'+(fx?'開':'關')
+  $('musicList').innerHTML=tracks.map(([code,title,bpm],i)=>'<button onclick="soundtrack.listen('+i+')" aria-pressed="'+(preview===i)+'"><b>'+(preview===i?'■':'▶')+' '+code+'</b><span>'+title+'</span><small>'+bpm+' BPM</small></button>').join('')
+ }
+ function open(){
+  enable()
+  if(state.position){pauseClock();paintPosition()}
+  $('mixVolume').value=volume;controls();$('mixPanel').showModal()
+ }
+ function toggle(which){
+  enable()
+  if(which==='fx'){fx=!fx;cue('buy')}
+  else{music=!music;preview=-1;sync()}
+  savePrefs();controls()
+ }
+ function listen(i){enable();preview=preview===i?-1:i;sync();controls()}
+ function gain(value){volume=Number(value);if(bus)bus.gain.setTargetAtTime(volume/100,ctx.currentTime,.02);savePrefs()}
+ $('mixPanel').addEventListener?.('close',()=>{if(preview>=0){preview=-1;sync()}})
+ document.addEventListener('click',()=>{if(music||fx)enable()})
+ document.addEventListener('visibilitychange',()=>{
+  if(!ctx)return
+  if(document.hidden){sync();ctx.suspend().catch(()=>{})}
+  else enable()
+ })
+ return {open,toggle,listen,gain,cue,resultSound}
+})()
 
 load()
