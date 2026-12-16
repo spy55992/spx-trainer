@@ -6,6 +6,14 @@ function translateUI(value){
  if(typeof value!=='string'||uiLang==='zh-HK'||!/[一-鿿]/.test(value))return value
  if(uiLang==='zh-CN')return value.replace(/[一-鿿]+/g,w=>translations[w]?.[1]||w)
  let s=value
+ .replace(/由第 0 題出發，挑戰你嘅目標！/g,'Start at day 0 and aim for your goal!')
+ .replace(/揀個難度，開始挑戰！/g,'Pick a difficulty')
+ .replace(/股票市場瞬息萬變，請勿借錢炒股。/g,'Markets move fast. Never borrow money to trade.')
+ .replace(/(^|\s)1 連勝 ·/g,'$1 1 win ·').replace(/\/分/g,'/min')
+ .replace(/你嘅結餘/g,'your balance')
+ .replace(/止賺賣出/g,'Sell for gain').replace(/止蝕賣出/g,'Sell for loss')
+ .replace(/紅線剛/g,'Red just ')
+ .replace(/約 \$/g,'≈ $')
  .replace(/第 (\d+) 題 · 共 (\d+) 題/g,'Day $1 of $2').replace(/第 (\d+) 題/g,'Day $1').replace(/第 (\d+) 局/g,'Run $1').replace(/第 (\d+) 輪/g,'Round $1')
  .replace(/第 122 條徵收臨時進口附加稅/g,'Section 122 to impose a temporary import surcharge')
  .replace(/由第 0 題出發/g,'Start at day 0').replace(/每根 K 棒用 6 秒（2× 係 3 秒，3× 係 1 秒），最遲美東 14:00 賣出。/g,'One bar every 6s · 2× 3s · 3× 1s. Auto-close at 14:00 ET.')
@@ -61,7 +69,7 @@ function setLanguage(lang){
  document.documentElement.lang=lang
  for(const e of document.querySelectorAll('.languagePicker'))e.value=lang
  localizeNode(document.documentElement)
- if(today&&!busy)draw()
+ if(today&&!busy){draw();fitTradingView()}
 }
 function watchUI(){
  if(typeof MutationObserver==='undefined')return
@@ -457,7 +465,7 @@ async function unpack(i){const stream=new Blob([Uint8Array.from(atob(packed[i]),
 async function load(){
  if(state.level==null){chooseLevel();return}
  busy=true;hit=null;let i=state.deck[state.i];$('side').textContent='準備行情…';$('chart').style.visibility='hidden'
- try{if(bank){prev=bank[i-1];today=bank[i]}else{[prev,today]=await Promise.all([unpack(i-1),unpack(i)]);flow(prev,seeds[i-1],i===1);flow(today,seeds[i],false)}busy=false;save();$('chart').style.visibility='visible';render()}catch(e){$('side').textContent='未能載入題目，請用最新版 Chrome、Edge 或 Safari 重新開啟。';console.error(e)}
+ try{if(bank){prev=bank[i-1];today=bank[i]}else{[prev,today]=await Promise.all([unpack(i-1),unpack(i)]);flow(prev,seeds[i-1],i===1);flow(today,seeds[i],false)}busy=false;save();$('chart').style.visibility='visible';render();fitTradingView()}catch(e){$('side').textContent='未能載入題目，請用最新版 Chrome、Edge 或 Safari 重新開啟。';console.error(e)}
 }
 function hint(){if(state.level==null||state.position||busy||state.done||state.h>=MAX_HINTS)return;selected=null;state.h++;save();render()}
 function pick(j,k){
@@ -600,7 +608,7 @@ function outcome(){
 function restGame(){
  dialog('休息時間','<div class="prize"><div class="prizeIcon">☕</div><h2>飲啖水，鬆一鬆</h2><p>成績已保存。準備好先繼續，唔使急住追。</p></div><button class="primary wide" onclick="dismissResult()">返去睇走勢</button>')
 }
-function dismissResult(){stopReplay();$('modal').close();$('qnum').scrollIntoView?.({block:'start'})}
+function dismissResult(){stopReplay();$('modal').close();$('qnum').scrollIntoView?.({block:'start'});fitTradingView()}
 function continueGame(){if(busy||!state.done)return;$('modal').close();nextQuestion()}
 function review(r){
  replay=r.live?tape(r,r.minutes):r.choice!==2&&r.minutes?result(r.choice,r.strike,r.tp??200,r.sl??200,r.horizon??30).path:[]
@@ -637,6 +645,7 @@ function openTrade(){
  if(state.done||state.position||busy)return
  const sheet=$('tradeSheet')
  sheet.appendChild($('side'));sheet.showModal();sheet.scrollTop=0
+ if(!selected)$('chain').scrollTop=($('chain').scrollHeight-$('chain').clientHeight)/2
  focusContract()
 }
 function closeTrade(){
@@ -857,7 +866,7 @@ function draw(){
 }
 cv.onpointermove=cv.onpointerdown=e=>{if(!hit)return;hover=Math.min(hit.n-1,Math.max(0,Math.floor((e.clientX-cv.getBoundingClientRect().left-hit.l)*hit.n/hit.width)));draw()}
 cv.onpointerleave=()=>{hover=-1;draw()}
-window.onresize=draw
+window.onresize=()=>{draw();if(state.position)fitTradingView()}
 // The controller only prices the current completed minute until settlement.
 let clock=null, running=false
 const dayKey=()=>gameDates()[state.deck[state.i]]
@@ -881,10 +890,20 @@ function schedule(){
  clearTimeout(clock)
  if(running&&state.position)clock=setTimeout(()=>advance(true),1000*secondsPerBar(state.position.speed))
 }
+function fitTradingView(){
+ if(!window.matchMedia?.('(max-width:800px)').matches||!today)return
+ requestAnimationFrame(()=>{
+  const chart=$('chart').getBoundingClientRect()
+  const dock=$(state.position?'liveBar':'dock').getBoundingClientRect()
+  if(!dock.height||chart.height>dock.top)return
+  const shift=Math.max(0,chart.bottom-dock.top+3)
+  if(shift>0)window.scrollBy(0,Math.min(shift,Math.max(0,chart.top)))
+ })
+}
 function startLive(choice,strike,buy){
  state.position={choice,strike,buy,entry:ref(),minutes:0,speed:1,iv:volatility(count())}
  selected=null;save();running=true;render();schedule()
- if(window.matchMedia?.('(max-width:800px)').matches)window.scrollTo(0,0);else $('liveBar').scrollIntoView({block:'start'})
+ if(window.matchMedia?.('(max-width:800px)').matches){window.scrollTo(0,0);fitTradingView()}else $('liveBar').scrollIntoView({block:'start'})
 }
 function advance(auto=false){
  const p=state.position
@@ -1237,5 +1256,5 @@ $('modal').addEventListener?.('close',()=>document.getElementById('cashShower')?
 
 
 watchUI()
-if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{if(today&&!busy)draw()}).observe($('chart'))
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{if(today&&!busy){draw();fitTradingView()}}).observe($('chart'))
 home()

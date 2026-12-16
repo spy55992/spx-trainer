@@ -258,6 +258,26 @@ body:has(#lobby[open]){overflow:hidden}
  .heroGrid{gap:3px}
  #lbSheet{padding:10px}
 }
+
+:lang(en) .wordmark h1{font-family:system-ui,sans-serif;letter-spacing:-.025em;font-weight:900;font-size:min(9.7cqw,5.8cqh);-webkit-text-stroke:.065em #17295a}
+@media(max-width:800px){
+ .board:has(#liveBar:not([hidden])) #chart{height:clamp(335px,calc(100dvh - 348px - env(safe-area-inset-bottom)),750px)}
+ #liveBar .controls button{box-shadow:none}
+ #liveBar .posrow{gap:2px}
+ .board .bottom button{min-height:35px}
+ #tradeSheet .ticket .primary{font-size:16px}
+ #tradeSheet .quick button{font-size:14px}
+ #tradeSheet .ticket{box-shadow:0 -3px 10px #27245412}
+ :lang(en) .lbLinks button{font-size:min(3.35cqw,2.2cqh)}
+ #tradeSheet #orders>.wide{display:none}
+}
+@media(max-width:800px) and (max-height:650px){
+ #liveBar .controls button{min-height:36px}
+ #liveBar .controls .sell{min-height:42px}
+ #liveBar:not([hidden]){padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
+ #liveBar .posrow{margin-bottom:2px}
+ #tradeSheet .quick button{min-height:34px}
+}
 </style>
 <dialog id="lobby" aria-label="股市預言家大廳">
  <div class="city">
@@ -302,4 +322,4 @@ body:has(#lobby[open]){overflow:hidden}
 <div id="musicList"></div>
 <button class="primary wide" onclick="document.getElementById('mixPanel').close()">返回遊戲</button></dialog>
 <dialog id="levelPanel" aria-label="選擇難度"></dialog><div id="dock" hidden></div><dialog id="tradeSheet"><div class="row"><b>揀玩法同合約</b><button onclick="closeTrade()">返回圖表</button></div></dialog><dialog id="modal" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button onclick="$('modal').close()">關閉</button></div><div id="content"></div></dialog>
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=languages1"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=languages2"></script></html>
