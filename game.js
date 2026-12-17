@@ -69,7 +69,7 @@ function setLanguage(lang){
  document.documentElement.lang=lang
  for(const e of document.querySelectorAll('.languagePicker'))e.value=lang
  localizeNode(document.documentElement)
- if(today&&!busy){draw();fitTradingView()}
+ if(today&&!busy){if(month){$('challenge').innerHTML=monthTrack();updateHUD(state.log.filter(r=>r.session===state.session));dock()}draw();fitTradingView()}
 }
 function watchUI(){
  if(typeof MutationObserver==='undefined')return
@@ -195,12 +195,19 @@ function viewYear(){
 function viewRange(){
  const byMonth=$('gamePick').value==='month'
  $('calendarFields').hidden=!byMonth
+ $('monthGuide').textContent=byMonth?flavor('按日期順序，只計有完整行情嘅交易日。賺錢關數 ÷ 全月可玩關數，觀望同打和都唔算贏。','按日期顺序，只计有完整行情的交易日。盈利关数 ÷ 全月可玩关数，观望和打平都不算赢。','Only playable trading days count. Score = winning days / all playable days. Skips and flat trades earn no point.'):''
+
  if(!pending)return
  const p=pending
  p.month=byMonth?$('yearPick').value+'-'+$('monthPick').value:''
  p.selected=p.ids.filter(i=>p.dates[i].startsWith(p.month))
+ if(byMonth&&p.db?.days[0]?.length===390&&p.dates[0].startsWith(p.month)&&!p.selected.includes(0))p.selected.unshift(0)
  const days=p.selected.map(i=>p.dates[i])
  $('coverage').textContent=(p.db?'富途 CSV':'內置 SPX')+' · '+days.length+' 題 · '+days[0]+' 至 '+days.at(-1)
+ if(byMonth&&days.length){
+  const [y,m]=p.month.split('-').map(Number)
+  $('coverage').textContent=p.month+' · '+new Date(Date.UTC(y,m,0)).getUTCDate()+flavor(' 日 · ',' 天 · ',' days · ')+days.length+flavor(' 關 · ',' 关 · ',' rounds · ')+days.length+'/'+days.length+' = 100%'
+ }
  $('enterMarket').disabled=!days.length
 }
 function importUS(input){
@@ -272,7 +279,7 @@ function getPlayer(i){
    throw Error('今次匯入嘅日期唔齊，請連同原本年份嘅 CSV 一齊載入。原有進度已保留。')
   }else{
    const seen=new Set(keep)
-   s.deck=keep.concat(questions.filter(x=>!seen.has(x)&&(!month||x>keep.at(-1))))
+   s.deck=month?keep:keep.concat(questions.filter(x=>!seen.has(x)))
   }
  }
  if(!s.zeroBased){
@@ -281,6 +288,7 @@ function getPlayer(i){
  }
  if(s.level==null&&(s.position||s.done||s.log.some(r=>r.session===s.session)||s.i||s.h||s.cash!==1000))s.level=3
  if(s.position&&!liveRates.includes(s.position.speed))s.position.speed=1
+ if(month&&!s.done&&!s.position&&s.level!=null)s.cash=levels[s.level].cash
  s.tp??=200;s.sl??=200
  memory.set(i,s)
  return s
@@ -327,14 +335,61 @@ const levels=[
 ]
 const warning='股票市場瞬息萬變，請勿借錢炒股。'
 const level=()=>levels[state.level]||levels[3]
+function monthScore(log=state.log.filter(r=>r.session===state.session),total=state.deck.length){
+ const wins=log.filter(r=>r.choice!==2&&r.pnl>0).length
+ const lost=log.filter(r=>r.choice!==2&&r.pnl<0).length
+ const skip=log.filter(r=>r.choice===2).length
+ const flat=log.length-wins-lost-skip
+ const percent=+(100*wins/Math.max(1,total)).toFixed(1)+'%'
+ return {wins,total,lost,skip,flat,percent,done:log.length,net:log.reduce((p,r)=>p+r.pnl,0)}
+}
+function monthRules(){
+ return flavor('每關賺錢就贏，賺幾多都算。打和、蝕錢或觀望都唔加分。每關重設本金，玩足全月。','每关盈利就赢，金额不限。打平、亏损或观望都不加分。每关重置本金，玩完整月。','Any profit wins the day. Flat trades, losses and skips earn no point. Your budget resets each day. Play the whole month.')
+}
+function monthLine(m=monthScore()){
+ return '<span class="keepText">'+flavor('賺錢關數','盈利关数','Wins')+' '+m.wins+' / '+m.total+' · '+m.percent+'</span>'
+}
+function monthTrack(){
+ const m=monthScore()
+ return monthLine(m)+'<div class="track"><div style="width:'+m.percent+'"></div></div><span class="keepText">'+flavor('餘下','剩余','Left')+' '+(m.total-m.done)+'</span>'+(finished()?'<button onclick="outcome()">戰績</button>':'')
+}
+function monthSetup(panel,fresh){
+ panel.innerHTML='<div class="levelHeading"><button onclick="home()">大廳</button> <button onclick="marketMenu()">'+marketLabel()+' ▾</button><h2 class="keepText">'+flavor('月份挑戰','月份挑战','Monthly challenge')+'</h2></div>'+
+ '<p class="keepText">'+monthRules()+'</p><div class="keepText"><b>'+questions.length+flavor(' 關全贏 = 100%',' 关全赢 = 100%',' wins = 100%')+'</b> · '+flavor('揀每關本金','选择每关本金','Choose a daily budget')+'</div>'+
+ (!fresh&&!finished()?'<p class="keepText">'+flavor('重新揀本金會開新一局。','重新选本金会开始新一局。','Choosing a budget starts a new run.')+'</p>':'')+
+ levels.map((v,i)=>'<button class="levelRow lvl'+i+'" onclick="newRound('+i+')"><b>'+v.icon+' '+v.label+'</b><span>'+usd(v.cash)+'</span><strong>▶</strong></button>').join('')+
+ '<p class="risk">'+warning+'</p>'+(fresh?'':'<button class="wide" onclick="document.getElementById(&quot;levelPanel&quot;).close()">返回今局</button>')
+ if(!panel.open)panel.showModal()
+}
+function monthCalendar(){
+ const [year,mo]=month.split('-').map(Number)
+ const days=new Date(Date.UTC(year,mo,0)).getUTCDate(),offset=new Date(Date.UTC(year,mo-1,1)).getUTCDay()
+ const records=new Map(state.log.filter(r=>r.session===state.session).map(r=>[r.date,r]))
+ let html='<div class="keepText monthGrid">'+flavor('日一二三四五六','日一二三四五六','Su Mo Tu We Th Fr Sa').split(uiLang==='en'?' ':'').map(v=>'<small>'+v+'</small>').join('')+'<i></i>'.repeat(offset)
+ for(let i=1;i<=days;i++){
+  const r=records.get(month+'-'+pad(i))
+  const [code,mark]=!r?['off','–']:r.choice===2?['skip','○']:r.pnl>0?['gain','✓']:r.pnl<0?['loss','×']:['flat','=']
+  html+='<span class="day-'+code+'">'+i+'<b>'+mark+'</b></span>'
+ }
+ return html+'</div><small class="keepText">'+flavor('✓ 賺　× 蝕　= 打和　○ 觀望　– 休市或缺資料','✓ 盈　× 亏　= 打平　○ 观望　– 休市或缺数据','✓ Win · × Loss · = Flat · ○ Skip · – Closed or missing')+'</small>'
+}
+function monthFinish(r,sparks){
+ const m=monthScore(),perfect=m.wins===m.total
+ dialog(marketLabel(),'<div class="prize finalCard '+(perfect?'won':'even')+'">'+sparks+'<h2 class="keepText">'+(perfect?flavor('🏆 全月全勝！','🏆 全月全胜！','🏆 Perfect month!'):flavor('月份挑戰完成！','月份挑战完成！','Month complete!'))+'</h2><strong>'+m.percent+'</strong><p>'+monthLine(m)+'</p><small>'+r.date+' · '+names[r.choice]+' · '+signed(r.pnl)+'</small></div>'+
+ '<div class="totals keepText">'+[[flavor('賺錢','盈利','Wins'),m.wins],[flavor('蝕錢','亏损','Losses'),m.lost],[flavor('打和','打平','Flat'),m.flat],[flavor('觀望','观望','Skipped'),m.skip]].map(([k,n])=>'<div><small>'+k+'</small><b>'+n+'</b></div>').join('')+'</div>'+
+ monthCalendar()+'<p class="keepText">'+flavor('全月盈虧（只供參考）','全月盈亏（仅供参考）','Net P&L (for reference)')+' '+signed(m.net)+'</p><p class="risk">'+warning+'</p>'+recapButtons()+tipButton()+'<div class="resultNav"><button onclick="dismissResult()">睇返走勢</button><button class="primary keepText" onclick="continueGame()">'+flavor('再挑戰','再挑战','Play again')+'</button></div>')
+}
+
+
 const monthEnd=()=>!!month&&state.done&&state.i===state.deck.length-1
-const passed=()=>state.done&&state.cash>=level().goal&&(!month||monthEnd())
-const finished=()=>state.done&&(state.cash<700||passed()||monthEnd())
+const passed=()=>month?monthEnd()&&monthScore().wins===state.deck.length:state.done&&state.cash>=level().goal
+const finished=()=>month?monthEnd():state.done&&(state.cash<700||passed())
 const liveLimit=()=>270-count()
 function chooseLevel(){
  if(state.position||busy)return
  const fresh=state.level==null
  const panel=$('levelPanel')
+ if(month)return monthSetup(panel,fresh)
  panel.innerHTML='<div class="levelHeading"><button onclick="home()">大廳</button> <button onclick="marketMenu()">'+marketLabel()+' · 揀戰區 / 月份 ▾</button><h2>揀個難度，開始挑戰！</h2></div>'+
  '<p>'+(fresh?'由第 0 題出發，挑戰你嘅目標！':finished()?'今局成績已保存。揀個難度再玩！':'選擇難度會結束今局，保留過往紀錄。')+'</p>'+
  '<div class="levelRow captions"><span>難度</span><span>起始資金</span><span>通關目標</span></div>'+
@@ -351,12 +406,13 @@ function statsFor(log){
  longest:mins.length?mins.reduce((a,b)=>Math.max(a,b)):null,shortest:mins.length?mins.reduce((a,b)=>Math.min(a,b)):null}
 }
 function finishCard(r,sparks,title){
+ if(month)return monthFinish(r,sparks)
  const v=level(),a=statsFor(state.log.filter(x=>x.session===state.session))
  const won=passed()
  const items=[['交易日',a.days+' 日'],['有買賣 / 觀望',a.traded+' / '+a.skipped+' 日'],['單日最多賺',a.high?signed(a.high):'未有盈利'],['單日最多蝕',a.low?signed(a.low):'未有虧損'],['最長持倉',a.longest==null?'—':a.longest+' 分鐘'],['最短持倉',a.shortest==null?'—':a.shortest+' 分鐘']]
- dialog('第 '+state.session+' 局 · '+v.label+' · '+marketLabel()+' · '+dayKey(),'<div class="prize finalCard '+(won?'won':'lost')+'">'+sparks+'<h2>'+(won?'🏆 成功通關！':monthEnd()&&state.cash>=700?'月份挑戰完成！':'今局完結，抖一抖！')+'</h2><small>最後一鋪 '+names[r.choice]+' · '+signed(r.pnl)+'</small><br><b>'+usd(v.cash)+' → '+usd(state.cash)+'</b><p>'+(won?title+' 目標 '+usd(v.goal)+' 已完成。':monthEnd()&&state.cash>=700?'本月 '+signed(state.cash-v.cash)+'，未達通關目標。':'結餘少過 $700，成績已保存。')+'</p></div>'+
+ dialog('第 '+state.session+' 局 · '+v.label+' · '+marketLabel()+' · '+dayKey(),'<div class="prize finalCard '+(won?'won':'lost')+'">'+sparks+'<h2>'+(won?'🏆 成功通關！':'今局完結，抖一抖！')+'</h2><small>最後一鋪 '+names[r.choice]+' · '+signed(r.pnl)+'</small><br><b>'+usd(v.cash)+' → '+usd(state.cash)+'</b><p>'+(won?title+' 目標 '+usd(v.goal)+' 已完成。':'結餘少過 $700，成績已保存。')+'</p></div>'+
  '<div class="totals">'+items.map(([k,n])=>'<div><small>'+k+'</small><b>'+n+'</b></div>').join('')+'</div>'+
- (month?'<p>本月最高結餘 '+usd(Math.max(v.cash,...state.log.filter(x=>x.session===state.session).map(x=>x.after)))+' · '+(state.log.some(x=>x.session===state.session&&x.after>=v.goal)?'曾經達標':'未達標')+'</p>':'')+'<p class="risk">'+warning+'</p>'+recapButtons()+tipButton()+'<div class="resultNav"><button onclick="dismissResult()">睇返走勢</button><button class="primary" onclick="continueGame()">再揀難度</button></div>')
+ '<p class="risk">'+warning+'</p>'+recapButtons()+tipButton()+'<div class="resultNav"><button onclick="dismissResult()">睇返走勢</button><button class="primary" onclick="continueGame()">再揀難度</button></div>')
 }
 function requestRound(){
  if(state.position)return dialog('持倉中','請先賣出，才可開新局。')
@@ -366,7 +422,7 @@ async function newRound(i){
  if(busy||state.position||!Number.isInteger(i)||!levels[i])return
  stopReplay();$('modal').close();$('levelPanel').close();selected=null;replay=[]
  const fresh=state.level==null
- Object.assign(state,{level:i,deck:fresh?state.deck:shuffled(state.deck[state.i]),alertMinute:-1,session:state.session+(fresh?0:1),cash:levels[i].cash,round:1,h:0,i:0,done:false})
+ Object.assign(state,{level:i,deck:month?questions.slice():fresh?state.deck:shuffled(state.deck[state.i]),alertMinute:-1,session:state.session+(fresh?0:1),cash:levels[i].cash,round:1,h:0,i:0,done:false})
  save();window.scrollTo(0,0);await load()
 }
 let today,prev,view=1,span=0,start=0,hover=-1,lines=[true,true,true],busy=false
@@ -412,7 +468,7 @@ function volatility(n){
   for(let i=1;i<rows.length;i++)sum+=Math.log(rows[i][3]/rows[i-1][3])**2
   return sum*YEAR/(rows.length-1)
  }
- return Math.max(.10,Math.min(.60,Math.sqrt(.25*.20**2+.25*variance(prev)+.5*variance(today.slice(Math.max(0,n-31),n)))))
+ return Math.max(.10,Math.min(.60,Math.sqrt(.25*.20**2+.25*(prev.length>1?variance(prev):.20**2)+.5*variance(today.slice(Math.max(0,n-31),n)))))
 }
 const quote=(s,k,t,j,iv)=>Math.round(100*premium(s,k,t,j,iv))
 function greeks(s,k,t,j,iv){
@@ -465,7 +521,7 @@ async function unpack(i){const stream=new Blob([Uint8Array.from(atob(packed[i]),
 async function load(){
  if(state.level==null){chooseLevel();return}
  busy=true;hit=null;let i=state.deck[state.i];$('side').textContent='準備行情…';$('chart').style.visibility='hidden'
- try{if(bank){prev=bank[i-1];today=bank[i]}else{[prev,today]=await Promise.all([unpack(i-1),unpack(i)]);flow(prev,seeds[i-1],i===1);flow(today,seeds[i],false)}busy=false;save();$('chart').style.visibility='visible';render();fitTradingView()}catch(e){$('side').textContent='未能載入題目，請用最新版 Chrome、Edge 或 Safari 重新開啟。';console.error(e)}
+ try{if(bank){prev=bank[i-1]||[];today=bank[i]}else{[prev,today]=await Promise.all([unpack(i-1),unpack(i)]);flow(prev,seeds[i-1],i===1);flow(today,seeds[i],false)}busy=false;save();$('chart').style.visibility='visible';render();fitTradingView()}catch(e){$('side').textContent='未能載入題目，請用最新版 Chrome、Edge 或 Safari 重新開啟。';console.error(e)}
 }
 function hint(){if(state.level==null||state.position||busy||state.done||state.h>=MAX_HINTS)return;selected=null;state.h++;save();render()}
 function pick(j,k){
@@ -492,7 +548,7 @@ function answer(choice){
   delete trade.path
  }
  state.cash=cash+trade.pnl
- state.log.push({date:dayKey(),level:state.level,horizon:windowMinutes,session,round:state.round,num:state.i,tp:state.tp,sl:state.sl,choice,...trade,ok:trade.pnl>0,h:state.h,before:cash,after:state.cash})
+ state.log.push({date:dayKey(),monthTotal:month?state.deck.length:undefined,level:state.level,horizon:windowMinutes,session,round:state.round,num:state.i,tp:state.tp,sl:state.sl,choice,...trade,ok:trade.pnl>0,h:state.h,before:cash,after:state.cash})
  state.done=true;save();render();soundtrack.resultSound(.32)
  $('qnum').scrollIntoView?.({block:'start'});if(state.log.at(-1).choice!==2||finished()){outcome();moneyRain()}
 }
@@ -502,15 +558,22 @@ async function nextQuestion(){
  if(finished())return chooseLevel()
  if(++state.i===state.deck.length){state.i=0;state.deck=shuffled(last);state.round++}
 
+ if(month)state.cash=level().cash
  state.alertMinute=-1;state.buy=700;state.done=false;state.h=0;save()
  window.scrollTo(0,0)
  await load()
 }
 function metrics(log){
+ if(month)return '<p>'+monthLine(monthScore(log))+'</p>'
+
  const trades=log.filter(r=>r.choice!==2)
  return '<div class="metrics">'+[[trades.length,'交易'],[rate(trades),'勝率'],[log.length-trades.length,'觀望']].map(([a,b])=>'<div><strong>'+a+'</strong><small>'+b+'</small></div>').join('')+'</div>'
 }
 function wallet(){
+ if(month){
+  const m=monthScore()
+  return '<div class="wallet keepText"><div><small>'+flavor('每關本金','每关本金','Daily budget')+'</small><h2>'+usd(level().cash)+'</h2></div><div><small>'+flavor('全月盈虧','全月盈亏','Monthly P&L')+'</small><h3 class="'+(m.net>=0?'up':'dn')+'">'+signed(m.net)+'</h3></div></div>'
+ }
  const profit=state.cash-level().cash
  return '<div class="wallet"><div><small>第 '+state.session+' 局 · 結餘</small><h2>'+usd(state.cash)+'</h2></div><div><small>今局賺蝕</small><h3 class="'+(profit>=0?'up':'dn')+'">'+signed(profit)+'</h3></div></div>'
 }
@@ -594,7 +657,7 @@ function reward(r,streak){
 function recapButtons(){
  return '<div class="recapBtns"><button onclick="openDetail(false)">交易覆盤</button><button onclick="openDetail(true)">入場時嘅訊號</button></div>'
 }
-function nextLabel(){return finished()?'再揀難度':state.i===state.deck.length-1?'下一輪':'下一題'}
+function nextLabel(){return month&&finished()?flavor('再挑戰','再挑战','Play again'):finished()?'再揀難度':state.i===state.deck.length-1?'下一輪':'下一題'}
 function outcome(){
  if(!state.done)return
  const r=state.log.at(-1),s=streakOf(state.log),[title,msg,icon]=reward(r,s)
@@ -602,7 +665,7 @@ function outcome(){
  const sparks=win?'<div class="sparks" aria-hidden="true">'+Array.from({length:8+Math.min(s,10)*2},(_,i)=>'<i style="left:'+((i*37)%99)+'%;animation-delay:'+(i%6)*.065+'s"></i>').join('')+'</div>':''
  if(finished())return finishCard(r,sparks,title)
  dialog('第 '+state.i+' 題 · '+dayKey()+' ET','<div class="prize '+(win?'won':down?'lost':'even')+'">'+sparks+'<div class="prizeIcon" aria-hidden="true">'+icon+'</div><small>'+chain+' · '+names[r.choice]+'</small><h2>'+title+'</h2><strong class="'+(win?'up':down?'dn':'')+'">'+signed(r.pnl)+'</strong><p>'+msg+'</p><b>結餘 '+usd(state.cash)+'</b></div>'+
- recapButtons()+tipButton()+
+ (month?'<div style="text-align:center">'+monthLine()+'</div>':'')+recapButtons()+tipButton()+
  '<div class="resultNav"><button onclick="'+(s<=-2&&down?'restGame()':'dismissResult()')+'">'+(s<=-2&&down?'休息一下':'睇走勢')+'</button><button class="primary" onclick="continueGame()">'+nextLabel()+'</button></div>')
 }
 function restGame(){
@@ -672,13 +735,13 @@ function updateHUD(log){
  const trades=log.filter(r=>r.choice!==2)
  const end=finished()
  const badge=state.position?'實戰持倉':passed()?'通關！':end?'本局結束':!state.done?'等待出招':state.log.at(-1).choice===2?'觀望':state.log.at(-1).pnl>0?'今鋪贏咗':state.log.at(-1).pnl<0?'今鋪失手':'平手'
- hud.innerHTML='<div class="round"><strong>第 '+state.session+' 局</strong><span>'+badge+'</span></div><div><small>連勝</small><b>× '+streak+'</b></div><div><small>勝率</small><b>'+rate(trades)+'</b></div><div><small>本局最高</small><b>'+usd(peak)+'</b></div><div><small>最遲賣出</small><b>'+time(count()+horizon())+'</b></div>'
+ hud.innerHTML='<div class="round"><strong>第 '+state.session+' 局</strong><span>'+badge+'</span></div><div><small>連勝</small><b>× '+streak+'</b></div>'+(month?'<div class="keepText"><small>'+flavor('月成績','月成绩','Score')+'</small><b>'+monthScore(log).percent+'</b></div><div class="keepText"><small>'+flavor('賺錢關數','盈利关数','Wins')+'</small><b>'+monthScore(log).wins+'/'+state.deck.length+'</b></div>':'<div><small>勝率</small><b>'+rate(trades)+'</b></div><div><small>本局最高</small><b>'+usd(peak)+'</b></div>')+'<div><small>最遲賣出</small><b>'+time(count()+horizon())+'</b></div>'
 }
 function render(){
  $('marketButton').disabled=!!state.position
  const {i,h,done,log,round,session}=state
  const lv=level()
- $('challenge').innerHTML='<span>'+lv.label+' · '+usd(state.cash)+'</span><div class="track"><div style="width:'+Math.max(0,Math.min(100,state.cash/lv.goal*100))+'%"></div></div><span>目標 '+usd(lv.goal)+'</span>'+(finished()?'<button onclick="outcome()">戰績</button>':'')
+ $('challenge').innerHTML=month?monthTrack():'<span>'+lv.label+' · '+usd(state.cash)+'</span><div class="track"><div style="width:'+Math.max(0,Math.min(100,state.cash/lv.goal*100))+'%"></div></div><span>目標 '+usd(lv.goal)+'</span>'+(finished()?'<button onclick="outcome()">戰績</button>':'')
  updateHUD(log.filter(r=>r.session===session))
  if($('playerBtn'))$('playerBtn').innerHTML=playerID(roster.active)+' · '+guestName(roster.names[roster.active])
  $('points').innerHTML='結餘 <em>'+usd(state.cash)+'</em>'
@@ -703,7 +766,9 @@ function skipReview(r){
 }
 function dialog(t,html){stopReplay();if(state.position){pauseClock();paintPosition()}$('title').textContent=t;$('content').innerHTML=html;if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0}
 function help(){
- if(uiLang==='en')return dialog('How to play','<p><b>Read the chart.</b> Start with the previous session and the first 30 minutes today. Add five bars at a time for free until 13:00 ET. A date is revealed after a trade or skip.</p><p><b>Choose a trade.</b> Buy a CALL or PUT, or skip. One contract costs 100 times the quoted premium. Quick picks find the nearest affordable contract above $2.</p><p><b>Live.</b> A minute passes every 6 seconds, or every 3 seconds at 2× and 1 second at 3×. Pause, step or sell at any time. Any open position closes at 14:00 ET.</p><p><b>Instant.</b> Set your profit and loss limits (default $200 each). The game checks each open, then the high and low, then the close. If both limits are hit with no clear order, the loss is counted first. Otherwise you exit after 60 minutes. Loss is capped at cost.</p><p><b>Win.</b> Close at or above your goal. Monthly runs are scored on the final playable day. Below $700 ends a run. A skip keeps your streak, a flat trade resets it. Win ten in a row for Market Legend.</p><p><b>Chart.</b> Green bars rise, red bars fall. Purple highlights your live hold or the instant window. MA10/20/200, RSI 21, SNLCSL and MACDG use available bars only. Alerts cover selected historical events.</p><p>Prices simulate same-day options with Black–Scholes, estimated volatility, zero rates and no fees or slippage. Actual contracts may differ. Saves are local to this browser. Never borrow money to trade.</p>')
+ if(month)return dialog(marketLabel(),'<div class="keepText"><p>'+monthRules()+'</p><p>'+flavor('成績 = 賺錢關數 ÷ 全月可玩關數。觀望都計一關。金額只供參考，唔會提早出局。','成绩 = 盈利关数 ÷ 全月可玩关数。观望也算一关。金额仅供参考，不会提前出局。','Score = profitable days / all playable days. Skips count as days. No cash target or early elimination.')+'</p><p>'+flavor('即時模式最多 60 分鐘，實戰自己揀幾時賣，最遲 14:00 ET。','即时模式最多 60 分钟，实战自行选择卖出时间，最迟 14:00 ET。','Instant checks up to 60 minutes. In Live mode, sell by 14:00 ET.')+'</p></div><p>'+warning+'</p>')
+
+ if(uiLang==='en')return dialog('How to play','<p><b>Read the chart.</b> Start with the previous session and the first 30 minutes today. Add five bars at a time for free until 13:00 ET. A date is revealed after a trade or skip.</p><p><b>Choose a trade.</b> Buy a CALL or PUT, or skip. One contract costs 100 times the quoted premium. Quick picks find the nearest affordable contract above $2.</p><p><b>Live.</b> A minute passes every 6 seconds, or every 3 seconds at 2× and 1 second at 3×. Pause, step or sell at any time. Any open position closes at 14:00 ET.</p><p><b>Instant.</b> Set your profit and loss limits (default $200 each). The game checks each open, then the high and low, then the close. If both limits are hit with no clear order, the loss is counted first. Otherwise you exit after 60 minutes. Loss is capped at cost.</p><p><b>Win.</b> Close at or above your goal. Below $700 ends a run. A skip keeps your streak, a flat trade resets it. Win ten in a row for Market Legend.</p><p><b>Chart.</b> Green bars rise, red bars fall. Purple highlights your live hold or the instant window. MA10/20/200, RSI 21, SNLCSL and MACDG use available bars only. Alerts cover selected historical events.</p><p>Prices simulate same-day options with Black–Scholes, estimated volatility, zero rates and no fees or slippage. Actual contracts may differ. Saves are local to this browser. Never borrow money to trade.</p>')
  dialog('盲測玩法','<p>實戰持倉模式每根 K 棒預設 6 秒，2× 用 3 秒，3× 用 1 秒，可自行賣出、加速或逐根查看，唔設一小時限制，美東 14:00 仍持有就會自動賣出。即時結算模式沿用止賺止蝕。完成交易或觀望後揭曉日期。市場快訊只涵蓋部分歷史事件，並非即時新聞服務。</p><p>連贏 10 鋪可獲「股神！」稱號。觀望唔斷連勝或連輸，打和同開新局會重新計。每題隨機抽取一個交易日，隱藏日期。可看前一交易日全段及當日 09:30–09:59 的 30 根一分鐘 K 棒。可以切換圖表、放大、移動滑桿，或點選圖中 K 棒查看數值。</p><p>容易 $5,000 → $10,000，中等 $3,000 → $12,000，困難 $2,000 → $15,000，極難 $1,000 → $20,000。用模擬美元玩，平倉後達標就通關，低過 $700 就出局。交易日包括觀望日，持倉時間只計有買賣嘅日子。選擇行使價及 CALL 或 PUT 報價，再確認買一張，亦可觀望。快捷鍵選擇最接近指定價格且買得起嘅合約，實際成本為報價 × 100。只開放期權金高於 $2 嘅合約。每局結餘跨輪累積，低於 $700 時可另開新局，保留紀錄。觀望不計入勝率。</p><p>即時結算模式買入後逐分鐘檢查，按「修改」自訂一張合約嘅止賺及止蝕美元金額，預設各 $200。止蝕最多為買入成本。開新局由第 0 題開始，保留玩家設定及過往紀錄。遊戲假設剛好按門檻成交，無滑價。先檢查開市價，再看分鐘高低位，若同分鐘觸及兩邊而先後不明，按止蝕計。最後用該分鐘更新後嘅波幅及收市價檢查。60 分鐘未觸發就按當時期權金平倉。每分鐘以結束時間標記，重播可拖動。</p><p>0DTE 指當日 16:00 ET 到期。用 Black–Scholes 模擬，利率及股息率為零。模擬波幅 使用前一日及近 30 分鐘已知回報嘅年化方差，加上 20% 基準，權重分別為 25%、50%、25%，開方後限制於 10% 至 60%。分鐘內高低位按該分鐘開始時嘅波幅及剩餘時間估算。Δ 為指數每變一點期權價嘅近似變化，Γ 為 Δ 嘅變化率，Θ 為其他條件不變時每分鐘時間值變化。無真實期權報價，未計交易成本。</p><p>加開 5 根不扣錢，入場時間推遲 5 分鐘，最遲 13:00 入場。實戰持倉最遲美東 14:00 賣出。揭曉後可切換「全日至 14:00」，紫色範圍代表實戰持倉時間或即時結算嘅觀察時段，其他時間只供覆盤。成績與進度儲存在這個瀏覽器。</p><p>紅跌綠升。MA10／20／200 為簡單移動平均線，RSI 為 21 期。SNLCSL 用 5.9 推算紅綠柱、黃區及雙線。紅 ▲ 代表紅線上穿綠線，綠 ▼ 代表紅線下穿綠線，黃 ▲ 代表紅柱升穿 20，MACDG 顯示 DIF、DEA、柱狀差及生死訊號。指標連續計算，只顯示當刻已知部分。</p><p>月份挑戰每日一題，最後一日結算。隨機挑戰每輪不重複。個股行使價每 $1 一格，所有戰區以模擬即日到期合約練習，未必有對應真實合約。</p>')}
 function historyView(v=0){
  if(roster.active&&v)return
@@ -716,7 +781,7 @@ function historyView(v=0){
  dialog('模擬美元帳戶',buttons+wallet()+metrics(current)+'<p>本局勝率（觀望除外）<br>'+[0,1].map(j=>names[j]+' '+rate(current.filter(r=>r.choice===j))).join('　')+'</p><button onclick="csv()" '+(!l.length?'disabled':'')+'>匯出全部美元紀錄 CSV</button><p>紀錄只保留喺此瀏覽器。</p><table><tr><th>局／題</th><th>選擇</th><th>買入 → 結算</th><th>盈虧</th><th>結餘</th></tr>'+l.slice().reverse().map(r=>'<tr><td>'+r.session+'/'+r.num+' · '+(levels[r.level]?.label||'舊版')+'<br>'+(r.date||'')+'</td><td>'+names[r.choice]+'</td><td>'+(r.choice===2?'—':money(r.buy)+' → '+money(r.cents)+'<br>'+(r.reason||'舊版')+' · '+time(30+r.h*5+(r.minutes??30)))+'</td><td class="'+(r.pnl>0?'up':r.pnl<0?'dn':'')+'">'+signed(r.pnl)+'</td><td>'+usd(r.after)+'</td></tr>').join('')+'</table>')
 }
 function csv(){
- const rows=state.log.map(r=>[r.session,r.round,r.num,r.h*5,time(30+5*r.h),time(30+5*r.h+(r.minutes??30)),r.reason||"舊版",r.iv?.toFixed(5)??"",names[r.choice],r.entry,r.exit,r.strike?.toFixed(4)??'',r.choice===2?'':(r.buy/100).toFixed(2),r.choice===2?'':(r.cents/100).toFixed(2),r.before,r.buy,r.cents??0,r.pnl,r.after,r.live?'':r.tp??200,r.live?'':r.sl??200,playerID(roster.active),r.horizon??30,r.date||'',r.choice===2?'觀望':r.live?'實戰持倉':'即時結算',levels[r.level]?.label||'舊版',levels[r.level]?.cash??1000,levels[r.level]?.goal??''].join(','))
+ const rows=state.log.map(r=>[r.session,r.round,r.num,r.h*5,time(30+5*r.h),time(30+5*r.h+(r.minutes??30)),r.reason||"舊版",r.iv?.toFixed(5)??"",names[r.choice],r.entry,r.exit,r.strike?.toFixed(4)??'',r.choice===2?'':(r.buy/100).toFixed(2),r.choice===2?'':(r.cents/100).toFixed(2),r.before,r.buy,r.cents??0,r.pnl,r.after,r.live?'':r.tp??200,r.live?'':r.sl??200,playerID(roster.active),r.horizon??30,r.date||'',r.choice===2?'觀望':r.live?'實戰持倉':'即時結算',levels[r.level]?.label||'舊版',levels[r.level]?.cash??1000,month?'':levels[r.level]?.goal??''].join(','))
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([translateUI('\ufeff局,輪,題,加開根數,入場ET,結算ET,原因,模擬年化IV,選擇,入場價位,結算價位,模擬行使價,期權買入價,期權結算價,期初USD,成本USD,收回USD,盈虧USD,結餘USD,止賺設定USD,止蝕設定USD,玩家ID,最長持倉分鐘,交易日,模式,難度,起始本金,通關目標\n'+rows.join('\n'))],{type:'text/csv'}))
  a.download=ticker+'-'+month+'-'+playerID(roster.active)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
@@ -731,7 +796,7 @@ function tradeMarkers(){
  ]
 }
 function tab(j){
- if(busy||j>=2&&!state.done)return
+ if(busy||j>=2&&!state.done||j===0&&!prev.length)return
  view=j
  const note=$('windowNote')
  if(note){
@@ -741,7 +806,7 @@ function tab(j){
   if(j===3)note.innerHTML+=liveReview()?'<small>紫色範圍係你持倉嘅 '+reviewMinutes()+' 分鐘</small>':'<small>紫色區域為完整 '+horizon()+' 分鐘觀察時段</small>'
  }
  span=0;start=0;hover=-1
- $('tabs').innerHTML=['前一日','當日'+(state.done?'提示區':''),liveReview()?'持倉 '+reviewMinutes()+' 分鐘':'入場後 '+horizon()+' 分鐘','全日至 '+time(Math.max(270,count()+horizon()))].slice(0,state.done?4:2).map((s,k)=>'<button class="'+(j===k?'on':'')+'" onclick="tab('+k+')">'+s+'</button>').join('')
+ $('tabs').innerHTML=[(prev.length?'前一日':flavor('無前日資料','无前日资料','No prior day')),'當日'+(state.done?'提示區':''),liveReview()?'持倉 '+reviewMinutes()+' 分鐘':'入場後 '+horizon()+' 分鐘','全日至 '+time(Math.max(270,count()+horizon()))].slice(0,state.done?4:2).map((s,k)=>'<button '+(!k&&!prev.length?'disabled ':'')+'class="'+(j===k?'on':'')+'" onclick="tab('+k+')">'+s+'</button>').join('')
  $('tools').innerHTML=ma.map((c,k)=>'<button style="color:'+c+'" class="'+(lines[k]?'':'off')+'" onclick="lines['+k+']=!lines['+k+'];this.classList.toggle(\'off\');draw()">MA'+[10,20,200][k]+'</button>').join('')+'<span id="readout"></span>'
  draw()
 }
@@ -758,8 +823,8 @@ function draw(){
  function stroke(a,b,c,d,color,weight=1){ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke()}
  function label(t,X,Y,color=col,align='left',size=12){ctx.fillStyle=color;ctx.font='500 '+size+'px ui-monospace,Consolas,monospace';ctx.textAlign=align;ctx.fillText(translateUI(t),X,Y)}
  function curve(k,y,c){ctx.beginPath();let pen=false;b.forEach((v,i)=>{if(v[k]==null){pen=false;return}if(pen)ctx.lineTo(x(i),y(v[k]));else ctx.moveTo(x(i),y(v[k]));pen=true});ctx.strokeStyle=c;ctx.lineWidth=k===7?1.9:1.45;ctx.stroke()}
- let base=view===0?all[0][0]:state.done&&view===2?ref():prev.at(-1)[3],delta=(end[3]/base-1)*100
- $('quote').innerHTML=end[3].toFixed(2)+' <small class="'+(delta>=0?'up':'dn')+'">'+pct(delta)+' '+(view===0?'較開市':view===2?'較入場':view===3?time(all.length)+' 較昨收':'較昨收')+'</small>'
+ let base=view===0?all[0][0]:state.done&&view===2?ref():prev.at(-1)?.[3]??today[0][0],delta=(end[3]/base-1)*100
+ $('quote').innerHTML=end[3].toFixed(2)+' <small class="'+(delta>=0?'up':'dn')+'">'+pct(delta)+' '+(view===0||(!prev.length&&view!==2)?'較開市':view===2?'較入場':view===3?time(all.length)+' 較昨收':'較昨收')+'</small>'
  $('range').textContent=time(start)+' – '+time(start+n)+' ET · '+n+' 根'
  $('readout').textContent=time(start+now)+'  '+['開','高','低','收'].map((t,k)=>t+z[k].toFixed(2)).join(' ')
  const H=h-24,extra=Math.min(84,Math.max(33,h-360)),baseH=H-extra-44,cuts=[0,baseH*.39,baseH*.55+extra,baseH*.80+extra,H],jumps=[1,2,5,10,15,30,60,90,120,180].find(k=>n/k<=width/55)||240
@@ -950,7 +1015,7 @@ function settle(){
  const q=snap(p,p.minutes),pnl=q.price-p.buy,before=state.cash
  const reason=p.minutes>=liveLimit()?'14:00 平倉':pnl>0?'止賺賣出':pnl<0?'止蝕賣出':'平手賣出'
  state.cash+=pnl
- state.log.push({...p,live:true,date:dayKey(),level:state.level,reason,pnl,before,after:state.cash,ok:pnl>0,cents:q.price,exit:q.spot,session:state.session,round:state.round,h:state.h,num:state.i,horizon:liveLimit()})
+ state.log.push({...p,live:true,date:dayKey(),monthTotal:month?state.deck.length:undefined,level:state.level,reason,pnl,before,after:state.cash,ok:pnl>0,cents:q.price,exit:q.spot,session:state.session,round:state.round,h:state.h,num:state.i,horizon:liveLimit()})
  state.position=null;state.done=true;save();render();soundtrack.resultSound(0)
  $('qnum').scrollIntoView?.({block:'start'});if(state.log.at(-1).choice!==2||finished()){outcome();moneyRain()}
 }
@@ -1039,7 +1104,7 @@ const soundtrack=(()=>{
    return 0
   }
   fadePulse()
-  return Math.max(0,Math.min(1,((state.cash+pnl)/level().goal-.8)*5))
+  return Math.max(0,Math.min(1,((month?monthScore().wins/state.deck.length:(state.cash+pnl)/level().goal)-.8)*5))
  }
  function pump(){
   const lift=dynamics()
@@ -1215,6 +1280,7 @@ async function playGuest(){
 function bestRuns(){
  const best=new Map()
  const scan=(records,id,symbol,period)=>{
+  if(period)return
   const trading=new Set()
   for(const r of records||[]){
    if(r.choice!==2)trading.add(r.session)
@@ -1238,7 +1304,34 @@ function bestRuns(){
 }
 function showScores(){
  const scores=bestRuns()
- sheet('🏆 本機排行榜','<p>每人只計單局最高淨賺，按平倉後結餘減開局本金計。只計呢個瀏覽器嘅玩家。</p>'+
+ const monthly=[]
+ try{
+  for(let j=0;j<localStorage.length;j++){
+   const k=localStorage.key(j)
+   if(!k?.startsWith(baseKey))continue
+   const m=k.slice(baseKey.length).match(/^\.market\.(?:base|futu)\.([A-Z0-9]+)\.(\d{4}-\d\d)(?:\.P(\d+))?$/)
+   if(!m)continue
+   const id=m[3]?Number(m[3])-1:0,data=read(k)
+   if(!roster.names[id]||!data?.log)continue
+   const sessions=new Map()
+   for(const r of data.log){
+    if(!sessions.has(r.session))sessions.set(r.session,[])
+    sessions.get(r.session).push(r)
+   }
+   let best=null
+   for(const log of sessions.values()){
+    const n=log.at(-1).monthTotal||data.deck.length
+    if(log.length!==n)continue
+    const v=monthScore(log,n)
+    if(!best||v.wins/v.total>best.wins/best.total)best=v
+   }
+   if(best)monthly.push({id,symbol:m[1],period:m[2],...best})
+  }
+ }catch{}
+ monthly.sort((a,b)=>b.wins/b.total-a.wins/a.total)
+ const board='<h3 class="keepText">'+flavor('月份挑戰 · 完成全月','月份挑战 · 完成全月','Completed months')+'</h3>'+monthly.map(m=>'<div class="lbScore"><span>📅</span>'+modelArt(guest(m.id).skin)+'<div>'+guestName(roster.names[m.id])+'<small>'+regionOf(m.id)+' · '+m.symbol+' '+m.period+'</small></div><strong>'+m.wins+'/'+m.total+' · '+m.percent+'</strong></div>').join('')
+
+ sheet('🏆 本機排行榜',(monthly.length?board:'')+'<h3>'+flavor('隨機挑戰','随机挑战','Random challenge')+'</h3>'+'<p>每人只計單局最高淨賺，按平倉後結餘減開局本金計。只計呢個瀏覽器嘅玩家。</p>'+
  (scores.map(({id,net,symbol,period,tier},j)=>'<div class="lbScore"><span>'+(j<3?['🥇','🥈','🥉'][j]:'#'+(j+1))+'</span>'+modelArt(guest(id).skin)+'<div>'+guestName(roster.names[id])+'<small>'+regionOf(id)+' · '+playerID(id)+'</small><small>'+symbol+' '+period+' · '+tier+'</small></div><strong>'+signed(net)+'</strong></div>').join('')||'<p>未有人上榜。完成第一筆買賣就有排名！</p>'))
 }
 function moneyRain(){

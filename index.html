@@ -286,6 +286,14 @@ body:has(#lobby[open]){overflow:hidden}
 .tips{overflow-wrap:anywhere;font-size:14px;line-height:1.5}
 #tipList{margin:10px 0}
 #dock button[onclick="tips()"]{flex:0 0 38px;padding:0}
+
+.monthGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:10px 0 5px;text-align:center;font-size:13px}
+.monthGrid span{border-radius:6px;padding:5px 0;font-variant-numeric:tabular-nums;background:#f3f2ff;color:#564aa8}
+.monthGrid b{padding-left:2px}
+.monthGrid .day-off{color:#74798c;background:#f6f7fb}
+.monthGrid .day-gain{color:#006649;background:#d4f8ea}
+.monthGrid .day-loss{color:#b21c39;background:#ffe2e9}
+@media(max-width:360px){.monthGrid{font-size:11px;gap:2px}}
 </style>
 <dialog id="lobby" aria-label="股市預言家大廳">
  <div class="city">
@@ -308,7 +316,7 @@ body:has(#lobby[open]){overflow:hidden}
 <label>股票 / 指數<select id="stockPick" onchange="viewStock()"></select></label></div>
 <div id="calendarFields"><div class="marketFields"><label>年份<select id="yearPick" onchange="viewYear()"></select></label><label>月份<select id="monthPick" onchange="viewRange()"></select></label></div></div>
 <p id="coverage" aria-live="polite"></p>
-<small>月份挑戰按日期順序，每日一題。只計有齊資料嘅日子，可能未齊全月。最後一日結算，少過 $700 提早出局。所有期權價格及即日到期合約均為遊戲模擬。</small>
+<small id="monthGuide" class="keepText"></small>
 <button class="primary wide" id="enterMarket" onclick="enterMarket()">進入戰區</button>
 <details><summary>載入富途資料</summary>
 <p>選取 US 資料夾，或揀同一隻股票嘅多個年份 CSV。只喺本機讀取，重新開網頁要再選檔，進度會保留。</p>
@@ -330,4 +338,4 @@ body:has(#lobby[open]){overflow:hidden}
 <div id="musicList"></div>
 <button class="primary wide" onclick="document.getElementById('mixPanel').close()">返回遊戲</button></dialog>
 <dialog id="levelPanel" aria-label="選擇難度"></dialog><div id="dock" hidden></div><dialog id="tradeSheet"><div class="row"><b>揀玩法同合約</b><button onclick="closeTrade()">返回圖表</button></div></dialog><dialog id="modal" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button onclick="$('modal').close()">關閉</button></div><div id="content"></div></dialog>
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=tips1"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=monthscore1"></script></html>
