@@ -70,6 +70,7 @@ function setLanguage(lang){
  document.documentElement.lang=lang
  for(const e of document.querySelectorAll('.languagePicker'))e.value=lang
  localizeNode(document.documentElement)
+ rewardBadge()
  if(today&&!busy){if(month){$('challenge').innerHTML=monthTrack();updateHUD(state.log.filter(r=>r.session===state.session));dock()}draw();fitTradingView()}
 }
 function watchUI(){
@@ -390,7 +391,7 @@ function addPlayer(){
 async function switchPlayer(i){
  if(busy||!roster.names[i]||i===roster.active)return
  pauseClock();stopReplay();save();$('modal').close()
- roster.active=i;state=getPlayer(i);selected=null;replay=[];lines=[true,true,true];save()
+ pendingTrial=null;roster.active=i;state=getPlayer(i);selected=null;replay=[];lines=[true,true,true];checkIn();save()
  window.scrollTo(0,0);await load()
 }
 function settings(){
@@ -502,7 +503,7 @@ async function newRound(i){
  if(busy||state.position||!Number.isInteger(i)||!levels[i])return
  stopReplay();$('modal').close();$('levelPanel').close();selected=null;replay=[]
  const fresh=state.level==null
- Object.assign(state,{level:i,deck:month?questions.slice():fresh?state.deck:shuffled(state.deck[state.i]),alertMinute:-1,session:state.session+(fresh?0:1),cash:levels[i].cash,round:1,h:0,i:0,done:false})
+ Object.assign(state,{trialUsed:false,trialSet:null,entryStudies:null,level:i,deck:month?questions.slice():fresh?state.deck:shuffled(state.deck[state.i]),alertMinute:-1,session:state.session+(fresh?0:1),cash:levels[i].cash,round:1,h:0,i:0,done:false})
  save();window.scrollTo(0,0);await load(true)
 }
 let today,prev,view=1,span=0,start=0,hover=-1,lines=[true,true,true],busy=false
@@ -629,11 +630,13 @@ function answer(choice){
   if(!selected||selected.j!==choice)return
   const row=chain().find(r=>r[2]===selected.k)
   if(!row||row[choice]>cash||row[choice]<=200)return
+  state.entryStudies=studies().slice()
   soundtrack.cue('buy')
   if(state.live)return startLive(choice,selected.k,row[choice])
   trade=result(choice,selected.k)
   delete trade.path
  }
+ state.entryStudies=studies().slice()
  state.cash=cash+trade.pnl
  state.log.push({date:dayKey(),monthTotal:month?state.deck.length:undefined,level:state.level,horizon:windowMinutes,session,round:state.round,num:state.i,tp:state.tp,sl:state.sl,choice,...trade,ok:trade.pnl>0,h:state.h,before:cash,after:state.cash})
  state.done=true;save();render();soundtrack.resultSound(.32)
@@ -646,7 +649,7 @@ async function nextQuestion(){
  if(++state.i===state.deck.length){state.i=0;state.deck=shuffled(last);state.round++}
 
  if(month)state.cash=level().cash
- state.alertMinute=-1;state.buy=700;state.done=false;state.h=0;save()
+ state.alertMinute=-1;state.buy=700;state.done=false;state.trialUsed=false;state.trialSet=null;state.entryStudies=null;state.h=0;save()
  window.scrollTo(0,0)
  await load(true)
 }
@@ -767,7 +770,7 @@ function review(r){
 function entryInfo(r){
  const z=enrichStudies(today.slice(0,count()),prev).at(-1)
  const rows=studies().map(k=>{
-  const pair={MA:['MA10','MA20'],RSI:['RSI',50],MACD:['DIF','DEA'],KD:['%K','%D'],ICHI:['T','K'],RCI:['RCI',0],EMA:[3,'EMA20'],BOLL:[3,'MID'],FIB:[3,'50%']}[k]
+  const pair={MACDG:['DIF','DEA'],MA:['MA10','MA20'],RSI:['RSI',50],MACD:['DIF','DEA'],KD:['%K','%D'],ICHI:['T','K'],RCI:['RCI',0],EMA:[3,'EMA20'],BOLL:[3,'MID'],FIB:[3,'50%']}[k]
   let desc=''
   if(pair){
    const [a,b]=pair,diff=z[a]-(typeof b==='number'?b:z[b])
@@ -892,6 +895,7 @@ function tradeMarkers(){
 }
 function tab(j){
  if(busy||j>=2&&!state.done||j===0&&!prev.length)return
+ useTrial()
  view=j
  const note=$('windowNote')
  if(note){
@@ -922,20 +926,78 @@ const freeStudies={
  RCI:['等級相關指數','等级相关指数','Rank correlation','9']
 }
 const defaults=['MA','RSI','MACD']
+// A local calendar day is counted once for the active guest across markets.
+function guestPrize(){
+ roster.checkins??={}
+ return roster.checkins[roster.active]??={last:null,days:0,left:0}
+}
+function checkIn(date=new Date()){
+ const day=Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000
+ const p=guestPrize()
+ if(p.last!==null&&day<=p.last)return false
+ p.days=day===p.last+1?p.days+1:1
+ p.last=day
+ if(p.days%7===0)p.left+=10
+ write(rosterKey,roster)
+ return p.days%7===0
+}
+function prizeText(){
+ const p=guestPrize(),n=p.days%7||7
+ if(n===7&&p.days&&p.left)return '🎉 '+flavor('連登 7 天！MACDG 餘 '+p.left+' 關','连登 7 天！MACDG 剩 '+p.left+' 关','7 days! MACDG · '+p.left+' trials')
+ return '🎁 '+flavor('連登 '+n+'/7 天','连登 '+n+'/7 天','Day '+n+'/7')+' · MACDG '+(p.left?flavor('餘 '+p.left+' 關','剩 '+p.left+' 关',p.left+' trials'):flavor('體驗 10 關','体验 10 关','10 trials'))
+}
+function rewardBadge(){
+ const e=$('dailyGift')
+ if(e)e.textContent=prizeText()
+}
+function showGift(){
+ checkIn();rewardBadge()
+ const p=guestPrize(),n=p.days%7||7
+ sheet(flavor('每日登入獎勵','每日登录奖励','Daily rewards'),'<div class="keepText"><h3>'+prizeText()+'</h3><div class="weekGrid">'+Array.from({length:7},(_,i)=>'<b class="'+(i<n?'won':'')+'">'+(i<n?'✓':i+1)+(i===6?'🎁':'')+'</b>').join('')+'</div><p>'+flavor('每連續登入 7 日，自動獲得 10 關 MACDG 體驗。中斷會重新計日，已攞嘅次數會保留。','每连续登录 7 天，自动获得 10 关 MACDG 体验。中断会重新计天，已获得的次数会保留。','Earn 10 MACDG trials every 7 consecutive days. Missing a day resets the streak, not your credits.')+'</p><p>'+flavor('落單前撳指標設定，換走一款再揀 MACDG。顯示圖表就用一關，觀望都計。下關自動換返免費組合。','下单前打开指标设置，取消一款再选 MACDG。显示图表即用一关，观望也算。下一关恢复免费组合。','Before trading, swap one indicator for MACDG. Showing the chart uses one credit, even if you skip. Your free set returns next round.')+'</p></div>')
+}
+const premiumList=[
+ ['SNLCSL','紅綠線交叉','红绿线交叉','Signal cross'],
+ ['MACDG','生死訊號','生死信号','Momentum signals'],
+ ['ORB 15','開市 15 分鐘突破','开盘 15 分钟突破','Opening range breakout'],
+ ['Supertrend','跟蹤趨勢方向','跟踪趋势方向','Trend direction'],
+ ['Squeeze Momentum','波幅收窄與釋放','波幅收窄与释放','Compression and release'],
+ ['Chandelier Exit','移動止賺參考','移动止盈参考','Trailing exit levels']
+]
+function premiumCards(){
+ return '<details class="locked"><summary>🔒 '+flavor('付費指標 · 6 款稍後開放購買','付费指标 · 6 款稍后开放购买','6 premium indicators · Coming soon')+'</summary>'+premiumList.map(([k,...t])=>'<div><b>'+k+'</b><span>'+flavor(...t)+'</span></div>').join('')+'</details>'
+}
+let pendingTrial=null
+function canTry(){return state.trialUsed||guestPrize().left>0}
+function useTrial(){
+ if(state.position||state.done){pendingTrial=null;return}
+ if(!pendingTrial||pendingTrial.id!==roster.active||!today||!canTry())return
+ if(!state.trialUsed){guestPrize().left--;state.trialUsed=true}
+ state.trialSet=pendingTrial.set
+ pendingTrial=null
+ save();rewardBadge()
+}
+function trialButton(){
+ return '<button id="pickMACDG" onclick="toggleStudy(\'MACDG\')">'+(canTry()?flavor('本關試用 MACDG','本关试用 MACDG','Try MACDG')+' · '+(state.trialUsed?flavor('本關已解鎖','本关已解锁','Unlocked'):flavor('用 1 關，餘 ','用 1 关，剩 ','Use 1 of ')+guestPrize().left):prizeText())+'</button>'
+}
+
+
 function studies(){
+ if(state.trialUsed&&state.trialSet)return state.trialSet
+ if((state.position||state.done)&&state.entryStudies)return state.entryStudies
  const a=roster.indicators?.[roster.active]
  return Array.isArray(a)&&a.length===3&&new Set(a).size===3&&a.every(k=>Object.hasOwn(freeStudies,k))?a:defaults
 }
 let draftStudies=[],launchStudies=false
 function chooseStudies(launch=false){
  if(state.position||state.done)return launch?playGuest():undefined
+ checkIn();rewardBadge()
  launchStudies=launch;draftStudies=studies().slice()
  const panel=$('indicatorPanel')
- panel.innerHTML='<h2 id="pickTitle">'+flavor('裝備 3 款免費指標','装备 3 款免费指标','Pick 3 free indicators')+' <small id="pickCount"></small></h2><div>'+flavor('撳已選嘅指標可以換走佢。','点击已选指标即可更换。','Tap a selected indicator to swap it.')+'</div><section>'+Object.entries(freeStudies).map(([k,v])=>'<button id="pick'+k+'" onclick="toggleStudy(\''+k+'\')"><b>'+k+'</b> <small>'+v[3]+'</small><span>'+flavor(...v)+'</span></button>').join('')+'</section><div class="locked">🔒 SNLCSL　🔒 MACDG<br>'+flavor('付費指標 · 稍後開放購買','付费指标 · 稍后开放购买','Premium · Coming soon')+'</div><footer><button onclick="this.closest(\'dialog\').close()">'+flavor('返回','返回','Back')+'</button><button class="primary" id="equip" onclick="equipStudies()">'+flavor('確認裝備','确认装备','Equip')+'</button></footer>'
+ panel.innerHTML='<h2 id="pickTitle">'+flavor('裝備 3 款指標','装备 3 款指标','Pick 3 indicators')+' <small id="pickCount"></small></h2><div>'+flavor('撳已選嘅指標可以換走佢。','点击已选指标即可更换。','Tap a selected indicator to swap it.')+'</div><section>'+Object.entries(freeStudies).map(([k,v])=>'<button id="pick'+k+'" onclick="toggleStudy(\''+k+'\')"><b>'+k+'</b> <small>'+v[3]+'</small><span>'+flavor(...v)+'</span></button>').join('')+'</section>'+trialButton()+premiumCards()+'<footer><button onclick="this.closest(\'dialog\').close()">'+flavor('返回','返回','Back')+'</button><button class="primary" id="equip" onclick="equipStudies()">'+flavor('確認裝備','确认装备','Equip')+'</button></footer>'
  syncStudies();panel.showModal();panel.scrollTop=0
 }
 function toggleStudy(k){
- if(!Object.hasOwn(freeStudies,k))return
+ if(!Object.hasOwn(freeStudies,k)&&!(k==='MACDG'&&canTry()))return
  if(draftStudies.includes(k))draftStudies=draftStudies.filter(v=>v!==k)
  else if(draftStudies.length<3)draftStudies.push(k)
  syncStudies()
@@ -945,11 +1007,21 @@ function syncStudies(){
   const el=$('pick'+k),on=draftStudies.includes(k)
   el.setAttribute('aria-pressed',String(on));el.disabled=!on&&draftStudies.length===3
  }
+ const trial=$('pickMACDG'),picked=draftStudies.includes('MACDG')
+ trial.setAttribute('aria-pressed',String(picked));trial.disabled=!canTry()||(!picked&&draftStudies.length===3)
  $('pickCount').textContent=draftStudies.length+'/3';$('equip').disabled=draftStudies.length!==3
 }
 function equipStudies(){
  if(draftStudies.length!==3||state.position||state.done)return
- roster.indicators??={};roster.indicators[roster.active]=draftStudies.slice();write(rosterKey,roster)
+ pendingTrial=null
+ if(draftStudies.includes('MACDG')){
+  if(!canTry())return
+  pendingTrial={id:roster.active,set:draftStudies.slice()}
+ }else{
+  state.trialSet=null
+  roster.indicators??={};roster.indicators[roster.active]=draftStudies.slice();write(rosterKey,roster)
+  if(state.level!=null)save()
+ }
  $('indicatorPanel').close()
  if(launchStudies)return playGuest()
  tab(view)
@@ -972,7 +1044,7 @@ function enrichStudies(all,prior){
   if(i>=14)atr+=(tr-atr)/14
   const old=studiesCache.get(v)
   if(old&&old.first===data[0]&&old.i===i){out.push(old.row);continue}
-  const row=Object.assign(v.slice(0,13),{MA10:v[4],MA20:v[5],MA200:v[6],RSI:v[7],DIF:v[10],DEA:v[11],HIST:v[10]-v[11],EMA20:ema,ATR:atr})
+  const row=Object.assign(v.slice(0,14),{MA10:v[4],MA20:v[5],MA200:v[6],RSI:v[7],DIF:v[10],DEA:v[11],HIST:v[10]-v[11],EMA20:ema,ATR:atr})
   const mid=n=>range(i,n).reduce((a,b)=>a+b)/2
   if(i>=8){
    row.T=mid(9)
@@ -1003,9 +1075,9 @@ function enrichStudies(all,prior){
  }
  return out.slice(prior.length)
 }
-const studyKeys={...overlays,MACD:['DIF','DEA','HIST'],RSI:['RSI'],KD:['%K','%D'],ATR:['ATR'],RCI:['RCI']}
+const studyKeys={...overlays,MACDG:['DIF','DEA','HIST'],MACD:['DIF','DEA','HIST'],RSI:['RSI'],KD:['%K','%D'],ATR:['ATR'],RCI:['RCI']}
 function studyRead(k,z){
- return studyKeys[k].map(f=>(f===k?'':f+' ')+(z[f]?.toFixed(2)??'—')).join(' · ')
+ return (k==='MACDG'&&z[13]?safeLabel(translateUI(z[13]))+' · ':'')+studyKeys[k].map(f=>(f===k?'':f+' ')+(z[f]?.toFixed(2)??'—')).join(' · ')
 }
 
 
@@ -1038,7 +1110,8 @@ function draw(){
  for(const p of pins){max=Math.max(max,p.spot);min=Math.min(min,p.spot)}
  const margin=Math.max(.02,(max-min)*.08)
  function pane(idx,low,high,ticks){
- const t=cuts[idx]+23+(idx===0&&pins.length?28:0),bt=cuts[idx+1]-7,y=a=>bt-(bt-t)*(a-low)/(high-low)
+ const gap=lower[idx-1]==="MACDG"?Math.min(14,Math.max(0,(sub-48)/2)):0
+ const t=cuts[idx]+23+gap+(idx===0&&pins.length?28:0),bt=cuts[idx+1]-7-gap,y=a=>bt-(bt-t)*(a-low)/(high-low)
  stroke(0,cuts[idx],w,cuts[idx],'#d4dce7')
  ticks.forEach(a=>{stroke(l,y(a),r,y(a),'#e5ebf0');label(idx===0||!Number.isInteger(a)?a.toFixed(2):a,r+6,y(a)+4,col,'left',11)})
  return y}
@@ -1056,11 +1129,28 @@ function draw(){
  b.forEach((v,i)=>{let c=v[3]>=v[0]?up:dn;stroke(x(i),py(v[1]),x(i),py(v[2]),c);ctx.fillStyle=c;ctx.fillRect(x(i)-size/2,py(Math.max(v[0],v[3])),size,Math.max(1,Math.abs(py(v[0])-py(v[3]))))})
  lower.forEach((k,j)=>{
   const idx=j+1,keys=studyKeys[k],m=Math.max(.01,...b.flatMap(v=>keys.map(f=>Math.abs(v[f]??0))))*1.08
-  const limits=k==='MACD'?[-m,m,[-m,0,m]]:k==='ATR'?[0,m,[0,m]]:k==='RCI'?[-100,100,[-80,0,80]]:[0,100,k==='KD'?[20,50,80]:[30,50,70]]
+  const limits=(k==='MACD'||k==='MACDG')?[-m,m,[-m,0,m]]:k==='ATR'?[0,m,[0,m]]:k==='RCI'?[-100,100,[-80,0,80]]:[0,100,k==='KD'?[20,50,80]:[30,50,70]]
   const y=pane(idx,...limits)
-  if(k==='MACD')b.forEach((v,i)=>{ctx.fillStyle=v.HIST>=0?'#238c78':'#a34359';ctx.fillRect(x(i)-size/2,y(0),size,y(v.HIST)-y(0))})
+  if(k==='MACDG'){
+   const edge=[-99,-99]
+   b.forEach((v,i)=>{
+    const tag=v[13]
+    if(!tag)return
+    const buy=tag.startsWith('生')||tag==='⬆',lane=buy?1:0,color=buy?'#006b4d':'#be2448'
+    const Y=buy?cuts[idx+1]-10:cuts[idx]+29
+    const txt=translateUI(tag)
+    ctx.font='bold 10px system-ui'
+    const half=Math.min(34,ctx.measureText(txt).width/2+2),X=Math.max(l+half,Math.min(r-half,x(i)))
+    stroke(x(i),Y-3,x(i),Y+3,color,2)
+    if(X-half<=edge[lane])return
+    edge[lane]=X+half
+    ctx.fillStyle=buy?'#d7faeb':'#ffe2eb';ctx.fillRect(X-half,Y-7,2*half,13)
+    ctx.fillStyle=color;ctx.textAlign='center';ctx.fillText(txt,X,Y+4,half*2)
+   })
+  }
+  if(k==='MACD'||k==='MACDG')b.forEach((v,i)=>{ctx.fillStyle=v.HIST>=0?'#238c78':'#a34359';ctx.fillRect(x(i)-size/2,y(0),size,y(v.HIST)-y(0))})
   keys.slice(0,2).forEach((f,i)=>curve(f,y,keys.length===1?purple:i?ma[0]:ma[1]))
-  ctx.fillStyle=col;ctx.font='11px monospace';ctx.textAlign='left';ctx.fillText(k+' '+freeStudies[k][3]+'   '+studyRead(k,z),l,cuts[idx]+16,w-18)
+  ctx.fillStyle=col;ctx.font='11px monospace';ctx.textAlign='left';ctx.fillText(k+' '+(freeStudies[k]?.[3]||'')+'   '+studyRead(k,z),l,cuts[idx]+16,w-18)
  })
 
 
@@ -1384,6 +1474,7 @@ function guestName(n){return /^玩家 \d+$/.test(n)?safeLabel(n):'<span class="k
 function safeLabel(value){return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
 function regionOf(i){const code=guest(i).region;return code?'<span data-geocode="'+code+'">'+regionName(code)+'</span> · '+code:'未選地區'}
 function updateBadge(){
+ checkIn();rewardBadge()
  const i=roster.active,k=guest().skin
  $('star').innerHTML=modelArt(k,false)
  $('myBadge').innerHTML=modelArt(k)+'<b>'+guestName(roster.names[i])+'<small>'+regionOf(i)+'　✎</small></b>'
@@ -1392,6 +1483,7 @@ function updateBadge(){
 }
 function home(){
  if(busy)return
+ pendingTrial=null
  if(state.position)pauseClock()
  stopReplay();closeTrade();$('modal').close();$('levelPanel').close()
  updateBadge();if(!$('lobby').open)$('lobby').showModal()
@@ -1427,7 +1519,7 @@ function useGuest(i){
  if(!roster.names[i])return
  if(i!==roster.active){
   if(state.level!=null)save()
-  roster.active=i;state=getPlayer(i);selected=null;replay=[];lines=[true,true,true]
+  pendingTrial=null;roster.active=i;state=getPlayer(i);selected=null;replay=[];lines=[true,true,true]
   write(rosterKey,roster)
  }
  $('lbSheet').close();updateBadge()
@@ -1517,7 +1609,7 @@ $('modal').addEventListener?.('close',()=>document.getElementById('cashShower')?
 
 watchUI()
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{if(today&&!busy){draw();fitTradingView()}}).observe($('chart'))
-const flavor=(hk,cn,en)=>uiLang==='en'?en:uiLang==='zh-CN'?cn:hk
+function flavor(hk,cn,en){return uiLang==='en'?en:uiLang==='zh-CN'?cn:hk}
 const originStories=[
 ['爸爸間麵舖差啲執笠。阿朗想學識，幾時應該收手。','爸爸的面馆险些关门。阿朗想学会什么时候该收手。','After his dad nearly lost the noodle shop, Long wants to learn when to walk away.'],
 ['莉亞整咗個估市機械人。今日，佢想親手贏返佢一次。','莉亚做了个预测行情的机器人。今天她想亲手赢它一次。','Leah built a market bot. Today she wants to beat it herself.'],

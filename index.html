@@ -343,6 +343,16 @@ body:has(#lobby[open]){overflow:hidden}
 #tools button:first-child{color:#5943bc;font-weight:700}
 @media(max-width:610px){#tools #readout{display:block;flex-basis:100%;text-align:left;font-size:10px}}
 
+#dailyGift{font-size:min(3.5cqw,2cqh);padding:.55cqh 4cqw;border-radius:24px;border:2px solid #ffd775;background:#35205de8;color:#fff4b0;font-weight:800}
+.weekGrid{display:flex;gap:4px}.weekGrid b{flex:1;text-align:center;padding:9px 0;border-radius:10px;background:#eeeafd}.weekGrid .won{background:#5037ba;color:#fff}
+#indicatorPanel #pickMACDG{width:100%;text-align:center;background:#f2edff;margin-bottom:7px;font-weight:700}
+#indicatorPanel #pickMACDG[aria-pressed=true]{background:#5834ac;color:white}
+#indicatorPanel .locked summary{cursor:pointer;padding:4px}
+#indicatorPanel .locked div{display:flex;justify-content:space-between;gap:4px;align-items:center;text-align:left;font-size:12px;padding:6px 0;border-top:1px solid #f2d590}
+#indicatorPanel .locked span{text-align:right;font-weight:400}
+#indicatorPanel section{margin:7px 0}
+#indicatorPanel footer{z-index:2}
+@media(max-height:520px) and (orientation:landscape){#dailyGift{font-size:11px}}
 </style>
 <dialog id="indicatorPanel" class="keepText" aria-labelledby="pickTitle"></dialog>
 <dialog id="lobby" aria-label="股市預言家大廳">
@@ -351,7 +361,7 @@ body:has(#lobby[open]){overflow:hidden}
  <div class="wordmark"><small>★　WALL STREET　★</small><h1>股市預言家</h1><strong>末日期權大激鬥</strong></div>
  <div id="star"></div>
  <button class="cycle prevHero" aria-label="上一個角色" onclick="rotateHero(-1)">‹</button><button class="cycle nextHero" aria-label="下一個角色" onclick="rotateHero(1)">›</button>
- <div class="lbBottom">
+ <div class="lbBottom"><button class="keepText" id="dailyGift" onclick="showGift()"></button>
  <button class="launch" id="launch" onclick="chooseStudies(true)">▶　遊客開始</button>
  <div class="lbLinks"><button onclick="editHero()">👤 角色</button><button onclick="showScores()">🏆 排行榜</button><button onclick="lobbyInfo('衣櫃','新衫設計中，遲啲再嚟！')">👕 衣櫃</button></div>
  <button class="signOptions" onclick="lobbyInfo('登入方式','而家可以用遊客身份玩，進度只儲存喺呢個瀏覽器。Google（Gmail）同微信登入稍後開放。')">Google ／ 微信登入　·　稍後開放</button>
@@ -394,4 +404,4 @@ body:has(#lobby[open]){overflow:hidden}
  <div class="bankRoll"><div class="bankNote"><div class="noteFace"><b>✦</b><em>$</em><b>✦</b></div><div class="noteFace reverse"><b>★</b><em>↗</em><b>★</b></div></div><strong id="sceneNote"></strong></div>
 </dialog>
 
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=studies-v1"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=daily-trial-v1"></script></html>
