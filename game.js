@@ -3,6 +3,7 @@ const uiLanguages=['zh-HK','zh-CN','en']
 let uiLang='zh-HK'
 try{const val=localStorage.getItem('oracle.language');if(uiLanguages.includes(val))uiLang=val}catch{}
 function translateUI(value){
+ if(typeof value==='string'&&value.includes('13:00')&&!value.includes('14:00')&&uiLang==='en')return translateUI(value.replaceAll('13:00','14:00')).replaceAll('14:00','13:00')
  if(typeof value!=='string'||uiLang==='zh-HK'||!/[一-鿿]/.test(value))return value
  if(uiLang==='zh-CN')return value.replace(/[一-鿿]+/g,w=>translations[w]?.[1]||w)
  let s=value
@@ -85,12 +86,69 @@ function watchUI(){
 
 
 let $=id=>document.getElementById(id),key=location.search.includes('practice=1')?'spx.demo.wallet1':'spx.trainer.wallet1',names=['CALL','PUT','觀望'],colors=['up','dn'],verdict=['輸','未達標','贏'],tone=['dn','flat','up'],ma=['#c37700','#1867cd','#9047c9'],pad=x=>String(x).padStart(2,'0'),time=i=>pad(Math.floor((570+i)/60))+':'+pad((570+i)%60),pct=x=>(x>0?'+':'')+x.toFixed(2)+'%',rate=a=>a.length?(100*a.filter(x=>x.ok).length/a.length).toFixed(1)+'%':'—'
-function parseMarket(texts){
+// Progress advances only when a stage or a chunk of work is complete.
+let sceneSerial=0
+function scene(mode,caption){
+ const box=$('interlude')
+ if(!box?.showModal||typeof requestAnimationFrame==='undefined')return {tick(){},end(){},frame:async()=>{}}
+ const id=++sceneSerial,active=()=>id===sceneSerial,reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+ const started=performance.now(),duration=reduce?0:510
+ const title=$('sceneTitle'),line=$('sceneLine'),bar=$('sceneBar'),pct=$('scenePct')
+ let showing=false,value=0,done=false
+ const frame=()=>new Promise(resolve=>setTimeout(resolve,0))
+ function show(kind){
+  if(!active()||done)return
+  showing=true
+  box.className='keepText '+kind
+  title.textContent=kind==='vault'?flavor('開啟行情金庫','开启行情金库','Opening the vault'):flavor('準備開市','准备开市','Opening bell')
+  if(!box.open)box.showModal()
+ }
+ box.oncancel=e=>e.preventDefault()
+ $('sceneNote').textContent=caption
+ $('sceneSub').textContent=caption
+ const bell=setTimeout(()=>show('bell'),mode==='flip'?610:260)
+ const vault=setTimeout(()=>show('vault'),1750)
+ if(mode==='flip')show('flip')
+ function tick(n,label){
+  if(!active()||done)return
+  value=Math.max(value,Math.min(100,Math.floor(n)))
+  bar.value=value;pct.textContent=value+'%'
+  if(label)line.textContent=label
+ }
+ tick(0,flavor('準備行情','准备行情','Preparing charts'))
+ async function end(ok=true){
+  if(!active()||done)return
+  clearTimeout(bell);clearTimeout(vault)
+  if(ok)tick(100,flavor('準備就緒','准备就绪','Ready'))
+  done=true
+  if(!showing)return
+  const wait=box.classList.contains('flip')?Math.max(0,duration-(performance.now()-started)):reduce?0:170
+  if(wait>0)await new Promise(resolve=>setTimeout(resolve,wait))
+  if(active())box.close()
+ }
+ return {tick,end,frame}
+}
+async function runChunks(generator,fx,start,share,label){
+ let last=Date.now()
+ for(;;){
+  const step=generator.next()
+  if(step.done)return step.value
+  fx.tick(start+step.value*share,label)
+  if(Date.now()-last>22){await fx.frame();last=Date.now()}
+ }
+}
+
+
+function parseMarket(texts){const g=parseSteps(texts);let v;do{v=g.next()}while(!v.done);return v.value}
+function* parseSteps(texts){
+ const size=texts.reduce((t,s)=>t+s.length,0)||1
+ let consumed=0
  const byDate=new Map()
  for(const csv of texts){
   const lines=csv.replace(/^\uFEFF/,'').split(/\r?\n/)
   if(!/^date,time,open,high,low,close(,|$)/.test(lines[0]))throw Error('需要富途 1 分鐘 CSV')
   for(let i=1;i<lines.length;i++){
+   if(i%5000===0)yield (consumed+csv.length*i/lines.length)/size
    const [d,t,o,h,l,c]=lines[i].split(',')
    if(!/^20\d\d-\d\d-\d\d$/.test(d)||!/^\d\d:[0-5]\d$/.test(t))continue
    const j=Number(t.slice(0,2))*60+Number(t.slice(3))-570
@@ -98,6 +156,7 @@ function parseMarket(texts){
    if(!byDate.has(d))byDate.set(d,new Map())
    byDate.get(d).set(j,[+o,+h,+l,+c])
   }
+  consumed+=csv.length
  }
  const dates=Array.from(byDate.keys()).sort(),valid=[],days=[],first=[]
  for(let i=0;i<dates.length;i++){
@@ -110,12 +169,13 @@ function parseMarket(texts){
  if(!valid.length)throw Error('未有可用題目，請加入前一個交易日同完整交易日。')
  return {dates,valid,days,first}
 }
-function prepareMarket(db,ids){
+function* prepareSteps(db,ids){
  const need=new Set(ids.flatMap(i=>[i-1,i])),out=[],last=ids.at(-1)
  let closes,mac,red,green,fast,slow,dea,prev,up,dn,um,am,uh,ah,diff,n
  const cap=x=>Math.min(100,Math.max(0,x))
  const avg=(a,k)=>a.slice(-k).reduce((s,x)=>s+x,0)/k
  for(let i=0;i<=last;i++){
+  if(i%10===0)yield i/(last+1)
   const day=db.days[i]
   if(!day)continue
   if(db.first[i]){
@@ -170,43 +230,47 @@ function marketMenu(){
 }
 async function viewStock(){
  const id=++requestNo,symbol=$('stockPick').value
+ const fx=scene('data',symbol)
  pending=null;$('enterMarket').disabled=true;$('coverage').textContent='整理緊 K 棒…'
  try{
   let db=null,src='builtin'
   if(imports.has(symbol)){
-   src='csv';db=parseMarket(await Promise.all(imports.get(symbol).map(f=>f.text())))
+   src='csv';const texts=await Promise.all(imports.get(symbol).map(f=>f.text()));db=await runChunks(parseSteps(texts),fx,18,79,flavor('整理交易日','整理交易日','Sorting sessions'))
   }else if(localUS[symbol]){
    src='us'
    const stream=new Blob([Uint8Array.from(atob(localUS[symbol]),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))
-   db=parseMarket([await new Response(stream).text()])
+   fx.tick(10,flavor('讀取行情','读取行情','Reading bars'))
+   const data=await new Response(stream).text()
+   db=await runChunks(parseSteps([data]),fx,24,73,flavor('整理交易日','整理交易日','Sorting sessions'))
   }
   if(id!==requestNo)return
   const dates=db?.dates||sessionDates,ids=db?.valid||originalQuestions
   pending={db,src,symbol,dates,ids,months:[...new Set(ids.map(i=>dates[i].slice(0,7)))]}
   choices('yearPick',[...new Set(pending.months.map(x=>x.slice(0,4)))],month.slice(0,4))
   viewYear()
- }catch(e){if(id===requestNo)$('coverage').textContent=e.message}
+ }catch(e){await fx.end(false);if(id===requestNo)$('coverage').textContent=e.message}finally{await fx.end()}
 }
 function viewYear(){
  if(!pending)return
  choices('monthPick',pending.months.filter(m=>m.startsWith($('yearPick').value)).map(x=>x.slice(5)),month.slice(5))
  viewRange()
 }
+function monthIds(p){
+ const ids=p.db?p.db.days.flatMap((d,i)=>d?[i]:[]):p.ids
+ return ids.filter(i=>p.dates[i].startsWith(p.month)).sort((a,b)=>p.dates[a].localeCompare(p.dates[b])).slice(0,20)
+}
 function viewRange(){
  const byMonth=$('gamePick').value==='month'
  $('calendarFields').hidden=!byMonth
- $('monthGuide').textContent=byMonth?flavor('按日期順序，只計有完整行情嘅交易日。賺錢關數 ÷ 全月可玩關數，觀望同打和都唔算贏。','按日期顺序，只计有完整行情的交易日。盈利关数 ÷ 全月可玩关数，观望和打平都不算赢。','Only playable trading days count. Score = winning days / all playable days. Skips and flat trades earn no point.'):''
-
+ $('monthGuide').textContent=byMonth?flavor('每月由月初起計首 20 個交易日，少於 20 日就按實際日數。半日市 13:00 收市。','每月取最早 20 个交易日，不足 20 日按实际天数。半日市 13:00 收市。','First 20 trading days, or all available days in shorter months. Half days close at 13:00 ET.'):''
  if(!pending)return
  const p=pending
  p.month=byMonth?$('yearPick').value+'-'+$('monthPick').value:''
- p.selected=p.ids.filter(i=>p.dates[i].startsWith(p.month))
- if(byMonth&&p.db?.days[0]?.length===390&&p.dates[0].startsWith(p.month)&&!p.selected.includes(0))p.selected.unshift(0)
+ p.selected=byMonth?monthIds(p):p.ids.slice()
  const days=p.selected.map(i=>p.dates[i])
  $('coverage').textContent=(p.db?'富途 CSV':'內置 SPX')+' · '+days.length+' 題 · '+days[0]+' 至 '+days.at(-1)
  if(byMonth&&days.length){
-  const [y,m]=p.month.split('-').map(Number)
-  $('coverage').textContent=p.month+' · '+new Date(Date.UTC(y,m,0)).getUTCDate()+flavor(' 日 · ',' 天 · ',' days · ')+days.length+flavor(' 關 · ',' 关 · ',' rounds · ')+days.length+'/'+days.length+' = 100%'
+  $('coverage').textContent=days[0]+' → '+days.at(-1)+' · '+days.length+flavor(' 關',' 关',' rounds')
  }
  $('enterMarket').disabled=!days.length
 }
@@ -232,16 +296,29 @@ async function enterMarket(){
  $('coverage').textContent='計算指標中…'
  await new Promise(resolve=>setTimeout(resolve,30))
  if(p!==pending||!$('marketUI').open||busy)return
- const nextKey=baseKey+(p.month||p.db?'.market.'+(p.db?'futu':'base')+'.'+p.symbol+'.'+(p.month||'random'):'')
+ const nextKey=baseKey+(p.month||p.db?(p.month?'.first20.':'.market.')+(p.db?'futu':'base')+'.'+p.symbol+'.'+(p.month||'random'):'')
  const available=new Set(p.selected.map(i=>p.dates[i]))
  for(let i=0;i<roster.names.length;i++){
-  const record=read(i?nextKey+'.'+playerID(i):nextKey)
+  const slot=i?nextKey+'.'+playerID(i):nextKey
+  let record=read(slot)
+  if(p.month&&!record){
+   const old=read(slot.replace('.first20.','.market.'))
+   if(old?.deckDates?.length===p.selected.length&&old.deckDates.every((d,j)=>d===p.dates[p.selected[j]])){
+    record=old;write(slot,old)
+   }
+  }
   if(record?.deckDates?.some(d=>!available.has(d))){
    $('coverage').textContent='舊存檔需要更多日期，請連同原本年份嘅 CSV 一齊載入。原有進度已保留。'
    $('enterMarket').disabled=false;return
   }
  }
- const nextBank=p.db?prepareMarket(p.db,p.selected):null
+ const fx=scene('data',p.symbol+' '+p.month)
+ let nextBank
+ try{
+  nextBank=p.db?await runChunks(prepareSteps(p.db,p.selected),fx,1,98,flavor('計算指標','计算指标','Building indicators')):null
+ }catch(e){await fx.end(false);$('coverage').textContent=e.message;$('enterMarket').disabled=false;return}
+ await fx.end()
+ if(p!==pending||!$('marketUI').open||busy)return
  if(state.level!=null)save()
  stopReplay();$('modal').close();$('levelPanel').close();$('marketUI').close()
  bank=nextBank;customDates=p.db?.dates||null;source=p.src;month=p.month;ticker=p.symbol
@@ -371,7 +448,7 @@ function monthCalendar(){
   const [code,mark]=!r?['off','–']:r.choice===2?['skip','○']:r.pnl>0?['gain','✓']:r.pnl<0?['loss','×']:['flat','=']
   html+='<span class="day-'+code+'">'+i+'<b>'+mark+'</b></span>'
  }
- return html+'</div><small class="keepText">'+flavor('✓ 賺　× 蝕　= 打和　○ 觀望　– 休市或缺資料','✓ 盈　× 亏　= 打平　○ 观望　– 休市或缺数据','✓ Win · × Loss · = Flat · ○ Skip · – Closed or missing')+'</small>'
+ return html+'</div><small class="keepText">'+flavor('✓ 賺　× 蝕　= 打和　○ 觀望　– 未列入挑戰','✓ 盈　× 亏　= 打平　○ 观望　– 未列入挑战','✓ Win · × Loss · = Flat · ○ Skip · – Not in challenge')+'</small>'
 }
 function monthFinish(r,sparks){
  const m=monthScore(),perfect=m.wins===m.total
@@ -384,7 +461,10 @@ function monthFinish(r,sparks){
 const monthEnd=()=>!!month&&state.done&&state.i===state.deck.length-1
 const passed=()=>month?monthEnd()&&monthScore().wins===state.deck.length:state.done&&state.cash>=level().goal
 const finished=()=>month?monthEnd():state.done&&(state.cash<700||passed())
-const liveLimit=()=>270-count()
+const expiry=()=>today?.length===210?210:390
+const cutoff=()=>Math.min(expiry(),270)
+const liveLimit=()=>cutoff()-count()
+const maxHints=()=>(cutoff()-HOLD-30)/5
 function chooseLevel(){
  if(state.position||busy)return
  const fresh=state.level==null
@@ -423,10 +503,10 @@ async function newRound(i){
  stopReplay();$('modal').close();$('levelPanel').close();selected=null;replay=[]
  const fresh=state.level==null
  Object.assign(state,{level:i,deck:month?questions.slice():fresh?state.deck:shuffled(state.deck[state.i]),alertMinute:-1,session:state.session+(fresh?0:1),cash:levels[i].cash,round:1,h:0,i:0,done:false})
- save();window.scrollTo(0,0);await load()
+ save();window.scrollTo(0,0);await load(true)
 }
 let today,prev,view=1,span=0,start=0,hover=-1,lines=[true,true,true],busy=false
-const HOLD=60,MAX_HINTS=(270-HOLD-30)/5
+const HOLD=60
 function liveReview(){return state.done&&state.log.at(-1)?.live}
 function reviewMinutes(){return liveReview()?state.log.at(-1).minutes:horizon()}
 function horizon(){return state.done?(state.log.at(-1)?.horizon??30):state.live||state.position?liveLimit():HOLD}
@@ -456,6 +536,7 @@ function normal(z){
  return z<0?q:1-q
 }
 function premium(spot,strike,mins,choice,iv){
+ if(mins<=0)return Math.max(0,choice?strike-spot:spot-strike)
  const v=iv*Math.sqrt(mins/(252*390)),d=Math.log(spot/strike)/v+v/2,s=choice===0?1:-1
  return Math.max(0,s*(spot*normal(s*d)-strike*normal(s*(d-v))))
 }
@@ -472,11 +553,12 @@ function volatility(n){
 }
 const quote=(s,k,t,j,iv)=>Math.round(100*premium(s,k,t,j,iv))
 function greeks(s,k,t,j,iv){
+ if(t<=0)return "—"
  const v=iv*Math.sqrt(t/YEAR),d=Math.log(s/k)/v+v/2
  return 'Δ '+(normal(d)-j).toFixed(3)+'　Γ '+(Math.exp(-d*d/2)/(Math.sqrt(2*Math.PI)*s*v)).toFixed(4)+'　Θ '+(premium(s,k,t-1,j,iv)-premium(s,k,t,j,iv)).toFixed(3)+'/分'
 }
 function chain(){
- const s=ref(),t=390-count(),iv=volatility(count()),mid=Math.round(s/spacing())*spacing(),rows=[]
+ const s=ref(),t=expiry()-count(),iv=volatility(count()),mid=Math.round(s/spacing())*spacing(),rows=[]
  for(let i=0;i<200;i++){
   const k=mid+i*spacing(),low=mid-i*spacing()
   if(quote(s,k,t,0,iv)<=200&&quote(s,low,t,1,iv)<=200){
@@ -487,10 +569,10 @@ function chain(){
  return rows
 }
 function result(choice,strike,tp=state.tp,sl=state.sl,limit=HOLD,n=count()){
- const entry=today[n-1][3],iv=volatility(n),buy=quote(entry,strike,390-n,choice,iv)
+ const entry=today[n-1][3],iv=volatility(n),buy=quote(entry,strike,expiry()-n,choice,iv)
  const path=[{spot:entry,price:buy,iv}],target=buy+tp,stop=Math.max(0,buy-sl)
  for(let m=1;m<=limit;m++){
-  const [o,h,l,c]=today[n+m-1],v=path[m-1].iv,t=390-n-m,w=volatility(n+m)
+  const [o,h,l,c]=today[n+m-1],v=path[m-1].iv,t=expiry()-n-m,w=volatility(n+m)
   const q=s=>quote(s,strike,t+1,choice,v),open=q(o)
   const hit=q(choice?l:h)>=target,loss=q(choice?h:l)<=stop
   const close=quote(c,strike,t,choice,w)
@@ -518,12 +600,17 @@ let selected=null,replayTimer
 function stopReplay(){if(replayTimer){clearInterval(replayTimer);replayTimer=null}}
 function save(){if(bank||month)state.deckDates=state.deck.map(i=>gameDates()[i]);write(roster.active?key+'.'+playerID(roster.active):key,state);write(rosterKey,roster)}
 async function unpack(i){const stream=new Blob([Uint8Array.from(atob(packed[i]),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));return new Response(stream).json()}
-async function load(){
+async function load(transition=false){
  if(state.level==null){chooseLevel();return}
- busy=true;hit=null;let i=state.deck[state.i];$('side').textContent='準備行情…';$('chart').style.visibility='hidden'
- try{if(bank){prev=bank[i-1]||[];today=bank[i]}else{[prev,today]=await Promise.all([unpack(i-1),unpack(i)]);flow(prev,seeds[i-1],i===1);flow(today,seeds[i],false)}busy=false;save();$('chart').style.visibility='visible';render();fitTradingView()}catch(e){$('side').textContent='未能載入題目，請用最新版 Chrome、Edge 或 Safari 重新開啟。';console.error(e)}
+ busy=true;hit=null;let i=state.deck[state.i]
+ const fx=scene(transition?'flip':'data',ticker+'  ·  '+flavor('第 '+(state.i+1)+' 關','第 '+(state.i+1)+' 关','Round '+(state.i+1)))
+ $('side').textContent='準備行情…';$('chart').style.visibility='hidden'
+ try{fx.tick(12,flavor('載入圖表','加载图表','Loading chart'));if(bank){prev=bank[i-1]||[];today=bank[i]}else{[prev,today]=await Promise.all([unpack(i-1),unpack(i)]);flow(prev,seeds[i-1],i===1);flow(today,seeds[i],false)}fx.tick(85,flavor('準備圖表','准备图表','Preparing chart'))
+ save();$('chart').style.visibility='visible'
+ await fx.end()
+ busy=false;render();fitTradingView()}catch(e){await fx.end(false);busy=false;$('side').textContent='未能載入題目，請用最新版 Chrome、Edge 或 Safari 重新開啟。';console.error(e)}
 }
-function hint(){if(state.level==null||state.position||busy||state.done||state.h>=MAX_HINTS)return;selected=null;state.h++;save();render()}
+function hint(){if(state.level==null||state.position||busy||state.done||state.h>=maxHints())return;selected=null;state.h++;save();render()}
 function pick(j,k){
  if(state.done||busy)return
  const row=chain().find(r=>r[2]===k)
@@ -561,7 +648,7 @@ async function nextQuestion(){
  if(month)state.cash=level().cash
  state.alertMinute=-1;state.buy=700;state.done=false;state.h=0;save()
  window.scrollTo(0,0)
- await load()
+ await load(true)
 }
 function metrics(log){
  if(month)return '<p>'+monthLine(monthScore(log))+'</p>'
@@ -589,7 +676,7 @@ function quick(j,target){
  if(row){pick(j,row[2]);focusContract()}
 }
 function order(){
- const s=ref(),t=390-count(),iv=volatility(count()),rows=chain()
+ const s=ref(),t=expiry()-count(),iv=volatility(count()),rows=chain()
  const cell=(r,j)=>'<button class="'+colors[j]+'" aria-label="'+names[j]+' '+r[2]+' '+money(r[j])+'" aria-pressed="'+(selected?.j===j&&selected.k===r[2])+'" onclick="pick('+j+','+r[2]+')" '+(r[j]>state.cash||r[j]<=200?'disabled':'')+'>'+money(r[j])+'</button>'
  let ticket='<p>揀個價，再撳買入。</p>'
  if(selected){
@@ -597,7 +684,7 @@ function order(){
   ticket='<div class="ticket"><b>'+names[j]+' '+k+' · '+money(b)+' × 100</b><small>'+greeks(s,k,t,j,iv)+'</small><div class="row"><b class="up">止賺 '+money(b+state.tp)+'</b><b class="dn">止蝕 '+money(Math.max(0,b-state.sl))+'</b></div><button class="primary wide" onclick="answer('+j+')">買入 '+names[j]+' · '+usd(b)+'</button></div>'
  }
  if(state.live)ticket=ticket.replace(/<div class="row">.*?<\/div>/,'<small>自行決定離場 · 不設自動止賺止蝕</small>')
- return modeUI()+(state.live?'':'<button class="limits" onclick="settings()"><b class="up">止賺 +'+usd(state.tp)+'</b><b class="dn">止蝕 −'+usd(state.sl)+'</b><span>修改</span></button>')+'<div class="row"><h3>揀張即日合約</h3><small>模擬波幅 '+(iv*100).toFixed(1)+'%</small></div><p>'+ticker+' <b>'+s.toFixed(2)+'</b> · '+time(count())+' ET</p><div class="quick">'+[0,1].map(j=>'<div><b class="'+colors[j]+'">'+names[j]+'</b>'+[7,8,9].map(p=>'<button onclick="quick('+j+','+p*100+')">約 $'+p+'</button>').join('')+'</div>').join('')+'</div><div class="chainhead"><b class="up">CALL</b><b>行使價</b><b class="dn">PUT</b></div><div id="chain">'+rows.map(r=>'<div class="strike '+(r[2]===Math.round(s/spacing())*spacing()?'atm':'')+'">'+cell(r,0)+'<b>'+r[2]+'</b>'+cell(r,1)+'</div>').join('')+'</div>'+ticket+'<button class="wide" onclick="answer(2)">觀望不買</button><p>'+(state.live?'隨時可暫停或賣出，最遲美東 14:00 自動平倉。':'先觸及設定金額即平倉，最長 60 分鐘。')+'</p><small>灰色價錢暫時買唔到。</small>'
+ return modeUI()+(state.live?'':'<button class="limits" onclick="settings()"><b class="up">止賺 +'+usd(state.tp)+'</b><b class="dn">止蝕 −'+usd(state.sl)+'</b><span>修改</span></button>')+'<div class="row"><h3>揀張即日合約</h3><small>模擬波幅 '+(iv*100).toFixed(1)+'%</small></div><p>'+ticker+' <b>'+s.toFixed(2)+'</b> · '+time(count())+' ET</p><div class="quick">'+[0,1].map(j=>'<div><b class="'+colors[j]+'">'+names[j]+'</b>'+[7,8,9].map(p=>'<button onclick="quick('+j+','+p*100+')">約 $'+p+'</button>').join('')+'</div>').join('')+'</div><div class="chainhead"><b class="up">CALL</b><b>行使價</b><b class="dn">PUT</b></div><div id="chain">'+rows.map(r=>'<div class="strike '+(r[2]===Math.round(s/spacing())*spacing()?'atm':'')+'">'+cell(r,0)+'<b>'+r[2]+'</b>'+cell(r,1)+'</div>').join('')+'</div>'+ticket+'<button class="wide" onclick="answer(2)">觀望不買</button><p>'+(state.live?'隨時可暫停或賣出，最遲美東 '+time(cutoff())+' 自動平倉。':'先觸及設定金額即平倉，最長 60 分鐘。')+'</p><small>灰色價錢暫時買唔到。</small>'
 }
 let replay=[]
 function traceY(p,r){
@@ -617,7 +704,7 @@ function showStep(i){
  $('step').value=i
  $('dot')?.setAttribute?.('cx',12+236*i/Math.max(1,replay.length-1))
  $('dot')?.setAttribute?.('cy',traceY(p.price,r))
- $('stepInfo').innerHTML='<b>'+time(count()+i)+' · '+money(p.price)+' · '+signed(p.price-r.buy)+'</b><br>'+ticker+' '+p.spot.toFixed(2)+' · IV '+(100*p.iv).toFixed(1)+'%<br>'+greeks(p.spot,r.strike,390-count()-i,r.choice,p.iv)
+ $('stepInfo').innerHTML='<b>'+time(count()+i)+' · '+money(p.price)+' · '+signed(p.price-r.buy)+'</b><br>'+ticker+' '+p.spot.toFixed(2)+' · IV '+(100*p.iv).toFixed(1)+'%<br>'+greeks(p.spot,r.strike,expiry()-count()-i,r.choice,p.iv)
 }
 function play(){
  stopReplay();let i=0;showStep(0)
@@ -719,7 +806,7 @@ function closeTrade(){
 function dock(){
  const bar=$('dock')
  bar.hidden=!!state.position
- bar.innerHTML=state.position?'':state.done?recapButtons()+(tipRound()?'<button onclick="tips()" aria-label="Tips">💬</button>':'')+'<button class="primary" onclick="nextQuestion()">'+nextLabel()+'</button>':'<button onclick="hint()" '+(state.h>=MAX_HINTS?'disabled':'')+'>＋5 根</button><button onclick="answer(2)">觀望</button><button class="primary" onclick="openTrade()">買 CALL / PUT</button>'
+ bar.innerHTML=state.position?'':state.done?recapButtons()+(tipRound()?'<button onclick="tips()" aria-label="Tips">💬</button>':'')+'<button class="primary" onclick="nextQuestion()">'+nextLabel()+'</button>':'<button onclick="hint()" '+(state.h>=maxHints()?'disabled':'')+'>＋5 根</button><button onclick="answer(2)">觀望</button><button class="primary" onclick="openTrade()">買 CALL / PUT</button>'
 }
 $('levelPanel').addEventListener?.('cancel',e=>{if(state.level==null)e.preventDefault()})
 $('tradeSheet').addEventListener?.('cancel',closeTrade)
@@ -745,10 +832,10 @@ function render(){
  updateHUD(log.filter(r=>r.session===session))
  if($('playerBtn'))$('playerBtn').innerHTML=playerID(roster.active)+' · '+guestName(roster.names[roster.active])
  $('points').innerHTML='結餘 <em>'+usd(state.cash)+'</em>'
- $('side').innerHTML='<div class="row"><b class="accent">第 '+i+' 題 · 共 '+state.deck.length+' 題</b><small>第 '+round+' 輪</small></div><div id="progress"><div style="width:'+((i+Number(done))*100/state.deck.length)+'%"></div></div>'+wallet()+(state.position?'<h3>實戰持倉 · '+names[state.position.choice]+'</h3><p>在圖表上方控制速度或賣出。切換分頁、收到快訊或重新整理時自動暫停。美東 14:00 自動平倉。</p>':done?review(log.at(-1)):'<div id="orders">'+order()+'</div>')+'<div class="line"></div>'+metrics(log.filter(r=>r.session===session))
+ $('side').innerHTML='<div class="row"><b class="accent">第 '+i+' 題 · 共 '+state.deck.length+' 題</b><small>第 '+round+' 輪</small></div><div id="progress"><div style="width:'+((i+Number(done))*100/state.deck.length)+'%"></div></div>'+wallet()+(state.position?'<h3>實戰持倉 · '+names[state.position.choice]+'</h3><p>在圖表上方控制速度或賣出。切換分頁、收到快訊或重新整理時自動暫停。美東 '+time(cutoff())+' 自動平倉。</p>':done?review(log.at(-1)):'<div id="orders">'+order()+'</div>')+'<div class="line"></div>'+metrics(log.filter(r=>r.session===session))
  $('qnum').textContent=(done?dayKey()+' · ':'')+'第 '+i+' 題 · '+time(count())+' → '+time(count()+reviewMinutes())
- $('more').disabled=!!state.position||done||h>=MAX_HINTS
- $('more').textContent=done?'已揭曉':h>=MAX_HINTS?'已達上限':'＋5 根 K 棒'
+ $('more').disabled=!!state.position||done||h>=maxHints()
+ $('more').textContent=done?'已揭曉':h>=maxHints()?'已達上限':'＋5 根 K 棒'
  tab(done?(liveReview()?3:2):1)
  $('alerts').hidden=true
  paintPosition()
@@ -766,7 +853,7 @@ function skipReview(r){
 }
 function dialog(t,html){stopReplay();if(state.position){pauseClock();paintPosition()}$('title').textContent=t;$('content').innerHTML=html;if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0}
 function help(){
- if(month)return dialog(marketLabel(),'<div class="keepText"><p>'+monthRules()+'</p><p>'+flavor('成績 = 賺錢關數 ÷ 全月可玩關數。觀望都計一關。金額只供參考，唔會提早出局。','成绩 = 盈利关数 ÷ 全月可玩关数。观望也算一关。金额仅供参考，不会提前出局。','Score = profitable days / all playable days. Skips count as days. No cash target or early elimination.')+'</p><p>'+flavor('即時模式最多 60 分鐘，實戰自己揀幾時賣，最遲 14:00 ET。','即时模式最多 60 分钟，实战自行选择卖出时间，最迟 14:00 ET。','Instant checks up to 60 minutes. In Live mode, sell by 14:00 ET.')+'</p></div><p>'+warning+'</p>')
+ if(month)return dialog(marketLabel(),'<div class="keepText"><p>'+monthRules()+'</p><p>'+flavor('成績 = 賺錢關數 ÷ 全月可玩關數。觀望都計一關。金額只供參考，唔會提早出局。','成绩 = 盈利关数 ÷ 全月可玩关数。观望也算一关。金额仅供参考，不会提前出局。','Score = profitable days / all playable days. Skips count as days. No cash target or early elimination.')+'</p><p>'+flavor('即時模式最多 60 分鐘，實戰自己揀幾時賣，最遲 14:00 ET。','即时模式最多 60 分钟，实战自行选择卖出时间，最迟 14:00 ET。','Instant checks up to 60 minutes. In Live mode, sell by 14:00 ET.').replace('14:00',time(cutoff()))+'</p></div><p>'+warning+'</p>')
 
  if(uiLang==='en')return dialog('How to play','<p><b>Read the chart.</b> Start with the previous session and the first 30 minutes today. Add five bars at a time for free until 13:00 ET. A date is revealed after a trade or skip.</p><p><b>Choose a trade.</b> Buy a CALL or PUT, or skip. One contract costs 100 times the quoted premium. Quick picks find the nearest affordable contract above $2.</p><p><b>Live.</b> A minute passes every 6 seconds, or every 3 seconds at 2× and 1 second at 3×. Pause, step or sell at any time. Any open position closes at 14:00 ET.</p><p><b>Instant.</b> Set your profit and loss limits (default $200 each). The game checks each open, then the high and low, then the close. If both limits are hit with no clear order, the loss is counted first. Otherwise you exit after 60 minutes. Loss is capped at cost.</p><p><b>Win.</b> Close at or above your goal. Below $700 ends a run. A skip keeps your streak, a flat trade resets it. Win ten in a row for Market Legend.</p><p><b>Chart.</b> Green bars rise, red bars fall. Purple highlights your live hold or the instant window. MA10/20/200, RSI 21, SNLCSL and MACDG use available bars only. Alerts cover selected historical events.</p><p>Prices simulate same-day options with Black–Scholes, estimated volatility, zero rates and no fees or slippage. Actual contracts may differ. Saves are local to this browser. Never borrow money to trade.</p>')
  dialog('盲測玩法','<p>實戰持倉模式每根 K 棒預設 6 秒，2× 用 3 秒，3× 用 1 秒，可自行賣出、加速或逐根查看，唔設一小時限制，美東 14:00 仍持有就會自動賣出。即時結算模式沿用止賺止蝕。完成交易或觀望後揭曉日期。市場快訊只涵蓋部分歷史事件，並非即時新聞服務。</p><p>連贏 10 鋪可獲「股神！」稱號。觀望唔斷連勝或連輸，打和同開新局會重新計。每題隨機抽取一個交易日，隱藏日期。可看前一交易日全段及當日 09:30–09:59 的 30 根一分鐘 K 棒。可以切換圖表、放大、移動滑桿，或點選圖中 K 棒查看數值。</p><p>容易 $5,000 → $10,000，中等 $3,000 → $12,000，困難 $2,000 → $15,000，極難 $1,000 → $20,000。用模擬美元玩，平倉後達標就通關，低過 $700 就出局。交易日包括觀望日，持倉時間只計有買賣嘅日子。選擇行使價及 CALL 或 PUT 報價，再確認買一張，亦可觀望。快捷鍵選擇最接近指定價格且買得起嘅合約，實際成本為報價 × 100。只開放期權金高於 $2 嘅合約。每局結餘跨輪累積，低於 $700 時可另開新局，保留紀錄。觀望不計入勝率。</p><p>即時結算模式買入後逐分鐘檢查，按「修改」自訂一張合約嘅止賺及止蝕美元金額，預設各 $200。止蝕最多為買入成本。開新局由第 0 題開始，保留玩家設定及過往紀錄。遊戲假設剛好按門檻成交，無滑價。先檢查開市價，再看分鐘高低位，若同分鐘觸及兩邊而先後不明，按止蝕計。最後用該分鐘更新後嘅波幅及收市價檢查。60 分鐘未觸發就按當時期權金平倉。每分鐘以結束時間標記，重播可拖動。</p><p>0DTE 指當日 16:00 ET 到期。用 Black–Scholes 模擬，利率及股息率為零。模擬波幅 使用前一日及近 30 分鐘已知回報嘅年化方差，加上 20% 基準，權重分別為 25%、50%、25%，開方後限制於 10% 至 60%。分鐘內高低位按該分鐘開始時嘅波幅及剩餘時間估算。Δ 為指數每變一點期權價嘅近似變化，Γ 為 Δ 嘅變化率，Θ 為其他條件不變時每分鐘時間值變化。無真實期權報價，未計交易成本。</p><p>加開 5 根不扣錢，入場時間推遲 5 分鐘，最遲 13:00 入場。實戰持倉最遲美東 14:00 賣出。揭曉後可切換「全日至 14:00」，紫色範圍代表實戰持倉時間或即時結算嘅觀察時段，其他時間只供覆盤。成績與進度儲存在這個瀏覽器。</p><p>紅跌綠升。MA10／20／200 為簡單移動平均線，RSI 為 21 期。SNLCSL 用 5.9 推算紅綠柱、黃區及雙線。紅 ▲ 代表紅線上穿綠線，綠 ▼ 代表紅線下穿綠線，黃 ▲ 代表紅柱升穿 20，MACDG 顯示 DIF、DEA、柱狀差及生死訊號。指標連續計算，只顯示當刻已知部分。</p><p>月份挑戰每日一題，最後一日結算。隨機挑戰每輪不重複。個股行使價每 $1 一格，所有戰區以模擬即日到期合約練習，未必有對應真實合約。</p>')}
@@ -806,12 +893,12 @@ function tab(j){
   if(j===3)note.innerHTML+=liveReview()?'<small>紫色範圍係你持倉嘅 '+reviewMinutes()+' 分鐘</small>':'<small>紫色區域為完整 '+horizon()+' 分鐘觀察時段</small>'
  }
  span=0;start=0;hover=-1
- $('tabs').innerHTML=[(prev.length?'前一日':flavor('無前日資料','无前日资料','No prior day')),'當日'+(state.done?'提示區':''),liveReview()?'持倉 '+reviewMinutes()+' 分鐘':'入場後 '+horizon()+' 分鐘','全日至 '+time(Math.max(270,count()+horizon()))].slice(0,state.done?4:2).map((s,k)=>'<button '+(!k&&!prev.length?'disabled ':'')+'class="'+(j===k?'on':'')+'" onclick="tab('+k+')">'+s+'</button>').join('')
+ $('tabs').innerHTML=[(prev.length?'前一日':flavor('無前日資料','无前日资料','No prior day')),'當日'+(state.done?'提示區':''),liveReview()?'持倉 '+reviewMinutes()+' 分鐘':'入場後 '+horizon()+' 分鐘','全日至 '+time(Math.max(cutoff(),count()+horizon()))].slice(0,state.done?4:2).map((s,k)=>'<button '+(!k&&!prev.length?'disabled ':'')+'class="'+(j===k?'on':'')+'" onclick="tab('+k+')">'+s+'</button>').join('')
  $('tools').innerHTML=ma.map((c,k)=>'<button style="color:'+c+'" class="'+(lines[k]?'':'off')+'" onclick="lines['+k+']=!lines['+k+'];this.classList.toggle(\'off\');draw()">MA'+[10,20,200][k]+'</button>').join('')+'<span id="readout"></span>'
  draw()
 }
 const cv=$('chart'),ctx=cv.getContext('2d')
-function bars(){return view===0?prev:today.slice(0,state.done&&view===3?Math.max(270,count()+horizon()):state.done&&view===2?count()+reviewMinutes():activeMinute())}
+function bars(){return view===0?prev:today.slice(0,state.done&&view===3?Math.max(cutoff(),count()+horizon()):state.done&&view===2?count()+reviewMinutes():activeMinute())}
 function zoom(n){const len=bars().length;span=n?Math.max(12,Math.min(len,Math.round((span||len)*(n>0?.58:1.72)))):len;start=len-span;hover=-1;draw()}
 let hit
 function draw(){
@@ -937,7 +1024,7 @@ let clock=null, running=false
 const dayKey=()=>gameDates()[state.deck[state.i]]
 const activeMinute=()=>count()+(state.position?.minutes??0)
 function modeUI(){
- return '<div class="modes">'+['即時結算','實戰持倉'].map((x,i)=>'<button aria-pressed="'+(!!state.live===!!i)+'" onclick="modeChange('+i+')">'+x+'</button>').join('')+'</div><div class="brief">'+(state.live?'每根 K 棒用 6 秒（2× 係 3 秒，3× 係 1 秒），最遲美東 14:00 賣出。':'設定賺幾多、蝕幾多就走，即刻睇結果。')+'</div>'
+ return '<div class="modes">'+['即時結算','實戰持倉'].map((x,i)=>'<button aria-pressed="'+(!!state.live===!!i)+'" onclick="modeChange('+i+')">'+x+'</button>').join('')+'</div><div class="brief">'+(state.live?'每根 K 棒用 6 秒（2× 係 3 秒，3× 係 1 秒），最遲美東 '+time(cutoff())+' 賣出。':'設定賺幾多、蝕幾多就走，即刻睇結果。')+'</div>'
 }
 function modeChange(v){
  if(busy||state.position||state.done)return
@@ -945,7 +1032,7 @@ function modeChange(v){
 }
 function snap(p,m){
  const n=count()+m,spot=today[n-1][3],iv=volatility(n)
- return {spot,iv,price:quote(spot,p.strike,390-n,p.choice,iv)}
+ return {spot,iv,price:quote(spot,p.strike,expiry()-n,p.choice,iv)}
 }
 function tape(p,len){return Array.from({length:len+1},(_,i)=>snap(p,i))}
 function pauseClock(){
@@ -1000,7 +1087,7 @@ function paintPosition(){
  const q=snap(p,p.minutes),profit=q.price-p.buy,tone=profit>0?'up':profit<0?'dn':'flat'
  soundtrack.mark(profit)
  b.innerHTML='<div class="posrow"><b>'+names[p.choice]+' '+p.strike+' · '+time(activeMinute())+' ET</b><b>'+money(p.buy)+' → '+money(q.price)+'</b><strong class="'+tone+'">'+signed(profit)+'</strong></div>'+
- '<div class="posrow"><span>14:00 平倉 · 已持 '+p.minutes+' 分鐘 · 餘 '+(liveLimit()-p.minutes)+' 分鐘</span><small>帳戶總值 '+usd(state.cash+profit)+'</small></div>'+
+ '<div class="posrow"><span>'+time(cutoff())+' 平倉 · 已持 '+p.minutes+' 分鐘 · 餘 '+(liveLimit()-p.minutes)+' 分鐘</span><small>帳戶總值 '+usd(state.cash+profit)+'</small></div>'+
  '<div class="controls"><button onclick="toggleClock()">'+(running?'暫停':'繼續')+'</button><button onclick="advance()">下一根</button>'+
  liveRates.map(x=>'<button aria-pressed="'+(p.speed===x)+'" onclick="changeRate('+x+')">'+x+'×</button>').join('')+
  '<button class="sell '+tone+'" onclick="settle()">'+(profit>0?'止賺賣出':profit<0?'止蝕賣出':'平手賣出')+' '+signed(profit)+'</button></div>'
@@ -1013,7 +1100,7 @@ function settle(){
  if(!p||state.done||busy)return
  pauseClock()
  const q=snap(p,p.minutes),pnl=q.price-p.buy,before=state.cash
- const reason=p.minutes>=liveLimit()?'14:00 平倉':pnl>0?'止賺賣出':pnl<0?'止蝕賣出':'平手賣出'
+ const reason=p.minutes>=liveLimit()?time(cutoff())+' 平倉':pnl>0?'止賺賣出':pnl<0?'止蝕賣出':'平手賣出'
  state.cash+=pnl
  state.log.push({...p,live:true,date:dayKey(),monthTotal:month?state.deck.length:undefined,level:state.level,reason,pnl,before,after:state.cash,ok:pnl>0,cents:q.price,exit:q.spot,session:state.session,round:state.round,h:state.h,num:state.i,horizon:liveLimit()})
  state.position=null;state.done=true;save();render();soundtrack.resultSound(0)
@@ -1309,7 +1396,7 @@ function showScores(){
   for(let j=0;j<localStorage.length;j++){
    const k=localStorage.key(j)
    if(!k?.startsWith(baseKey))continue
-   const m=k.slice(baseKey.length).match(/^\.market\.(?:base|futu)\.([A-Z0-9]+)\.(\d{4}-\d\d)(?:\.P(\d+))?$/)
+   const m=k.slice(baseKey.length).match(/^\.first20\.(?:base|futu)\.([A-Z0-9]+)\.(\d{4}-\d\d)(?:\.P(\d+))?$/)
    if(!m)continue
    const id=m[3]?Number(m[3])-1:0,data=read(k)
    if(!roster.names[id]||!data?.log)continue
@@ -1384,12 +1471,12 @@ function tipTrade(r){
 function verifiedTip(a){
  if(!Array.isArray(a)||a.length!==7||!a.every(Number.isSafeInteger))return false
  const [h,c,k,m,tp,sl,g]=a,n=30+5*h
- if(h<0||h>MAX_HINTS||![0,1].includes(c)||k<=0||k%spacing()||k>today[n-1][3]*3||m<1||m>270-n||g<500||tp<0||sl<0||!!tp!==!!sl)return false
+ if(h<0||h>maxHints()||![0,1].includes(c)||k<=0||k%spacing()||k>today[n-1][3]*3||m<1||m>cutoff()-n||g<500||tp<0||sl<0||!!tp!==!!sl)return false
  if(tp){
   const q=result(c,k,tp,sl,HOLD,n)
   return q.minutes===m&&q.pnl===g
  }
- const cost=i=>quote(today[i-1][3],k,390-i,c,volatility(i))
+ const cost=i=>quote(today[i-1][3],k,expiry()-i,c,volatility(i))
  return cost(n+m)-cost(n)===g
 }
 function playLine(a){

@@ -1,4 +1,5 @@
 <!doctype html><html lang="zh-HK"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>股市預言家 末日期權大激鬥</title>
+<link rel="preload" as="image" href="scenes.png">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f8fb;color:#17263b;font:16px/1.55 system-ui,"Microsoft JhengHei",sans-serif;--sub:#506077;--line:#dce3ed;--a:#5147bb;--up:#007e4e;--dn:#ca263e;color-scheme:light}button{font:inherit;cursor:pointer;color:inherit;border:1px solid var(--line);border-radius:9px;background:#f7f9fc;padding:9px 14px;transition:.15s}button:hover:not(:disabled){filter:brightness(.96);border-color:var(--a)}button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:2px solid var(--a)}header,nav,.row,.brand,.links,.score,.tools{display:flex;align-items:center;gap:12px}header,nav,.row{justify-content:space-between}header{padding:16px 3vw;border-bottom:1px solid var(--line);background:#ffffff}.brand{font-size:19px;font-weight:750}.brand svg{width:35px}.brand span{color:var(--a)}.links button{background:transparent;font-size:14px}.links b{font-size:15px}.links b em{color:var(--a);font:700 19px monospace}main{width:94%;max-width:1560px;margin:22px auto}.grid{display:grid;grid-template-columns:minmax(0,1fr) 325px;gap:18px;align-items:start}small,.muted,p{color:var(--sub)}small{font-size:14px}p{margin:10px 0;font-size:15px}h1,h2,h3{margin:0;line-height:1.4}h1{font-size:23px}h2{font-size:21px}h3{font-size:17px}.board,aside,dialog{background:#ffffff;border:1px solid var(--line);border-radius:16px;overflow:hidden}nav{padding:16px 18px;flex-wrap:wrap}.tabs{display:flex;flex-wrap:wrap;max-width:100%;background:#f1f4f8;border-radius:9px;padding:4px}.tabs button{background:none;padding:6px 14px;border-color:transparent;font-size:14px;color:var(--sub)}.tabs .on{background:#5147bb;color:#ffffff}#quote{font:600 22px ui-monospace,monospace;letter-spacing:-.6px}.tools{border-top:1px solid var(--line);padding:9px 18px;flex-wrap:wrap;gap:8px;font-size:14px;color:var(--sub)}.tools button{font:14px monospace;padding:4px 9px;border-radius:6px;background:transparent}.tools .off{opacity:.45;text-decoration:line-through}#readout{margin-left:auto;font:13px monospace}canvas{display:block;width:100%;height:clamp(613px,calc(65vh + 128px),928px);touch-action:pan-y;cursor:crosshair}.bottom{padding:10px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--sub);flex-wrap:wrap}.bottom button{padding:4px 10px;font-size:14px}aside{padding:21px}.score{margin:18px 0;gap:18px}.ring{border-radius:50%;background:conic-gradient(var(--a) var(--arc),#edf0f6 0);padding:5px;flex:none}.ring div{width:84px;height:84px;display:grid;place-content:center;text-align:center;background:#ffffff;border-radius:50%;line-height:1.2}.ring strong{font:700 29px monospace}.ring small{font-size:12px}.accent{color:var(--a)}.choices{display:grid;gap:10px;margin:16px 0}.choices button{display:flex;align-items:center;gap:14px;font-size:19px;font-weight:700;padding:13px 15px;background:color-mix(in srgb,currentColor 8%,#ffffff);border-color:color-mix(in srgb,currentColor 32%,#ffffff)}.choices svg{width:32px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2}.choices small{margin-left:auto;color:inherit;font:15px monospace}.up{color:var(--up)}.flat{color:#986000}.dn{color:var(--dn)}.wide{width:100%;padding:12px;font-size:16px}.primary{background:var(--a);color:#ffffff;font-weight:bold}.line{border-top:1px solid var(--line);margin:19px 0}.metrics{display:flex;justify-content:space-between;gap:8px;text-align:center}.metrics strong{display:block;font:600 21px monospace;margin-bottom:4px}#progress{height:4px;background:#e9edf5;margin:12px 0;border-radius:4px}#progress div{height:100%;background:var(--a)}dialog{width:min(660px,94vw);max-height:85vh;padding:22px;color:inherit;overflow:auto}dialog::backdrop{background:#000a;backdrop-filter:blur(4px)}table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}td,th{padding:9px 4px;border-bottom:1px solid var(--line)}th{color:var(--sub)}#review p{color:#34435a;line-height:1.7}#review h3{margin-top:16px}.foot{font-size:13px;color:var(--sub);margin-top:14px}#warn{color:#986000}#status{font-size:14px}
 @media(max-width:970px){.grid{grid-template-columns:minmax(0,1fr) 282px;gap:10px}aside{padding:15px}.brand{font-size:17px}nav{gap:8px}}
@@ -294,6 +295,36 @@ body:has(#lobby[open]){overflow:hidden}
 .monthGrid .day-gain{color:#006649;background:#d4f8ea}
 .monthGrid .day-loss{color:#b21c39;background:#ffe2e9}
 @media(max-width:360px){.monthGrid{font-size:11px;gap:2px}}
+#interlude{position:fixed;inset:0;border:0;margin:auto;padding:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;overflow:hidden;background:#0e0a34;color:white;border-radius:0;text-align:center;animation:none;box-shadow:none;touch-action:none}
+#interlude::backdrop{background:#100d33aa;backdrop-filter:blur(5px)}
+#interlude.flip{background:transparent;perspective:850px}
+#interlude .bankRoll,#interlude.flip .sceneWorld{display:none}
+#interlude.flip .bankRoll{display:grid;place-content:center;height:100%;gap:26px;perspective:850px}
+#interlude .bankRoll strong{font-size:22px;letter-spacing:1px;color:#fff5b8;text-shadow:0 3px 7px #120842}
+.bankNote{position:relative;width:min(72vw,45vh,350px);aspect-ratio:2.1;transform-style:preserve-3d;animation:cashTurn .51s ease-in-out both}
+.noteFace{position:absolute;inset:0;border:5px solid #fcdb72;outline:2px solid #fae397;outline-offset:-12px;border-radius:13px;box-shadow:0 15px 32px #08042066;display:flex;justify-content:space-around;align-items:center;background:repeating-radial-gradient(ellipse,#ffffff18 1px,transparent 3px 7px),linear-gradient(125deg,#078478,#064546);color:#ffe599;backface-visibility:hidden;-webkit-backface-visibility:hidden;font-size:clamp(16px,6vw,33px)}
+.noteFace em{border:4px double #ffe694;border-radius:50%;height:72%;aspect-ratio:1;display:grid;place-items:center;font:bold clamp(28px,12vw,58px) Georgia;background:#043c47}
+.noteFace.reverse{transform:rotateY(180deg);background:repeating-radial-gradient(ellipse,#ffffff20 1px,transparent 3px 7px),linear-gradient(125deg,#794cca,#301666)}
+.reverse em{background:#462284}
+@keyframes cashTurn{0%{transform:translateX(-75%) rotateZ(-14deg) scale(.55);opacity:0}22%{opacity:1;transform:rotateZ(-5deg)}76%{opacity:1;transform:rotateY(180deg) rotateZ(5deg)}100%{transform:translateX(75%) rotateY(189deg) scale(1.25);opacity:0}}
+.sceneWorld{position:relative;width:min(100%,65vh);height:100%;overflow:hidden;margin:auto;background:linear-gradient(#4539a8,#140d39)}
+.sceneArt,.sceneLight{position:absolute;inset:0}
+.sceneArt{background-image:url("scenes.png");background-size:200% 100%;background-position:left center;animation:sceneApproach 6s ease-out both}
+.vault .sceneArt{background-position:right center;animation:treasury 9s ease-out both}
+.sceneLight{background:linear-gradient(transparent 42%,#0b092e80 64%,#0b092ef5 86%),radial-gradient(ellipse at 52% 40%,#ffdf8022,transparent 48%)}
+.scenePanel{position:absolute;bottom:max(10%,env(safe-area-inset-bottom));left:9%;width:82%;text-align:left;text-shadow:0 2px 7px #080331}
+.scenePanel small{color:#ffdd76;font-weight:800;letter-spacing:1px}
+.scenePanel h2{margin:7px 0 14px;font-size:clamp(21px,4vh,34px);color:white}
+.scenePanel div{display:flex;justify-content:space-between;font-size:14px;margin-top:9px}
+.scenePanel b{color:#ffe990}
+#sceneBar{appearance:none;width:100%;height:14px;display:block;overflow:hidden;border-radius:10px;border:2px solid #947dda;background:#1e174e;accent-color:#ffce4c}
+#sceneBar::-webkit-progress-bar{background:#1e174e}
+#sceneBar::-webkit-progress-value{background:linear-gradient(#fff5a7,#ffc73b 55%,#ff901d);border-radius:9px;transition:width .1s}
+#sceneBar::-moz-progress-bar{background:#ffc73b}
+@keyframes sceneApproach{from{transform:scale(1.01)}to{transform:scale(1.08)}}
+@keyframes treasury{from{transform:scale(1.01)}to{transform:scale(1.18)}}
+@media(prefers-reduced-motion:reduce){#interlude *{animation:none!important;transition:none!important}}
+
 </style>
 <dialog id="lobby" aria-label="股市預言家大廳">
  <div class="city">
@@ -338,4 +369,10 @@ body:has(#lobby[open]){overflow:hidden}
 <div id="musicList"></div>
 <button class="primary wide" onclick="document.getElementById('mixPanel').close()">返回遊戲</button></dialog>
 <dialog id="levelPanel" aria-label="選擇難度"></dialog><div id="dock" hidden></div><dialog id="tradeSheet"><div class="row"><b>揀玩法同合約</b><button onclick="closeTrade()">返回圖表</button></div></dialog><dialog id="modal" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button onclick="$('modal').close()">關閉</button></div><div id="content"></div></dialog>
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=monthscore1"></script></html>
+<dialog id="interlude" class="keepText" aria-label="Loading">
+ <div class="sceneWorld"><div class="sceneArt"></div><div class="sceneLight"></div>
+ <div class="scenePanel"><small id="sceneSub"></small><h2 id="sceneTitle"></h2><progress max="100" value="0" id="sceneBar"></progress><div><span id="sceneLine"></span><b id="scenePct"></b></div></div></div>
+ <div class="bankRoll"><div class="bankNote"><div class="noteFace"><b>✦</b><em>$</em><b>✦</b></div><div class="noteFace reverse"><b>★</b><em>↗</em><b>★</b></div></div><strong id="sceneNote"></strong></div>
+</dialog>
+
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=first20-v1"></script></html>
