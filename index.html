@@ -325,7 +325,26 @@ body:has(#lobby[open]){overflow:hidden}
 @keyframes treasury{from{transform:scale(1.01)}to{transform:scale(1.18)}}
 @media(prefers-reduced-motion:reduce){#interlude *{animation:none!important;transition:none!important}}
 
+#indicatorPanel{width:min(94vw,440px);padding:16px;border:0;border-radius:20px;background:#fafaff;color:#252347;max-height:94dvh;font-size:13px}
+#indicatorPanel h2{font-size:19px;margin:0 0 4px}
+#pickCount{float:right;color:#6542c1}
+#indicatorPanel section{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}
+#indicatorPanel button{border-radius:12px;text-align:left;min-height:44px;padding:7px 9px;background:white;color:#322b59;border:1px solid #d7d8ec;line-height:1.35}
+#indicatorPanel button span{display:block;font-size:12px}
+#indicatorPanel button[aria-pressed=true]{color:#5334b3;background:#ede8ff;border-color:#6943ce;box-shadow:inset 0 0 0 1px #6943ce}
+#indicatorPanel button[aria-pressed=true] b:before{content:'✓ '}
+#indicatorPanel button:disabled{opacity:.74}
+#indicatorPanel .locked{text-align:center;background:#fff3d7;border-radius:12px;padding:8px;color:#744209;font-weight:600}
+#indicatorPanel footer{position:sticky;bottom:-16px;background:#fafaff;display:flex;gap:8px;padding:10px 0}
+#indicatorPanel footer button{text-align:center;flex:1;font-weight:700}
+#indicatorPanel footer .primary{background:#603dd4;color:white;flex:2}
+#indicatorPanel footer .primary:disabled{background:#9192ae}
+#tools{flex-wrap:wrap!important}
+#tools button:first-child{color:#5943bc;font-weight:700}
+@media(max-width:610px){#tools #readout{display:block;flex-basis:100%;text-align:left;font-size:10px}}
+
 </style>
+<dialog id="indicatorPanel" class="keepText" aria-labelledby="pickTitle"></dialog>
 <dialog id="lobby" aria-label="股市預言家大廳">
  <div class="city">
  <div class="lbTop"><button onclick="editHero()" id="myBadge"></button><select class="languagePicker" aria-label="Language / 語言 / 语言" onchange="setLanguage(this.value)"><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option><option value="en">English</option></select><button class="lbNote" onclick="soundtrack.open()" aria-label="音樂設定">♫</button></div>
@@ -333,7 +352,7 @@ body:has(#lobby[open]){overflow:hidden}
  <div id="star"></div>
  <button class="cycle prevHero" aria-label="上一個角色" onclick="rotateHero(-1)">‹</button><button class="cycle nextHero" aria-label="下一個角色" onclick="rotateHero(1)">›</button>
  <div class="lbBottom">
- <button class="launch" id="launch" onclick="playGuest()">▶　遊客開始</button>
+ <button class="launch" id="launch" onclick="chooseStudies(true)">▶　遊客開始</button>
  <div class="lbLinks"><button onclick="editHero()">👤 角色</button><button onclick="showScores()">🏆 排行榜</button><button onclick="lobbyInfo('衣櫃','新衫設計中，遲啲再嚟！')">👕 衣櫃</button></div>
  <button class="signOptions" onclick="lobbyInfo('登入方式','而家可以用遊客身份玩，進度只儲存喺呢個瀏覽器。Google（Gmail）同微信登入稍後開放。')">Google ／ 微信登入　·　稍後開放</button>
  </div></div>
@@ -356,7 +375,7 @@ body:has(#lobby[open]){overflow:hidden}
 </details><button class="wide" onclick="document.getElementById('marketUI').close()">返回</button>
 </dialog>
 <div id="hud" aria-label="本局戰況"></div><div id="warn"></div><div class="grid"><section class="board"><div id="challenge"></div><div class="row action"><b id="qnum" aria-live="polite"></b><button id="alerts" hidden onclick="notifications(true)">市場快訊</button><button id="more" class="primary" onclick="hint()">＋5 根 K 棒</button></div><div id="liveBar" hidden></div><nav><div><h1><span id="assetName">標普 500</span> <small> · 1 分鐘</small></h1><div id="quote">載入行情中…</div></div><div class="tabs" id="tabs"></div></nav><div hidden id="windowNote" style="padding:7px 12px;background:#f1edff;color:#5147a6;font-size:14px"></div>
-<div class="tools" id="tools"></div><canvas id="chart" aria-label="一分鐘 K 線、RSI、SNLCSL 及 MACDG 互動圖表"></canvas><div id="macSignals" aria-label="MACDG 訊號時間" style="padding:6px 12px;font:600 13px/1.7 system-ui;color:#394567;max-height:82px;overflow:auto;border-top:1px solid var(--line);word-spacing:1px" hidden></div>
+<div class="tools" id="tools"></div><canvas id="chart" aria-label="一分鐘 K 線及自選指標"></canvas>
 <div class="row bottom"><span id="range"></span><div><button onclick="zoom(1)">放大 ＋</button> <button onclick="zoom(-1)">縮小 −</button> <button onclick="zoom(0)">全段</button></div></div><input hidden id="pan" type="range" min="0" aria-label="移動圖表時間" style="width:94%;margin:0 3% 12px;accent-color:#5147bb" oninput="start=+this.value;draw()"></section>
 <div id="homeSide"><aside id="side">準備題庫…</aside></div></div><p class="risk">股票市場瞬息萬變，請勿借錢炒股。</p><div class="foot">美東時間 ET　·　歷史分鐘數據　·　指標沿用 SPX Lab 5.9　·　模擬訓練用途</div></main>
 <dialog id="mixPanel" aria-label="音樂及音效">
@@ -375,4 +394,4 @@ body:has(#lobby[open]){overflow:hidden}
  <div class="bankRoll"><div class="bankNote"><div class="noteFace"><b>✦</b><em>$</em><b>✦</b></div><div class="noteFace reverse"><b>★</b><em>↗</em><b>★</b></div></div><strong id="sceneNote"></strong></div>
 </dialog>
 
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=first20-v1"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=studies-v1"></script></html>

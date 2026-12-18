@@ -765,8 +765,16 @@ function review(r){
  return '<section id="review"><div class="dateTag">'+dayKey()+' · 美東</div><div class="row"><b>'+names[r.choice]+' · '+(r.choice===2?'冇落單':r.reason||'已結算')+'</b><strong class="'+(r.pnl>0?'up':r.pnl<0?'dn':'')+'">'+signed(r.pnl)+'</strong></div>'+recapButtons()+tipButton()+'<button class="primary wide" onclick="nextQuestion()">'+nextLabel()+'</button></section>'
 }
 function entryInfo(r){
- const x=today[count()-1],gap=x[4]-x[5],mac=x[10]-x[11],cross=x[16]===1?'紅線啱啱升穿綠線':x[16]===-1?'紅線啱啱跌穿綠線':x[8]>x[9]?'紅線喺上面':x[8]<x[9]?'綠線喺上面':'兩條線重疊'
- const rows=[['RSI '+x[7].toFixed(1),x[7]>50?'升勢較強':x[7]<50?'跌勢較強':'升跌力量相若'],['均線',gap>0?'10 分鐘平均價高過 20 分鐘':gap<0?'10 分鐘平均價低過 20 分鐘':'兩條均線重疊'],['SNLCSL',cross],['MACDG',x[13]|| (mac>0?'快線喺慢線上面':mac<0?'快線喺慢線下面':'兩條線重疊')]]
+ const z=enrichStudies(today.slice(0,count()),prev).at(-1)
+ const rows=studies().map(k=>{
+  const pair={MA:['MA10','MA20'],RSI:['RSI',50],MACD:['DIF','DEA'],KD:['%K','%D'],ICHI:['T','K'],RCI:['RCI',0],EMA:[3,'EMA20'],BOLL:[3,'MID'],FIB:[3,'50%']}[k]
+  let desc=''
+  if(pair){
+   const [a,b]=pair,diff=z[a]-(typeof b==='number'?b:z[b])
+   if(Number.isFinite(diff))desc=(a===3?ticker:a)+(diff>0?' > ':diff<0?' < ':' = ')+b
+  }else desc=flavor('平均波幅（點）','平均波幅（点）','Average range in points')
+  return [k,(desc?desc+'<br>':'')+studyRead(k,z)]
+ })
  return '<p>'+time(count())+' ET · '+(r.choice===2?'觀望一刻':'買入 '+names[r.choice])+' · '+ticker+' '+r.entry.toFixed(2)+'</p>'+rows.map(([a,b])=>'<div class="signalLine"><b>'+a+'</b><span>'+b+'</span></div>').join('')+'<p>呢啲係當時睇到嘅訊號，唔保證下一步升定跌。</p>'
 }
 function openDetail(signals){
@@ -855,8 +863,8 @@ function dialog(t,html){stopReplay();if(state.position){pauseClock();paintPositi
 function help(){
  if(month)return dialog(marketLabel(),'<div class="keepText"><p>'+monthRules()+'</p><p>'+flavor('成績 = 賺錢關數 ÷ 全月可玩關數。觀望都計一關。金額只供參考，唔會提早出局。','成绩 = 盈利关数 ÷ 全月可玩关数。观望也算一关。金额仅供参考，不会提前出局。','Score = profitable days / all playable days. Skips count as days. No cash target or early elimination.')+'</p><p>'+flavor('即時模式最多 60 分鐘，實戰自己揀幾時賣，最遲 14:00 ET。','即时模式最多 60 分钟，实战自行选择卖出时间，最迟 14:00 ET。','Instant checks up to 60 minutes. In Live mode, sell by 14:00 ET.').replace('14:00',time(cutoff()))+'</p></div><p>'+warning+'</p>')
 
- if(uiLang==='en')return dialog('How to play','<p><b>Read the chart.</b> Start with the previous session and the first 30 minutes today. Add five bars at a time for free until 13:00 ET. A date is revealed after a trade or skip.</p><p><b>Choose a trade.</b> Buy a CALL or PUT, or skip. One contract costs 100 times the quoted premium. Quick picks find the nearest affordable contract above $2.</p><p><b>Live.</b> A minute passes every 6 seconds, or every 3 seconds at 2× and 1 second at 3×. Pause, step or sell at any time. Any open position closes at 14:00 ET.</p><p><b>Instant.</b> Set your profit and loss limits (default $200 each). The game checks each open, then the high and low, then the close. If both limits are hit with no clear order, the loss is counted first. Otherwise you exit after 60 minutes. Loss is capped at cost.</p><p><b>Win.</b> Close at or above your goal. Below $700 ends a run. A skip keeps your streak, a flat trade resets it. Win ten in a row for Market Legend.</p><p><b>Chart.</b> Green bars rise, red bars fall. Purple highlights your live hold or the instant window. MA10/20/200, RSI 21, SNLCSL and MACDG use available bars only. Alerts cover selected historical events.</p><p>Prices simulate same-day options with Black–Scholes, estimated volatility, zero rates and no fees or slippage. Actual contracts may differ. Saves are local to this browser. Never borrow money to trade.</p>')
- dialog('盲測玩法','<p>實戰持倉模式每根 K 棒預設 6 秒，2× 用 3 秒，3× 用 1 秒，可自行賣出、加速或逐根查看，唔設一小時限制，美東 14:00 仍持有就會自動賣出。即時結算模式沿用止賺止蝕。完成交易或觀望後揭曉日期。市場快訊只涵蓋部分歷史事件，並非即時新聞服務。</p><p>連贏 10 鋪可獲「股神！」稱號。觀望唔斷連勝或連輸，打和同開新局會重新計。每題隨機抽取一個交易日，隱藏日期。可看前一交易日全段及當日 09:30–09:59 的 30 根一分鐘 K 棒。可以切換圖表、放大、移動滑桿，或點選圖中 K 棒查看數值。</p><p>容易 $5,000 → $10,000，中等 $3,000 → $12,000，困難 $2,000 → $15,000，極難 $1,000 → $20,000。用模擬美元玩，平倉後達標就通關，低過 $700 就出局。交易日包括觀望日，持倉時間只計有買賣嘅日子。選擇行使價及 CALL 或 PUT 報價，再確認買一張，亦可觀望。快捷鍵選擇最接近指定價格且買得起嘅合約，實際成本為報價 × 100。只開放期權金高於 $2 嘅合約。每局結餘跨輪累積，低於 $700 時可另開新局，保留紀錄。觀望不計入勝率。</p><p>即時結算模式買入後逐分鐘檢查，按「修改」自訂一張合約嘅止賺及止蝕美元金額，預設各 $200。止蝕最多為買入成本。開新局由第 0 題開始，保留玩家設定及過往紀錄。遊戲假設剛好按門檻成交，無滑價。先檢查開市價，再看分鐘高低位，若同分鐘觸及兩邊而先後不明，按止蝕計。最後用該分鐘更新後嘅波幅及收市價檢查。60 分鐘未觸發就按當時期權金平倉。每分鐘以結束時間標記，重播可拖動。</p><p>0DTE 指當日 16:00 ET 到期。用 Black–Scholes 模擬，利率及股息率為零。模擬波幅 使用前一日及近 30 分鐘已知回報嘅年化方差，加上 20% 基準，權重分別為 25%、50%、25%，開方後限制於 10% 至 60%。分鐘內高低位按該分鐘開始時嘅波幅及剩餘時間估算。Δ 為指數每變一點期權價嘅近似變化，Γ 為 Δ 嘅變化率，Θ 為其他條件不變時每分鐘時間值變化。無真實期權報價，未計交易成本。</p><p>加開 5 根不扣錢，入場時間推遲 5 分鐘，最遲 13:00 入場。實戰持倉最遲美東 14:00 賣出。揭曉後可切換「全日至 14:00」，紫色範圍代表實戰持倉時間或即時結算嘅觀察時段，其他時間只供覆盤。成績與進度儲存在這個瀏覽器。</p><p>紅跌綠升。MA10／20／200 為簡單移動平均線，RSI 為 21 期。SNLCSL 用 5.9 推算紅綠柱、黃區及雙線。紅 ▲ 代表紅線上穿綠線，綠 ▼ 代表紅線下穿綠線，黃 ▲ 代表紅柱升穿 20，MACDG 顯示 DIF、DEA、柱狀差及生死訊號。指標連續計算，只顯示當刻已知部分。</p><p>月份挑戰每日一題，最後一日結算。隨機挑戰每輪不重複。個股行使價每 $1 一格，所有戰區以模擬即日到期合約練習，未必有對應真實合約。</p>')}
+ if(uiLang==='en')return dialog('How to play','<p><b>Read the chart.</b> Start with the previous session and the first 30 minutes today. Add five bars at a time for free until 13:00 ET. A date is revealed after a trade or skip.</p><p><b>Choose a trade.</b> Buy a CALL or PUT, or skip. One contract costs 100 times the quoted premium. Quick picks find the nearest affordable contract above $2.</p><p><b>Live.</b> A minute passes every 6 seconds, or every 3 seconds at 2× and 1 second at 3×. Pause, step or sell at any time. Any open position closes at 14:00 ET.</p><p><b>Instant.</b> Set your profit and loss limits (default $200 each). The game checks each open, then the high and low, then the close. If both limits are hit with no clear order, the loss is counted first. Otherwise you exit after 60 minutes. Loss is capped at cost.</p><p><b>Win.</b> Close at or above your goal. Below $700 ends a run. A skip keeps your streak, a flat trade resets it. Win ten in a row for Market Legend.</p><p><b>Chart.</b> Green bars rise, red bars fall. Purple highlights your live hold or the instant window. Your three indicators use available bars only. Alerts cover selected historical events.</p><p>Prices simulate same-day options with Black–Scholes, estimated volatility, zero rates and no fees or slippage. Actual contracts may differ. Saves are local to this browser. Never borrow money to trade.</p>')
+ dialog('盲測玩法','<p>實戰持倉模式每根 K 棒預設 6 秒，2× 用 3 秒，3× 用 1 秒，可自行賣出、加速或逐根查看，唔設一小時限制，美東 14:00 仍持有就會自動賣出。即時結算模式沿用止賺止蝕。完成交易或觀望後揭曉日期。市場快訊只涵蓋部分歷史事件，並非即時新聞服務。</p><p>連贏 10 鋪可獲「股神！」稱號。觀望唔斷連勝或連輸，打和同開新局會重新計。每題隨機抽取一個交易日，隱藏日期。可看前一交易日全段及當日 09:30–09:59 的 30 根一分鐘 K 棒。可以切換圖表、放大、移動滑桿，或點選圖中 K 棒查看數值。</p><p>容易 $5,000 → $10,000，中等 $3,000 → $12,000，困難 $2,000 → $15,000，極難 $1,000 → $20,000。用模擬美元玩，平倉後達標就通關，低過 $700 就出局。交易日包括觀望日，持倉時間只計有買賣嘅日子。選擇行使價及 CALL 或 PUT 報價，再確認買一張，亦可觀望。快捷鍵選擇最接近指定價格且買得起嘅合約，實際成本為報價 × 100。只開放期權金高於 $2 嘅合約。每局結餘跨輪累積，低於 $700 時可另開新局，保留紀錄。觀望不計入勝率。</p><p>即時結算模式買入後逐分鐘檢查，按「修改」自訂一張合約嘅止賺及止蝕美元金額，預設各 $200。止蝕最多為買入成本。開新局由第 0 題開始，保留玩家設定及過往紀錄。遊戲假設剛好按門檻成交，無滑價。先檢查開市價，再看分鐘高低位，若同分鐘觸及兩邊而先後不明，按止蝕計。最後用該分鐘更新後嘅波幅及收市價檢查。60 分鐘未觸發就按當時期權金平倉。每分鐘以結束時間標記，重播可拖動。</p><p>0DTE 指當日 16:00 ET 到期。用 Black–Scholes 模擬，利率及股息率為零。模擬波幅 使用前一日及近 30 分鐘已知回報嘅年化方差，加上 20% 基準，權重分別為 25%、50%、25%，開方後限制於 10% 至 60%。分鐘內高低位按該分鐘開始時嘅波幅及剩餘時間估算。Δ 為指數每變一點期權價嘅近似變化，Γ 為 Δ 嘅變化率，Θ 為其他條件不變時每分鐘時間值變化。無真實期權報價，未計交易成本。</p><p>加開 5 根不扣錢，入場時間推遲 5 分鐘，最遲 13:00 入場。實戰持倉最遲美東 14:00 賣出。揭曉後可切換「全日至 14:00」，紫色範圍代表實戰持倉時間或即時結算嘅觀察時段，其他時間只供覆盤。成績與進度儲存在這個瀏覽器。</p><p>紅跌綠升。開局揀三款免費指標，落單前可以換。指標連續計算，只顯示當刻已知部分。</p><p>月份挑戰每日一題，最後一日結算。隨機挑戰每輪不重複。個股行使價每 $1 一格，所有戰區以模擬即日到期合約練習，未必有對應真實合約。</p>')}
 function historyView(v=0){
  if(roster.active&&v)return
  let l=state.log
@@ -894,18 +902,118 @@ function tab(j){
  }
  span=0;start=0;hover=-1
  $('tabs').innerHTML=[(prev.length?'前一日':flavor('無前日資料','无前日资料','No prior day')),'當日'+(state.done?'提示區':''),liveReview()?'持倉 '+reviewMinutes()+' 分鐘':'入場後 '+horizon()+' 分鐘','全日至 '+time(Math.max(cutoff(),count()+horizon()))].slice(0,state.done?4:2).map((s,k)=>'<button '+(!k&&!prev.length?'disabled ':'')+'class="'+(j===k?'on':'')+'" onclick="tab('+k+')">'+s+'</button>').join('')
- $('tools').innerHTML=ma.map((c,k)=>'<button style="color:'+c+'" class="'+(lines[k]?'':'off')+'" onclick="lines['+k+']=!lines['+k+'];this.classList.toggle(\'off\');draw()">MA'+[10,20,200][k]+'</button>').join('')+'<span id="readout"></span>'
+ $('tools').innerHTML='<button class="keepText" '+(state.done||state.position?'disabled':'')+' onclick="chooseStudies()">'+studies().join(' · ')+' ⚙</button>'+(studies().includes('MA')?ma.map((c,k)=>'<button style="color:'+c+'" class="'+(lines[k]?'':'off')+'" onclick="lines['+k+']=!lines['+k+'];this.classList.toggle(\'off\');draw()">MA'+[10,20,200][k]+'</button>').join(''):'')+'<span id="readout"></span>'
  draw()
 }
 const cv=$('chart'),ctx=cv.getContext('2d')
 function bars(){return view===0?prev:today.slice(0,state.done&&view===3?Math.max(cutoff(),count()+horizon()):state.done&&view===2?count()+reviewMinutes():activeMinute())}
 function zoom(n){const len=bars().length;span=n?Math.max(12,Math.min(len,Math.round((span||len)*(n>0?.58:1.72)))):len;start=len-span;hover=-1;draw()}
 let hit
+const freeStudies={
+ MA:['移動平均線','移动平均线','Moving average','10 / 20 / 200'],
+ RSI:['相對強弱指數','相对强弱指数','Relative strength','21'],
+ MACD:['指數平滑異同平均線','指数平滑异同平均线','MACD','12 / 26 / 9'],
+ BOLL:['保歷加通道','布林带','Bollinger bands','20 · ±2σ'],
+ EMA:['指數移動平均線','指数移动平均线','Exponential MA','20'],
+ KD:['隨機指標','随机指标','Stochastic','14 / 3'],
+ ATR:['平均真實波幅','平均真实波幅','Average true range','14'],
+ ICHI:['一目均衡表','一目均衡表','Ichimoku cloud','9 / 26 / 52'],
+ FIB:['黃金分割回調','斐波那契回撤','Fibonacci levels','60'],
+ RCI:['等級相關指數','等级相关指数','Rank correlation','9']
+}
+const defaults=['MA','RSI','MACD']
+function studies(){
+ const a=roster.indicators?.[roster.active]
+ return Array.isArray(a)&&a.length===3&&new Set(a).size===3&&a.every(k=>Object.hasOwn(freeStudies,k))?a:defaults
+}
+let draftStudies=[],launchStudies=false
+function chooseStudies(launch=false){
+ if(state.position||state.done)return launch?playGuest():undefined
+ launchStudies=launch;draftStudies=studies().slice()
+ const panel=$('indicatorPanel')
+ panel.innerHTML='<h2 id="pickTitle">'+flavor('裝備 3 款免費指標','装备 3 款免费指标','Pick 3 free indicators')+' <small id="pickCount"></small></h2><div>'+flavor('撳已選嘅指標可以換走佢。','点击已选指标即可更换。','Tap a selected indicator to swap it.')+'</div><section>'+Object.entries(freeStudies).map(([k,v])=>'<button id="pick'+k+'" onclick="toggleStudy(\''+k+'\')"><b>'+k+'</b> <small>'+v[3]+'</small><span>'+flavor(...v)+'</span></button>').join('')+'</section><div class="locked">🔒 SNLCSL　🔒 MACDG<br>'+flavor('付費指標 · 稍後開放購買','付费指标 · 稍后开放购买','Premium · Coming soon')+'</div><footer><button onclick="this.closest(\'dialog\').close()">'+flavor('返回','返回','Back')+'</button><button class="primary" id="equip" onclick="equipStudies()">'+flavor('確認裝備','确认装备','Equip')+'</button></footer>'
+ syncStudies();panel.showModal();panel.scrollTop=0
+}
+function toggleStudy(k){
+ if(!Object.hasOwn(freeStudies,k))return
+ if(draftStudies.includes(k))draftStudies=draftStudies.filter(v=>v!==k)
+ else if(draftStudies.length<3)draftStudies.push(k)
+ syncStudies()
+}
+function syncStudies(){
+ for(const k of Object.keys(freeStudies)){
+  const el=$('pick'+k),on=draftStudies.includes(k)
+  el.setAttribute('aria-pressed',String(on));el.disabled=!on&&draftStudies.length===3
+ }
+ $('pickCount').textContent=draftStudies.length+'/3';$('equip').disabled=draftStudies.length!==3
+}
+function equipStudies(){
+ if(draftStudies.length!==3||state.position||state.done)return
+ roster.indicators??={};roster.indicators[roster.active]=draftStudies.slice();write(rosterKey,roster)
+ $('indicatorPanel').close()
+ if(launchStudies)return playGuest()
+ tab(view)
+}
+const overlays={MA:['MA10','MA20','MA200'],EMA:['EMA20'],BOLL:['U','MID','L'],ICHI:['T','K','A','B'],FIB:['38.2%','50%','61.8%']}
+const studiesCache=new WeakMap()
+function enrichStudies(all,prior){
+ const out=[],data=prior.concat(all)
+ let ema,atr,sum=0
+ const range=(i,n)=>{
+  const a=data.slice(i-n+1,i+1)
+  return [Math.max(...a.map(v=>v[1])),Math.min(...a.map(v=>v[2]))]
+ }
+ for(let i=0;i<data.length;i++){
+  const v=data[i],c=v[3],last=data[i-1]?.[3]??c
+  ema=ema==null?c:ema+(c-ema)*2/21
+  const tr=Math.max(v[1],last)-Math.min(v[2],last)
+  if(i<14)sum+=tr
+  if(i===13)atr=sum/14
+  if(i>=14)atr+=(tr-atr)/14
+  const old=studiesCache.get(v)
+  if(old&&old.first===data[0]&&old.i===i){out.push(old.row);continue}
+  const row=Object.assign(v.slice(0,13),{MA10:v[4],MA20:v[5],MA200:v[6],RSI:v[7],DIF:v[10],DEA:v[11],HIST:v[10]-v[11],EMA20:ema,ATR:atr})
+  const mid=n=>range(i,n).reduce((a,b)=>a+b)/2
+  if(i>=8){
+   row.T=mid(9)
+   const a=data.slice(i-8,i+1).map(z=>z[3])
+   const ranks=a.map(p=>a.reduce((s,q)=>s+(q<p?1:q===p ? 0.5 : 0),-4.5))
+   const den=Math.sqrt(60*ranks.reduce((s,q)=>s+q*q,0))
+   row.RCI=den?100*ranks.reduce((s,q,j)=>s+(j-4)*q,0)/den:0
+  }
+  if(i>=13){
+   const [hi,lo]=range(i,14)
+   row['%K']=hi===lo?50:100*(c-lo)/(hi-lo)
+   if(i>=15)row['%D']=(row['%K']+out[i-1]['%K']+out[i-2]['%K'])/3
+  }
+  if(i>=19){
+   const a=data.slice(i-19,i+1).map(z=>z[3])
+   row.MID=a.reduce((s,x)=>s+x,0)/20
+   const gap=2*Math.sqrt(a.reduce((s,x)=>s+(x-row.MID)**2,0)/20)
+   row.U=row.MID+gap;row.L=row.MID-gap
+  }
+  if(i>=25)row.K=mid(26)
+  if(i>=51){row.span=mid(52);row.A=(out[i-26].T+out[i-26].K)/2}
+  if(i>=77)row.B=out[i-26].span
+  if(i>=59){
+   const [hi,lo]=range(i,60)
+   overlays.FIB.forEach((k,j)=>row[k]=hi-(hi-lo)*[.382,.5,.618][j])
+  }
+  out.push(row);studiesCache.set(v,{i,first:data[0],row})
+ }
+ return out.slice(prior.length)
+}
+const studyKeys={...overlays,MACD:['DIF','DEA','HIST'],RSI:['RSI'],KD:['%K','%D'],ATR:['ATR'],RCI:['RCI']}
+function studyRead(k,z){
+ return studyKeys[k].map(f=>(f===k?'':f+' ')+(z[f]?.toFixed(2)??'—')).join(' · ')
+}
+
+
 function draw(){
  if(busy||!today)return
  const all=bars(),n=span||all.length;bump()
  function bump(){start=Math.max(0,Math.min(start,all.length-n));$('pan').hidden=n===all.length;$('pan').max=all.length-n;$('pan').value=start}
- const b=all.slice(start,start+n),w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(devicePixelRatio||1,2),compact=w<610,l=12,r=w-67,width=r-l,x=i=>l+width*(i+.5)/n,now=hover>=0&&hover<n?hover:n-1,z=b[now],end=all.at(-1),col='#556478',up='#009759',dn='#e53646',purple='#7545cc'
+ const b=enrichStudies(all,view===0?[]:prev).slice(start,start+n),w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(devicePixelRatio||1,2),compact=w<610,l=12,r=w-67,width=r-l,x=i=>l+width*(i+.5)/n,now=hover>=0&&hover<n?hover:n-1,z=b[now],end=all.at(-1),col='#556478',up='#009759',dn='#e53646',purple='#7545cc'
  cv.width=w*dpr;cv.height=h*dpr;ctx.scale(dpr,dpr)
  function stroke(a,b,c,d,color,weight=1){ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke()}
  function label(t,X,Y,color=col,align='left',size=12){ctx.fillStyle=color;ctx.font='500 '+size+'px ui-monospace,Consolas,monospace';ctx.textAlign=align;ctx.fillText(translateUI(t),X,Y)}
@@ -914,7 +1022,8 @@ function draw(){
  $('quote').innerHTML=end[3].toFixed(2)+' <small class="'+(delta>=0?'up':'dn')+'">'+pct(delta)+' '+(view===0||(!prev.length&&view!==2)?'較開市':view===2?'較入場':view===3?time(all.length)+' 較昨收':'較昨收')+'</small>'
  $('range').textContent=time(start)+' – '+time(start+n)+' ET · '+n+' 根'
  $('readout').textContent=time(start+now)+'  '+['開','高','低','收'].map((t,k)=>t+z[k].toFixed(2)).join(' ')
- const H=h-24,extra=Math.min(84,Math.max(33,h-360)),baseH=H-extra-44,cuts=[0,baseH*.39,baseH*.55+extra,baseH*.80+extra,H],jumps=[1,2,5,10,15,30,60,90,120,180].find(k=>n/k<=width/55)||240
+ const top=studies().filter(k=>overlays[k]),lower=studies().filter(k=>!overlays[k])
+ const H=h-24,sub=H/(lower.length+2),cuts=[0,...Array.from({length:lower.length+1},(_,i)=>H-sub*(lower.length-i))],jumps=[1,2,5,10,15,30,60,90,120,180].find(k=>n/k<=width/55)||240
  const pins=tradeMarkers().filter(p=>p.at>=start&&p.at<=start+n)
  const entryX=x(count()-.5-start),exitX=x(count()+reviewMinutes()-.5-start)
  if(view===3){
@@ -923,71 +1032,42 @@ function draw(){
  }
  for(let i=0;i<n;i++)if((start+i)%jumps===0){stroke(x(i),0,x(i),H,'#eef1f5');label(time(i+start),x(i),h-6,col,i===0?'left':'center')}
  let max=Math.max(...b.map(v=>v[1])),min=Math.min(...b.map(v=>v[2]))
- lines.forEach((yes,k)=>{if(yes)b.forEach(v=>{if(v[4+k]!=null){max=Math.max(max,v[4+k]);min=Math.min(min,v[4+k])}})})
+ const palette={MA:ma,BOLL:['#0d8594','#3760ac','#0d8594'],EMA:['#c94690'],ICHI:['#be303e','#345fbd','#138565','#b88003'],FIB:['#7450bd','#886020','#00818d']}
+ const layers=top.flatMap(k=>overlays[k].map((key,j)=>({key,color:palette[k][j]})).filter((_,j)=>k!=='MA'||lines[j]))
+ for(const {key} of layers)for(const v of b)if(v[key]!=null){max=Math.max(max,v[key]);min=Math.min(min,v[key])}
  for(const p of pins){max=Math.max(max,p.spot);min=Math.min(min,p.spot)}
- const margin=Math.max(.5,(max-min)*.08),m=Math.max(.1,...b.flatMap(v=>v.slice(10,13).map(Math.abs)))*1.09
+ const margin=Math.max(.02,(max-min)*.08)
  function pane(idx,low,high,ticks){
- const t=cuts[idx]+25+(idx===0&&pins.length?28:0)+(idx===3?22:0),bt=cuts[idx+1]-7-(idx===3?22:0),y=a=>bt-(bt-t)*(a-low)/(high-low)
+ const t=cuts[idx]+23+(idx===0&&pins.length?28:0),bt=cuts[idx+1]-7,y=a=>bt-(bt-t)*(a-low)/(high-low)
  stroke(0,cuts[idx],w,cuts[idx],'#d4dce7')
- ticks.forEach(a=>{stroke(l,y(a),r,y(a),'#e5ebf0');label(idx===0||idx===3?a.toFixed(2):a,r+6,y(a)+4)})
+ ticks.forEach(a=>{stroke(l,y(a),r,y(a),'#e5ebf0');label(idx===0||!Number.isInteger(a)?a.toFixed(2):a,r+6,y(a)+4,col,'left',11)})
  return y}
  let py=pane(0,min-margin,max+margin,Array.from({length:5},(_,i)=>min+(max-min)*i/4))
- let ry=pane(1,0,100,[30,50,70]),sy=pane(2,0,100,[20,80]),my=pane(3,-m,m,[-m,0,m])
- label('MA',l,17);ma.forEach((c,k)=>{if(lines[k]){curve(4+k,py,c);label((compact?'':[10,20,200][k]+' ')+(z[4+k]?.toFixed(2)??'—'),l+30+k*(compact?71:106),17,c)}})
- label('RSI 21',l,cuts[1]+17);label(z[7].toFixed(2),l+62,cuts[1]+17,purple);curve(7,ry,purple)
- label('SNLCSL',l,cuts[2]+17);label('紅 '+z[8].toFixed(2),l+65,cuts[2]+17,dn);label('綠 '+z[9].toFixed(2),l+145,cuts[2]+17,up)
- const bw=Math.max(.8,width/n*.83)
- b.forEach((v,i)=>{
-  for(const [top,bot,color] of [[100,v[15],'#77d9a0'],[v[15],v[14],'#ffdd79'],[v[14],0,v[14]>=v[8]?'#f46067':'#ffabb1']]){
-   if(top>bot){ctx.fillStyle=color;ctx.fillRect(x(i)-bw/2,sy(top),bw,sy(bot)-sy(top))}
-  }
+ if(top.includes('ICHI'))b.forEach((v,i)=>{
+  if(v.B!=null){ctx.fillStyle=v.A>v.B?'#00975925':'#e5364625';ctx.fillRect(x(i)-width/n/2,py(v.A),width/n+0.3,py(v.B)-py(v.A))}
  })
- for(let level of [20,50,80])stroke(l,sy(level),r,sy(level),'#60748a55')
- curve(8,sy,'#c3152b');curve(9,sy,'#007a38')
- function triangle(i,y,dir,c){
-  const X=x(i),a=Math.min(5,Math.max(2,width/n*.48))
-  ctx.beginPath();ctx.moveTo(X,y-dir*a);ctx.lineTo(X-a,y+dir*a);ctx.lineTo(X+a,y+dir*a);ctx.closePath()
-  ctx.fillStyle=c;ctx.fill();ctx.strokeStyle='#533d30';ctx.lineWidth=.65;ctx.stroke()
- }
- b.forEach((v,i)=>{
-  if(v[16])triangle(i,v[16]>0?sy(0)-5:sy(100)+5,v[16],v[16]>0?'#ff1229':'#00d363')
-  if(v[17])triangle(i,sy(0)-(v[16]===1?16:5),1,'#ffdf00')
+ layers.forEach(({key,color},i)=>{
+  curve(key,py,color)
+  const space=width/layers.length
+  ctx.font='11px monospace';ctx.textAlign='left';ctx.fillStyle=color
+  ctx.fillText(key+(space>85?' '+(z[key]?.toFixed(2)??'—'):''),l+space*i,16,space-2)
  })
- label('MACDG',l,cuts[3]+17);label('DIF '+z[10].toFixed(2),l+53,cuts[3]+17,'#1867cd');label('DEA '+z[11].toFixed(2),l+137,cuts[3]+17,ma[0]);label(z[13],l+220,cuts[3]+17,purple)
- let size=Math.max(1,Math.min(16,width/n*.67))
- b.forEach((v,i)=>{let c=v[3]>=v[0]?up:dn;stroke(x(i),py(v[1]),x(i),py(v[2]),c);ctx.fillStyle=c;ctx.fillRect(x(i)-size/2,py(Math.max(v[0],v[3])),size,Math.max(1,Math.abs(py(v[0])-py(v[3]))));ctx.fillStyle=v[12]>=0?'#238c78':'#a34359';ctx.fillRect(x(i)-size/2,my(0),size,my(v[12])-my(0))
+ const size=Math.max(1,Math.min(16,width/n*.67))
+ b.forEach((v,i)=>{let c=v[3]>=v[0]?up:dn;stroke(x(i),py(v[1]),x(i),py(v[2]),c);ctx.fillStyle=c;ctx.fillRect(x(i)-size/2,py(Math.max(v[0],v[3])),size,Math.max(1,Math.abs(py(v[0])-py(v[3]))))})
+ lower.forEach((k,j)=>{
+  const idx=j+1,keys=studyKeys[k],m=Math.max(.01,...b.flatMap(v=>keys.map(f=>Math.abs(v[f]??0))))*1.08
+  const limits=k==='MACD'?[-m,m,[-m,0,m]]:k==='ATR'?[0,m,[0,m]]:k==='RCI'?[-100,100,[-80,0,80]]:[0,100,k==='KD'?[20,50,80]:[30,50,70]]
+  const y=pane(idx,...limits)
+  if(k==='MACD')b.forEach((v,i)=>{ctx.fillStyle=v.HIST>=0?'#238c78':'#a34359';ctx.fillRect(x(i)-size/2,y(0),size,y(v.HIST)-y(0))})
+  keys.slice(0,2).forEach((f,i)=>curve(f,y,keys.length===1?purple:i?ma[0]:ma[1]))
+  ctx.fillStyle=col;ctx.font='11px monospace';ctx.textAlign='left';ctx.fillText(k+' '+freeStudies[k][3]+'   '+studyRead(k,z),l,cuts[idx]+16,w-18)
  })
- curve(10,my,'#1867cd');curve(11,my,ma[0])
+
+
  ctx.setLineDash([4,4])
  if(hover>=0){stroke(x(now),22,x(now),H,'#afbad0');stroke(l,py(z[3]),r,py(z[3]),'#afbad0')}
  ctx.setLineDash([]);ctx.fillStyle=z[3]>=z[0]?up:dn;ctx.fillRect(r,py(z[3])-10,65,20);label(z[3].toFixed(2),r+32,py(z[3])+4,'#ffffff','center')
- // Keep labels separate from DIF/DEA. The tick stays on the exact candle.
- const marks=[],used=[-100,-100]
- b.forEach((v,i)=>{
-  const tag=v[13]
-  if(!tag)return
-  const buy=tag.startsWith('生')||tag==='⬆',row=buy?1:0,
-   c=tag.endsWith('假')?'#995800':buy?'#007546':'#c52238',
-   X=x(i),Y=buy?H-12:cuts[3]+33
-  marks.push(time(start+i)+' '+tag)
-  stroke(X,Y+(buy?-10:9),X,Y+(buy?-15:14),c,2)
-  ctx.font='bold 13px system-ui,sans-serif'
-  const text=tag==='⬆'?'↑':tag==='⬇'?'↓':translateUI(tag)
-  const half=ctx.measureText(text).width/2+3
-  let center=Math.max(l+half,Math.min(r-half,X))
-  if(center-half<used[row]){center=used[row]+half}
-  if(center+half>r||center-X>half+1&&i>0)return
-  used[row]=center+half+1
-  ctx.fillStyle=tag.endsWith('假')?'#fff1d4':buy?'#def7eb':'#ffe6e9'
-  ctx.fillRect(center-half,Y-9,half*2,18)
-  ctx.fillStyle=c;ctx.textAlign='center';ctx.fillText(text,center,Y+5)
- })
- const signalList=$('macSignals')
- if(signalList){
-  const summary=translateUI(marks.join('　'))
-  signalList.hidden=!marks.length
-  if(signalList.textContent!==summary)signalList.textContent=summary
- }
+
  // A fill belongs to the minute boundary, not the next candle's close.
  if(pins.length){
   const tags=pins.map(p=>{
