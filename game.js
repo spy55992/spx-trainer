@@ -327,7 +327,7 @@ async function enterMarket(){
  key=nextKey
  memory.clear();state=getPlayer(roster.active);selected=null;replay=[];pending=null
  $('assetName').textContent=ticker
- $('brandName').textContent='股市預言家'
+
  $('marketButton').textContent=marketLabel()+' ▾'
  await load()
 }
@@ -391,7 +391,7 @@ function addPlayer(){
 async function switchPlayer(i){
  if(busy||!roster.names[i]||i===roster.active)return
  pauseClock();stopReplay();save();$('modal').close()
- pendingTrial=null;roster.active=i;state=getPlayer(i);selected=null;replay=[];lines=[true,true,true];checkIn();save()
+ pendingTrial=null;roster.active=i;state=getPlayer(i);selected=null;replay=[];lines=[true,true,true];syncSkin();checkIn();save()
  window.scrollTo(0,0);await load()
 }
 function settings(){
@@ -453,7 +453,7 @@ function monthCalendar(){
 }
 function monthFinish(r,sparks){
  const m=monthScore(),perfect=m.wins===m.total
- dialog(marketLabel(),'<div class="prize finalCard '+(perfect?'won':'even')+'">'+sparks+'<h2 class="keepText">'+(perfect?flavor('🏆 全月全勝！','🏆 全月全胜！','🏆 Perfect month!'):flavor('月份挑戰完成！','月份挑战完成！','Month complete!'))+'</h2><strong>'+m.percent+'</strong><p>'+monthLine(m)+'</p><small>'+r.date+' · '+names[r.choice]+' · '+signed(r.pnl)+'</small></div>'+
+ dialog(marketLabel(),skinNotice()+'<div class="prize finalCard '+(perfect?'won':'even')+'">'+sparks+'<h2 class="keepText">'+(perfect?flavor('🏆 全月全勝！','🏆 全月全胜！','🏆 Perfect month!'):flavor('月份挑戰完成！','月份挑战完成！','Month complete!'))+'</h2><strong>'+m.percent+'</strong><p>'+monthLine(m)+'</p><small>'+r.date+' · '+names[r.choice]+' · '+signed(r.pnl)+'</small></div>'+
  '<div class="totals keepText">'+[[flavor('賺錢','盈利','Wins'),m.wins],[flavor('蝕錢','亏损','Losses'),m.lost],[flavor('打和','打平','Flat'),m.flat],[flavor('觀望','观望','Skipped'),m.skip]].map(([k,n])=>'<div><small>'+k+'</small><b>'+n+'</b></div>').join('')+'</div>'+
  monthCalendar()+'<p class="keepText">'+flavor('全月盈虧（只供參考）','全月盈亏（仅供参考）','Net P&L (for reference)')+' '+signed(m.net)+'</p><p class="risk">'+warning+'</p>'+recapButtons()+tipButton()+'<div class="resultNav"><button onclick="dismissResult()">睇返走勢</button><button class="primary keepText" onclick="continueGame()">'+flavor('再挑戰','再挑战','Play again')+'</button></div>')
 }
@@ -491,7 +491,7 @@ function finishCard(r,sparks,title){
  const v=level(),a=statsFor(state.log.filter(x=>x.session===state.session))
  const won=passed()
  const items=[['交易日',a.days+' 日'],['有買賣 / 觀望',a.traded+' / '+a.skipped+' 日'],['單日最多賺',a.high?signed(a.high):'未有盈利'],['單日最多蝕',a.low?signed(a.low):'未有虧損'],['最長持倉',a.longest==null?'—':a.longest+' 分鐘'],['最短持倉',a.shortest==null?'—':a.shortest+' 分鐘']]
- dialog('第 '+state.session+' 局 · '+v.label+' · '+marketLabel()+' · '+dayKey(),'<div class="prize finalCard '+(won?'won':'lost')+'">'+sparks+'<h2>'+(won?'🏆 成功通關！':'今局完結，抖一抖！')+'</h2><small>最後一鋪 '+names[r.choice]+' · '+signed(r.pnl)+'</small><br><b>'+usd(v.cash)+' → '+usd(state.cash)+'</b><p>'+(won?title+' 目標 '+usd(v.goal)+' 已完成。':'結餘少過 $700，成績已保存。')+'</p></div>'+
+ dialog('第 '+state.session+' 局 · '+v.label+' · '+marketLabel()+' · '+dayKey(),skinNotice()+'<div class="prize finalCard '+(won?'won':'lost')+'">'+sparks+'<h2>'+(won?'🏆 成功通關！':'今局完結，抖一抖！')+'</h2><small>最後一鋪 '+names[r.choice]+' · '+signed(r.pnl)+'</small><br><b>'+usd(v.cash)+' → '+usd(state.cash)+'</b><p>'+(won?title+' 目標 '+usd(v.goal)+' 已完成。':'結餘少過 $700，成績已保存。')+'</p></div>'+
  '<div class="totals">'+items.map(([k,n])=>'<div><small>'+k+'</small><b>'+n+'</b></div>').join('')+'</div>'+
  '<p class="risk">'+warning+'</p>'+recapButtons()+tipButton()+'<div class="resultNav"><button onclick="dismissResult()">睇返走勢</button><button class="primary" onclick="continueGame()">再揀難度</button></div>')
 }
@@ -639,7 +639,7 @@ function answer(choice){
  state.entryStudies=studies().slice()
  state.cash=cash+trade.pnl
  state.log.push({date:dayKey(),monthTotal:month?state.deck.length:undefined,level:state.level,horizon:windowMinutes,session,round:state.round,num:state.i,tp:state.tp,sl:state.sl,choice,...trade,ok:trade.pnl>0,h:state.h,before:cash,after:state.cash})
- state.done=true;save();render();soundtrack.resultSound(.32)
+ state.done=true;recordArea();save();render();soundtrack.resultSound(.32)
  $('qnum').scrollIntoView?.({block:'start'});if(state.log.at(-1).choice!==2||finished()){outcome();moneyRain()}
 }
 async function nextQuestion(){
@@ -1081,11 +1081,125 @@ function studyRead(k,z){
 }
 
 
+const skinNames=[
+ ['01','金融大亨','金融大亨','Wall Street'],
+ ['04','復古像素','复古像素','Pixel City'],
+ ['05','霓虹香港','霓虹香港','Neon Hong Kong']
+]
+function visualPrefs(){
+ roster.visuals??={}
+ return roster.visuals[roster.active]??={areas:[],selected:0,heights:{}}
+}
+function skinIndex(){
+ const v=visualPrefs()
+ return skinNames[v.selected]&&v.selected<=v.areas.length?v.selected:0
+}
+function skinTitle(i){const [code,...names]=skinNames[i];return code+' · '+flavor(...names)}
+function markArea(symbol){
+ const v=visualPrefs()
+ if(v.areas.includes(symbol))return 0
+ v.areas.push(symbol)
+ return v.areas.length<3?v.areas.length:0
+}
+function migrateAreas(){
+ const v=visualPrefs()
+ if(v.migrated)return
+ try{
+  for(let j=0;j<localStorage.length;j++){
+   const k=localStorage.key(j)
+   if(!k?.startsWith(baseKey))continue
+   const m=k.slice(baseKey.length).match(/^(?:\.(market|first20)\.(?:base|futu)\.([A-Z0-9]+)\.(random|\d{4}-\d\d))?(?:\.P(\d+))?$/)
+   if(!m||(m[4]?Number(m[4])-1:0)!==roster.active)continue
+   const log=read(k)?.log||[]
+   if(log.some(r=>m[1]==='first20'?r.monthTotal>0&&r.num===r.monthTotal-1:r.after>=(levels[r.level]||levels[3]).goal))markArea(m[2]||'SPX')
+  }
+  v.migrated=true;write(rosterKey,roster)
+ }catch{}
+}
+function syncSkin(){
+ migrateAreas()
+ if(document.body)document.body.dataset.skin=skinNames[skinIndex()][0]
+ const btn=$('skinQuick')
+ if(btn)btn.textContent='🎨 '+skinNames[skinIndex()][0]
+}
+function skinMenu(){
+ if(state.position&&running){pauseClock();paintPosition()}
+ const v=visualPrefs()
+ const html='<div class="keepText wardrobe"><p>'+flavor('每完成一個新戰區，解鎖一款外觀。普通模式達標或完成月份挑戰，每個代號只計一次。','每完成一个新战区，解锁一款外观。普通模式达标或完成月份挑战，每个代码只计一次。','Unlock a look per new symbol. Reach a cash goal or finish a month. Each symbol counts once.')+'</p><b>'+flavor('已完成','已完成','Cleared')+' · '+(v.areas.map(safeLabel).join(' / ')||'0')+'</b>'+
+ skinNames.map(([code],i)=>'<button data-skin="'+code+'" '+(i>v.areas.length?'disabled':'')+' onclick="wearSkin('+i+')"><strong>'+skinTitle(i)+'</strong><small>'+(i===skinIndex()?'✓ '+flavor('使用中','使用中','Active'):i>v.areas.length?'🔒 '+v.areas.length+'/'+i:flavor('換上','换上','Apply'))+'</small></button>').join('')+
+ '<p>'+flavor('上下拖動圖表分隔線調整高度。','上下拖动图表分隔线调整高度。','Drag chart dividers vertically to resize.')+'</p><button class="resetChart" onclick="resetHeights()">'+flavor('還原圖表高度','还原图表高度','Reset panel heights')+'</button></div>'
+ sheet(flavor('交易畫面','交易画面','Chart themes'),html)
+}
+function wearSkin(i){
+ if(!Number.isInteger(i)||!skinNames[i]||i>visualPrefs().areas.length)return
+ visualPrefs().selected=i;write(rosterKey,roster);syncSkin();$('lbSheet').close();draw()
+}
+function recordArea(){
+ const unlock=month?monthEnd():passed()
+ state.skinUnlock=unlock?markArea(ticker):0
+}
+function skinNotice(){
+ const i=state.skinUnlock
+ return i?'<button class="keepText skinNotice" onclick="skinMenu()">🎁 '+flavor('解鎖','解锁','Unlocked')+' '+skinTitle(i)+' ›</button>':''
+}
+let dragPane=null,paneModel=null
+function layoutCuts(H,lower){
+ const key=lower.join('|'),cuts=[0],n=lower.length,stored=visualPrefs().heights[key]
+ const unit=Math.min(56,H/(n+2)),min=i=>i===0?unit*2:unit
+ for(let i=1;i<=n;i++){
+  const y=(stored?.[i-1]??((i+1)/(n+2)))*H
+  cuts.push(Math.max(cuts[i-1]+min(i-1),Math.min(y,H-unit*(n-i+1))))
+ }
+ cuts.push(H)
+ paneModel={H,key,cuts,min}
+ for(let i=1;i<=3;i++){
+  const el=$('split'+i)
+  if(!el)continue
+  el.hidden=i>n
+  if(i<=n){
+   el.style.top=cuts[i]+'px'
+   el.setAttribute?.('aria-label',lower[i-1]+' ↕')
+   el.setAttribute?.('aria-valuenow',Math.round(100*cuts[i]/H))
+  }
+ }
+ return cuts
+}
+function resizePane(i,target){
+ const {H,key,cuts,min}=paneModel
+ if(i<1||i>=cuts.length-1)return
+ cuts[i]=Math.max(cuts[i-1]+min(i-1),Math.min(target,cuts[i+1]-min(i)))
+ visualPrefs().heights[key]=cuts.slice(1,-1).map(y=>y/H)
+ draw()
+}
+function resetHeights(){visualPrefs().heights={};write(rosterKey,roster);$('lbSheet').close();draw()}
+for(let i=1;i<=3;i++){
+ const el=$('split'+i)
+ if(!el)continue
+ el.onpointerdown=e=>{
+  if(!paneModel||dragPane||e.button!==0)return
+  e.preventDefault();hover=-1;el.setPointerCapture(e.pointerId)
+  dragPane={i,id:e.pointerId,y:e.clientY,at:paneModel.cuts[i],key:paneModel.key}
+ }
+ el.onpointermove=e=>{
+  const a=dragPane
+  if(a&&a.i===i&&a.id===e.pointerId&&a.key===paneModel.key)resizePane(i,a.at+e.clientY-a.y)
+ }
+ el.onlostpointercapture=el.onpointerup=el.onpointercancel=e=>{
+  if(dragPane?.id===e.pointerId){dragPane=null;write(rosterKey,roster)}
+ }
+ el.onkeydown=e=>{
+  if(!['ArrowUp','ArrowDown'].includes(e.key))return
+  e.preventDefault();resizePane(i,paneModel.cuts[i]+(e.key==='ArrowUp'?-10:10));write(rosterKey,roster)
+ }
+}
+
+
 function draw(){
  if(busy||!today)return
+ const night=skinIndex()===2,pixel=skinIndex()===1,chartMA=night?['#ffae35','#28d9ff','#e19cff']:ma
  const all=bars(),n=span||all.length;bump()
  function bump(){start=Math.max(0,Math.min(start,all.length-n));$('pan').hidden=n===all.length;$('pan').max=all.length-n;$('pan').value=start}
- const b=enrichStudies(all,view===0?[]:prev).slice(start,start+n),w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(devicePixelRatio||1,2),compact=w<610,l=12,r=w-67,width=r-l,x=i=>l+width*(i+.5)/n,now=hover>=0&&hover<n?hover:n-1,z=b[now],end=all.at(-1),col='#556478',up='#009759',dn='#e53646',purple='#7545cc'
+ const b=enrichStudies(all,view===0?[]:prev).slice(start,start+n),w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(devicePixelRatio||1,2),compact=w<610,l=12,r=w-67,width=r-l,x=i=>l+width*(i+.5)/n,now=hover>=0&&hover<n?hover:n-1,z=b[now],end=all.at(-1),col=night?'#b4ecff':'#495468',up=night?'#22edac':'#009759',dn=night?'#ff506d':'#e53646',purple=night?'#ee7eff':'#7545cc'
  cv.width=w*dpr;cv.height=h*dpr;ctx.scale(dpr,dpr)
  function stroke(a,b,c,d,color,weight=1){ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke()}
  function label(t,X,Y,color=col,align='left',size=12){ctx.fillStyle=color;ctx.font='500 '+size+'px ui-monospace,Consolas,monospace';ctx.textAlign=align;ctx.fillText(translateUI(t),X,Y)}
@@ -1095,16 +1209,16 @@ function draw(){
  $('range').textContent=time(start)+' – '+time(start+n)+' ET · '+n+' 根'
  $('readout').textContent=time(start+now)+'  '+['開','高','低','收'].map((t,k)=>t+z[k].toFixed(2)).join(' ')
  const top=studies().filter(k=>overlays[k]),lower=studies().filter(k=>!overlays[k])
- const H=h-24,sub=H/(lower.length+2),cuts=[0,...Array.from({length:lower.length+1},(_,i)=>H-sub*(lower.length-i))],jumps=[1,2,5,10,15,30,60,90,120,180].find(k=>n/k<=width/55)||240
+ const H=h-24,sub=H/(lower.length+2),cuts=layoutCuts(H,lower),jumps=[1,2,5,10,15,30,60,90,120,180].find(k=>n/k<=width/55)||240
  const pins=tradeMarkers().filter(p=>p.at>=start&&p.at<=start+n)
  const entryX=x(count()-.5-start),exitX=x(count()+reviewMinutes()-.5-start)
  if(view===3){
   const left=Math.max(l,entryX),right=Math.min(r,exitX)
   if(right>left){ctx.fillStyle='#7453d51a';ctx.fillRect(left,22,right-left,H-22)}
  }
- for(let i=0;i<n;i++)if((start+i)%jumps===0){stroke(x(i),0,x(i),H,'#eef1f5');label(time(i+start),x(i),h-6,col,i===0?'left':'center')}
+ for(let i=0;i<n;i++)if((start+i)%jumps===0){stroke(x(i),0,x(i),H,night?'#10304a':pixel?'#eae2d3':'#eceae1');label(time(i+start),x(i),h-6,col,i===0?'left':'center')}
  let max=Math.max(...b.map(v=>v[1])),min=Math.min(...b.map(v=>v[2]))
- const palette={MA:ma,BOLL:['#0d8594','#3760ac','#0d8594'],EMA:['#c94690'],ICHI:['#be303e','#345fbd','#138565','#b88003'],FIB:['#7450bd','#886020','#00818d']}
+ const palette={MA:chartMA,BOLL:['#0d8594','#3760ac','#0d8594'],EMA:[night?'#ff86cd':'#c94690'],ICHI:['#be303e','#345fbd','#138565','#b88003'],FIB:['#7450bd','#886020','#00818d']}
  const layers=top.flatMap(k=>overlays[k].map((key,j)=>({key,color:palette[k][j]})).filter((_,j)=>k!=='MA'||lines[j]))
  for(const {key} of layers)for(const v of b)if(v[key]!=null){max=Math.max(max,v[key]);min=Math.min(min,v[key])}
  for(const p of pins){max=Math.max(max,p.spot);min=Math.min(min,p.spot)}
@@ -1112,8 +1226,8 @@ function draw(){
  function pane(idx,low,high,ticks){
  const gap=lower[idx-1]==="MACDG"?Math.min(14,Math.max(0,(sub-48)/2)):0
  const t=cuts[idx]+23+gap+(idx===0&&pins.length?28:0),bt=cuts[idx+1]-7-gap,y=a=>bt-(bt-t)*(a-low)/(high-low)
- stroke(0,cuts[idx],w,cuts[idx],'#d4dce7')
- ticks.forEach(a=>{stroke(l,y(a),r,y(a),'#e5ebf0');label(idx===0||!Number.isInteger(a)?a.toFixed(2):a,r+6,y(a)+4,col,'left',11)})
+ stroke(0,cuts[idx],w,cuts[idx],night?'#1ecae4':'#d4dce7')
+ ticks.forEach(a=>{stroke(l,y(a),r,y(a),night?'#144260':'#e5e4da');label(idx===0||!Number.isInteger(a)?a.toFixed(2):a,r+6,y(a)+4,col,'left',11)})
  return y}
  let py=pane(0,min-margin,max+margin,Array.from({length:5},(_,i)=>min+(max-min)*i/4))
  if(top.includes('ICHI'))b.forEach((v,i)=>{
@@ -1148,15 +1262,15 @@ function draw(){
     ctx.fillStyle=color;ctx.textAlign='center';ctx.fillText(txt,X,Y+4,half*2)
    })
   }
-  if(k==='MACD'||k==='MACDG')b.forEach((v,i)=>{ctx.fillStyle=v.HIST>=0?'#238c78':'#a34359';ctx.fillRect(x(i)-size/2,y(0),size,y(v.HIST)-y(0))})
-  keys.slice(0,2).forEach((f,i)=>curve(f,y,keys.length===1?purple:i?ma[0]:ma[1]))
+  if(k==='MACD'||k==='MACDG')b.forEach((v,i)=>{ctx.fillStyle=v.HIST>=0?up:dn;ctx.fillRect(x(i)-size/2,y(0),size,y(v.HIST)-y(0))})
+  keys.slice(0,2).forEach((f,i)=>curve(f,y,keys.length===1?purple:i?chartMA[0]:chartMA[1]))
   ctx.fillStyle=col;ctx.font='11px monospace';ctx.textAlign='left';ctx.fillText(k+' '+(freeStudies[k]?.[3]||'')+'   '+studyRead(k,z),l,cuts[idx]+16,w-18)
  })
 
 
  ctx.setLineDash([4,4])
  if(hover>=0){stroke(x(now),22,x(now),H,'#afbad0');stroke(l,py(z[3]),r,py(z[3]),'#afbad0')}
- ctx.setLineDash([]);ctx.fillStyle=z[3]>=z[0]?up:dn;ctx.fillRect(r,py(z[3])-10,65,20);label(z[3].toFixed(2),r+32,py(z[3])+4,'#ffffff','center')
+ ctx.setLineDash([]);ctx.fillStyle=z[3]>=z[0]?'#007b55':'#bd2842';ctx.fillRect(r,py(z[3])-10,65,20);label(z[3].toFixed(2),r+32,py(z[3])+4,'#ffffff','center')
 
  // A fill belongs to the minute boundary, not the next candle's close.
  if(pins.length){
@@ -1186,7 +1300,7 @@ function draw(){
  }
  hit={l,width,n}
 }
-cv.onpointermove=cv.onpointerdown=e=>{if(!hit)return;hover=Math.min(hit.n-1,Math.max(0,Math.floor((e.clientX-cv.getBoundingClientRect().left-hit.l)*hit.n/hit.width)));draw()}
+cv.onpointermove=cv.onpointerdown=e=>{if(!hit||dragPane)return;hover=Math.min(hit.n-1,Math.max(0,Math.floor((e.clientX-cv.getBoundingClientRect().left-hit.l)*hit.n/hit.width)));draw()}
 cv.onpointerleave=()=>{hover=-1;draw()}
 window.onresize=()=>{draw();if(state.position)fitTradingView()}
 // The controller only prices the current completed minute until settlement.
@@ -1273,7 +1387,7 @@ function settle(){
  const reason=p.minutes>=liveLimit()?time(cutoff())+' 平倉':pnl>0?'止賺賣出':pnl<0?'止蝕賣出':'平手賣出'
  state.cash+=pnl
  state.log.push({...p,live:true,date:dayKey(),monthTotal:month?state.deck.length:undefined,level:state.level,reason,pnl,before,after:state.cash,ok:pnl>0,cents:q.price,exit:q.spot,session:state.session,round:state.round,h:state.h,num:state.i,horizon:liveLimit()})
- state.position=null;state.done=true;save();render();soundtrack.resultSound(0)
+ state.position=null;state.done=true;recordArea();save();render();soundtrack.resultSound(0)
  $('qnum').scrollIntoView?.({block:'start'});if(state.log.at(-1).choice!==2||finished()){outcome();moneyRain()}
 }
 function debrief(r){
@@ -1474,6 +1588,7 @@ function guestName(n){return /^玩家 \d+$/.test(n)?safeLabel(n):'<span class="k
 function safeLabel(value){return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
 function regionOf(i){const code=guest(i).region;return code?'<span data-geocode="'+code+'">'+regionName(code)+'</span> · '+code:'未選地區'}
 function updateBadge(){
+ syncSkin()
  checkIn();rewardBadge()
  const i=roster.active,k=guest().skin
  $('star').innerHTML=modelArt(k,false)

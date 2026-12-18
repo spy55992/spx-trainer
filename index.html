@@ -353,6 +353,80 @@ body:has(#lobby[open]){overflow:hidden}
 #indicatorPanel section{margin:7px 0}
 #indicatorPanel footer{z-index:2}
 @media(max-height:520px) and (orientation:landscape){#dailyGift{font-size:11px}}
+[data-skin="01"]{--ink:#083c34;--ink2:#125844;--trim:#e8bb5e;--gold:#ffe3a0;--paper:#fffcf2;--page:#e9eee5;--radius:11px;--tile:repeating-linear-gradient(125deg,#ffffff09 0 1px,transparent 1px 8px)}
+[data-skin="04"]{--ink:#301b56;--ink2:#60399a;--trim:#ffb667;--gold:#ffea99;--paper:#fff9eb;--page:#efe8ff;--radius:2px;--tile:repeating-linear-gradient(0deg,#10002a1f 0 2px,transparent 2px 5px);font-family:Consolas,'Microsoft JhengHei',monospace}
+[data-skin="05"]{--ink:#07102a;--ink2:#152652;--trim:#1fe9ff;--gold:#8cfbff;--paper:#061729;--page:#050c20;--radius:6px;--tile:repeating-linear-gradient(120deg,#427dff18 0 2px,transparent 2px 14px)}
+body[data-skin]{background:var(--page);--a:var(--ink2)}
+body[data-skin] header,.wardrobe button[data-skin],body[data-skin] #challenge,body[data-skin] .wallet,body[data-skin] #hud .round{background:var(--tile),linear-gradient(110deg,var(--ink),var(--ink2),var(--ink));color:white;border:1px solid var(--trim);box-shadow:inset 0 -2px 0 #0003}
+body[data-skin] header{padding:5px 10px;gap:6px;border-width:0 0 2px;justify-content:space-between}
+header .brand,header:before{display:none!important}
+body[data-skin] header :is(button,#marketButton,.languagePicker),body[data-skin] #liveBar .controls button:not(.sell){background:var(--ink);color:var(--gold);border:1px solid var(--trim);border-radius:var(--radius);margin:0;width:auto;min-height:35px;box-shadow:none}
+header #marketButton{flex:1;max-width:230px;font-weight:bold;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;padding:3px 6px}
+header #skinQuick{padding:3px 7px;font-weight:bold}
+body[data-skin] :is(.board,aside,#hud,#challenge,.wallet,.primary,#dock button,#tabs button){border-radius:var(--radius)}
+body[data-skin] .board{border:2px solid var(--ink2);box-shadow:0 3px 0 var(--trim)}
+body[data-skin] #challenge{border-radius:0;color:var(--gold)}
+body[data-skin] :is(.wallet h2,.wallet small,#hud .round strong,#hud .round span){color:var(--gold)}
+body[data-skin] :is(#dock,.board .row.action){background:var(--ink);color:white}
+body[data-skin] :is(.primary,#tabs .on,#dock .primary){background:linear-gradient(var(--ink2),var(--ink));border:1px solid var(--trim);color:#fff;box-shadow:0 2px 0 var(--ink)}
+body[data-skin] :is(#more,#dock .primary,.skinNotice){background:linear-gradient(#fff3bd,#ffbd53);color:#37200b;text-shadow:none;border:1px solid #ffda76;font-weight:800}
+body[data-skin] #tools button:first-child{color:var(--ink2)}
+body[data-skin] .track>div{background:var(--trim)}
+body[data-skin] .board nav,body[data-skin] #tools,body[data-skin] .board .bottom,.chartFrame{background:var(--paper)}
+body[data-skin="04"] .board{box-shadow:3px 3px 0 #dd82cb;outline:1px solid #361947}
+body[data-skin="04"] :is(#dock button,#more,#tabs .on){box-shadow:2px 2px 0 #b0609e;border-radius:1px;font-weight:900}
+body[data-skin="05"] :is(header,#challenge,.board,#dock){border-color:#26daf7;box-shadow:0 0 9px #12ccff70,inset 0 -2px #ef45cc}
+body[data-skin="05"] :is(#tools,#tools button:first-child,.board nav,#range,#readout,#quote,.board nav h1,.board nav h1 small,.foot,main>.risk){color:#c6f6ff}
+body[data-skin="05"] :is(#more,#dock .primary){background:#40134e;color:#fff;border:2px solid #ff57da;box-shadow:0 0 7px #ff42dd88}
+body[data-skin="05"] #quote .up{color:#49f5ad}
+body[data-skin="05"] #quote .dn{color:#ff7286}
+body[data-skin="05"] #tools button:not(:first-child){background:#fff}
+body[data-skin="05"] #hud .round{color:white}
+body[data-skin="05"] #challenge .track{background:#343876}
+.wardrobe button[data-skin]{display:flex;align-items:center;justify-content:space-between;width:100%;padding:20px 12px;margin:10px 0;border-radius:var(--radius);color:var(--gold)}
+.wardrobe button[data-skin]:disabled{opacity:.8}
+.wardrobe button[data-skin] small{color:white}
+.wardrobe .resetChart,.skinNotice{width:100%;padding:10px}
+.chartFrame{position:relative}
+.chartGrip{position:absolute;left:0;right:0;transform:translateY(-50%);height:20px;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none;z-index:1}
+.chartGrip:before,.chartGrip:after{content:"";position:absolute;top:50%;background:var(--ink2)}
+.chartGrip:before{left:0;right:0;height:1px;opacity:.32}
+.chartGrip:after{left:50%;transform:translate(-50%,-50%);height:5px;width:42px;border-radius:12px;border:1px solid var(--trim)}
+.chartGrip:active:after,.chartGrip:focus-visible:after{background:var(--trim);height:9px}
+@media(max-width:800px){
+ body[data-skin] header{padding:3px 5px;gap:4px}
+ body[data-skin] header #marketButton{max-width:none;min-width:0;font-size:12px;flex:1}
+ body[data-skin] header .languagePicker{width:82px;font-size:12px;padding:0}
+ body[data-skin] header #skinQuick{font-size:12px}
+ body[data-skin] #chart{height:clamp(354px,calc(100dvh - 304px - env(safe-area-inset-bottom)),790px)}
+ body[data-skin] .board:has(#liveBar:not([hidden])) #chart{height:clamp(340px,calc(100dvh - 348px - env(safe-area-inset-bottom)),790px)}
+ body[data-skin]:has(#liveBar:not([hidden])) header #marketButton{display:none}
+ .lbLinks button{min-width:0}
+}
+@media(max-width:800px) and (max-height:720px){
+ body[data-skin] #chart{height:clamp(335px,calc(100dvh - 247px),490px)}
+ body[data-skin] .board:has(#liveBar:not([hidden])) #chart{height:clamp(335px,calc(100dvh - 310px),480px)}
+}
+[data-skin="01"]{--art:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 58'%3E%3Cpath fill='none' stroke='%23f7d47a' d='M0 54H240M0 50H60L80 30H160L180 50H240M120 0V29M95 2L108 29M70 4L97 29M45 7L89 29M145 2L132 29M170 4L143 29M195 7L151 29M80 53V35H160V53M86 36V51M92 36V51M98 36V51M104 36V51M110 36V51M116 36V51M122 36V51M128 36V51M134 36V51M140 36V51M146 36V51M152 36V51'/%3E%3C/svg%3E")}
+[data-skin="04"]{--art:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 58'%3E%3Ccircle cx='132' cy='33' r='24' fill='%23ff9069'/%3E%3Cpath fill='%23c669dd' d='M0 58V33H29V20H35V16H42V28H56V40H64V8H75V20H80V34H94V23H108V46H117V35H131V45H141V29H153V12H157V3H160V12H166V40H177V32H191V18H205V29H232V33H240V58Z'/%3E%3Cpath stroke='%23ffdf80' stroke-width='4' stroke-dasharray='4 4' d='M0 45H240M0 53H240M65 30H78M65 22H78M154 20H165'/%3E%3C/svg%3E")}
+[data-skin="05"]{--art:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 58'%3E%3Cpath fill='none' stroke='%2300edff' stroke-width='2' d='M0 55H240M0 46H20V24H42V47H60V15L70 3L80 15V47H91V29H100V42H118V11L139 25V48H188V14Q199 0 210 14V46H240M118 11L139 48L118 30L139 25M123 12V0M129 17V3'/%3E%3Ccircle stroke='%23ff43c4' stroke-width='3' fill='none' cx='163' cy='32' r='17'/%3E%3Cpath stroke='%23ff43c4' stroke-width='2' d='M163 15V49M146 32H180M151 20L175 44M151 44L175 20M10 51H230'/%3E%3C/svg%3E")}
+body[data-skin] header,.wardrobe button[data-skin],body[data-skin] .wallet{background-image:var(--tile),linear-gradient(90deg,var(--ink) 0%,transparent 72%,var(--ink)),var(--art),linear-gradient(110deg,var(--ink),var(--ink2));background-position:center,center,center bottom,center;background-size:auto,auto,auto 100%,auto;background-repeat:repeat,no-repeat,repeat-x,no-repeat}
+.wardrobe button[data-skin]{min-height:78px;text-shadow:0 1px 4px #000}
+.wardrobe button[data-skin] small,.wallet>div{background:var(--ink);padding:3px 6px;border-radius:var(--radius)}
+body[data-skin] #challenge .track div{background:var(--trim)}
+body[data-skin] #dock:not([hidden]){background:var(--ink);border-top:2px solid var(--trim)}
+body[data-skin="05"] #liveBar:not([hidden]){background:#07132b;color:#ecfaff;border-top:1px solid #24eaff}
+body[data-skin="05"] #liveBar :is(small,span){color:#cff6ff}
+body[data-skin="05"] #liveBar .up{color:#50f8c2}
+body[data-skin="05"] #liveBar .dn{color:#ff899a}
+body[data-skin="05"] .chartGrip:before{background:#31bde0}
+body[data-skin="05"] .chartGrip:after{background:#ad42c1}
+body[data-skin="04"] #dock button.primary{background:#5fe4d6;color:#142443}
+body[data-skin="04"] #challenge .track div{background:repeating-linear-gradient(90deg,#45e8cc 0 9px,#201e50 9px 11px)}
+body[data-skin] #tools button:first-child{min-height:28px}
+body[data-skin] header #skinQuick{min-width:50px}
+
+
 </style>
 <dialog id="indicatorPanel" class="keepText" aria-labelledby="pickTitle"></dialog>
 <dialog id="lobby" aria-label="股市預言家大廳">
@@ -363,13 +437,13 @@ body:has(#lobby[open]){overflow:hidden}
  <button class="cycle prevHero" aria-label="上一個角色" onclick="rotateHero(-1)">‹</button><button class="cycle nextHero" aria-label="下一個角色" onclick="rotateHero(1)">›</button>
  <div class="lbBottom"><button class="keepText" id="dailyGift" onclick="showGift()"></button>
  <button class="launch" id="launch" onclick="chooseStudies(true)">▶　遊客開始</button>
- <div class="lbLinks"><button onclick="editHero()">👤 角色</button><button onclick="showScores()">🏆 排行榜</button><button onclick="lobbyInfo('衣櫃','新衫設計中，遲啲再嚟！')">👕 衣櫃</button></div>
+ <div class="lbLinks"><button onclick="skinMenu()" aria-label="Theme">🎨</button><button onclick="editHero()">👤 角色</button><button onclick="showScores()">🏆 排行榜</button><button onclick="lobbyInfo('衣櫃','新衫設計中，遲啲再嚟！')">👕 衣櫃</button></div>
  <button class="signOptions" onclick="lobbyInfo('登入方式','而家可以用遊客身份玩，進度只儲存喺呢個瀏覽器。Google（Gmail）同微信登入稍後開放。')">Google ／ 微信登入　·　稍後開放</button>
  </div></div>
 </dialog>
 <dialog id="lbSheet" aria-labelledby="lbHeading"><div class="row"><h2 id="lbHeading"></h2><button onclick="document.getElementById('lbSheet').close()">返回</button></div><div id="lbBody"></div></dialog>
-<header><div class="brand"><svg viewBox="0 0 78 70" aria-hidden="true" stroke="#24204f" stroke-width="3" stroke-linejoin="round"><path fill="#ffb52e" d="M24 20 16 3 32 10 39 1 47 10 62 3 55 21Z"/><path fill="#ffc83e" d="M7 34Q11 15 27 19H51Q67 15 71 34L76 55Q75 73 60 64L49 54H29L18 64Q3 73 2 55Z"/><path fill="#fff4be" d="M7 32Q13 14 27 18H51Q65 14 71 32L74 48Q74 64 62 57L50 48H28L16 57Q4 64 4 48Z"/><rect x="25" y="25" width="28" height="18" rx="8" fill="#292154"/><path stroke="#66f8d6" stroke-linecap="round" d="M33 31v4m12-4v4"/><path stroke-width="4" d="M11 35h11m-5.5-5.5v11"/><circle cx="60" cy="39" r="3.4" fill="#f75080"/><circle cx="65" cy="30" r="3.4" fill="#5ce4c5"/></svg><div><b id="brandName">股市預言家</b> <span>末日期權大激鬥</span></div></div><select class="languagePicker" aria-label="Language / 語言 / 语言" onchange="setLanguage(this.value)"><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option><option value="en">English</option></select><button id="mobileMenu" aria-label="選單" aria-expanded="false" onclick="toggleMobile()">☰</button><div class="links"><b id="points"></b><button id="playerBtn" title="切換或新增玩家" onclick="profiles()">玩家 ID</button><button onclick="requestRound()">開新局</button><button onclick="historyView()">成績紀錄</button><button onclick="soundtrack.open()" aria-label="音樂及音效" title="音樂及音效">♫</button><button onclick="home()">大廳</button><button onclick="help()">玩法</button></div></header>
-<main><button id="marketButton" onclick="marketMenu()">戰區 · 月份挑戰 ▾</button>
+<header><button id="marketButton" onclick="marketMenu()">戰區 · 月份挑戰 ▾</button><button id="skinQuick" class="keepText" aria-label="Theme" onclick="skinMenu()">🎨 01</button><select class="languagePicker" aria-label="Language / 語言 / 语言" onchange="setLanguage(this.value)"><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option><option value="en">English</option></select><button id="mobileMenu" aria-label="選單" aria-expanded="false" onclick="toggleMobile()">☰</button><div class="links"><b id="points"></b><button id="playerBtn" title="切換或新增玩家" onclick="profiles()">玩家 ID</button><button onclick="requestRound()">開新局</button><button onclick="historyView()">成績紀錄</button><button onclick="soundtrack.open()" aria-label="音樂及音效" title="音樂及音效">♫</button><button onclick="home()">大廳</button><button onclick="help()">玩法</button></div></header>
+<main>
 <dialog id="marketUI" aria-label="戰區及月份">
 <h2>揀戰區</h2>
 <div class="marketFields"><label>玩法<select id="gamePick" onchange="viewRange()"><option value="month">月份挑戰</option><option value="random">隨機挑戰</option></select></label>
@@ -385,7 +459,7 @@ body:has(#lobby[open]){overflow:hidden}
 </details><button class="wide" onclick="document.getElementById('marketUI').close()">返回</button>
 </dialog>
 <div id="hud" aria-label="本局戰況"></div><div id="warn"></div><div class="grid"><section class="board"><div id="challenge"></div><div class="row action"><b id="qnum" aria-live="polite"></b><button id="alerts" hidden onclick="notifications(true)">市場快訊</button><button id="more" class="primary" onclick="hint()">＋5 根 K 棒</button></div><div id="liveBar" hidden></div><nav><div><h1><span id="assetName">標普 500</span> <small> · 1 分鐘</small></h1><div id="quote">載入行情中…</div></div><div class="tabs" id="tabs"></div></nav><div hidden id="windowNote" style="padding:7px 12px;background:#f1edff;color:#5147a6;font-size:14px"></div>
-<div class="tools" id="tools"></div><canvas id="chart" aria-label="一分鐘 K 線及自選指標"></canvas>
+<div class="tools" id="tools"></div><div class="chartFrame"><canvas id="chart" aria-label="一分鐘 K 線及自選指標"></canvas><div class="chartGrip" role="separator" tabindex="0" aria-orientation="horizontal" id="split1" hidden></div><div class="chartGrip" role="separator" tabindex="0" aria-orientation="horizontal" id="split2" hidden></div><div class="chartGrip" role="separator" tabindex="0" aria-orientation="horizontal" id="split3" hidden></div></div>
 <div class="row bottom"><span id="range"></span><div><button onclick="zoom(1)">放大 ＋</button> <button onclick="zoom(-1)">縮小 −</button> <button onclick="zoom(0)">全段</button></div></div><input hidden id="pan" type="range" min="0" aria-label="移動圖表時間" style="width:94%;margin:0 3% 12px;accent-color:#5147bb" oninput="start=+this.value;draw()"></section>
 <div id="homeSide"><aside id="side">準備題庫…</aside></div></div><p class="risk">股票市場瞬息萬變，請勿借錢炒股。</p><div class="foot">美東時間 ET　·　歷史分鐘數據　·　指標沿用 SPX Lab 5.9　·　模擬訓練用途</div></main>
 <dialog id="mixPanel" aria-label="音樂及音效">
@@ -404,4 +478,4 @@ body:has(#lobby[open]){overflow:hidden}
  <div class="bankRoll"><div class="bankNote"><div class="noteFace"><b>✦</b><em>$</em><b>✦</b></div><div class="noteFace reverse"><b>★</b><em>↗</em><b>★</b></div></div><strong id="sceneNote"></strong></div>
 </dialog>
 
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=daily-trial-v1"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=themes-v1"></script></html>
