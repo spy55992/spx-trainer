@@ -322,7 +322,7 @@ async function enterMarket(){
  if(p!==pending||!$('marketUI').open||busy)return
  if(state.level!=null)save()
  stopReplay();$('modal').close();$('levelPanel').close();$('marketUI').close()
- bank=nextBank;customDates=p.db?.dates||null;source=p.src;month=p.month;ticker=p.symbol
+ mode='';$('portal')?.close();bank=nextBank;customDates=p.db?.dates||null;source=p.src;month=p.month;ticker=p.symbol
  questions.splice(0,questions.length,...p.selected)
  key=nextKey
  memory.clear();state=getPlayer(roster.active);selected=null;replay=[];pending=null
@@ -373,6 +373,7 @@ function getPlayer(i){
 }
 let state=getPlayer(roster.active)
 function profiles(){
+ if(signedIn)return home()
  if(busy)return
  dialog('玩家檔案','<p>每個 ID 有獨立本金、進度、止賺止蝕及交易紀錄。只儲存喺本瀏覽器，任何使用此瀏覽器嘅人都可切換，清除網站資料會移除存檔。</p><div id="players"></div><form onsubmit="event.preventDefault();addPlayer()"><label>新玩家暱稱<input id="nickname" maxlength="16" required placeholder="輸入暱稱"></label><button class="primary">建立並切換</button></form>')
  roster.names.forEach((name,i)=>{
@@ -460,13 +461,14 @@ function monthFinish(r,sparks){
 
 
 const monthEnd=()=>!!month&&state.done&&state.i===state.deck.length-1
-const passed=()=>month?monthEnd()&&monthScore().wins===state.deck.length:state.done&&state.cash>=level().goal
-const finished=()=>month?monthEnd():state.done&&(state.cash<700||passed())
+const passed=()=>mode==='king'||mode==='zone'?false:month?monthEnd()&&monthScore().wins===state.deck.length:state.done&&state.cash>=level().goal
+const finished=()=>mode==='zone'?false:month?monthEnd():state.done&&(state.cash<700||passed())
 const expiry=()=>today?.length===210?210:390
 const cutoff=()=>Math.min(expiry(),270)
 const liveLimit=()=>cutoff()-count()
 const maxHints=()=>(cutoff()-HOLD-30)/5
 function chooseLevel(){
+ if(mode)return backToMap()
  if(state.position||busy)return
  const fresh=state.level==null
  const panel=$('levelPanel')
@@ -496,6 +498,7 @@ function finishCard(r,sparks,title){
  '<p class="risk">'+warning+'</p>'+recapButtons()+tipButton()+'<div class="resultNav"><button onclick="dismissResult()">睇返走勢</button><button class="primary" onclick="continueGame()">再揀難度</button></div>')
 }
 function requestRound(){
+ if(mode&&!state.position)return backToMap()
  if(state.position)return dialog('持倉中','請先賣出，才可開新局。')
  chooseLevel()
 }
@@ -599,7 +602,7 @@ function result(choice,strike,tp=state.tp,sl=state.sl,limit=HOLD,n=count()){
 }
 let selected=null,replayTimer
 function stopReplay(){if(replayTimer){clearInterval(replayTimer);replayTimer=null}}
-function save(){if(bank||month)state.deckDates=state.deck.map(i=>gameDates()[i]);write(roster.active?key+'.'+playerID(roster.active):key,state);write(rosterKey,roster)}
+function save(){if(mode==='zone')delete state.deckDates;else if(bank||month)state.deckDates=state.deck.map(i=>gameDates()[i]);write(roster.active?key+'.'+playerID(roster.active):key,state);write(rosterKey,roster)}
 async function unpack(i){const stream=new Blob([Uint8Array.from(atob(packed[i]),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));return new Response(stream).json()}
 async function load(transition=false){
  if(state.level==null){chooseLevel();return}
@@ -645,6 +648,7 @@ function answer(choice){
 async function nextQuestion(){
  if(busy||!state.done)return
  $('modal').close();stopReplay();selected=null;const last=state.deck[state.i]
+ if(mode==='zone'||mode==='arena'&&arenaPeriod!==season())return backToMap()
  if(finished())return chooseLevel()
  if(++state.i===state.deck.length){state.i=0;state.deck=shuffled(last);state.round++}
 
@@ -747,14 +751,14 @@ function reward(r,streak){
 function recapButtons(){
  return '<div class="recapBtns"><button onclick="openDetail(false)">交易覆盤</button><button onclick="openDetail(true)">入場時嘅訊號</button></div>'
 }
-function nextLabel(){return month&&finished()?flavor('再挑戰','再挑战','Play again'):finished()?'再揀難度':state.i===state.deck.length-1?'下一輪':'下一題'}
+function nextLabel(){if(mode==='zone')return L('揀關','选关','Stages');if(mode&&finished())return L('返回','返回','Back');return month&&finished()?flavor('再挑戰','再挑战','Play again'):finished()?'再揀難度':state.i===state.deck.length-1?'下一輪':'下一題'}
 function outcome(){
  if(!state.done)return
  const r=state.log.at(-1),s=streakOf(state.log),[title,msg,icon]=reward(r,s)
  const win=r.pnl>0,down=r.pnl<0,chain=win?Math.min(10,s)+' 連勝':down?(s<-1?'連輸 '+Math.abs(s)+' 鋪':'今鋪蝕咗'):r.choice===2?'觀望':'平手'
  const sparks=win?'<div class="sparks" aria-hidden="true">'+Array.from({length:8+Math.min(s,10)*2},(_,i)=>'<i style="left:'+((i*37)%99)+'%;animation-delay:'+(i%6)*.065+'s"></i>').join('')+'</div>':''
  if(finished())return finishCard(r,sparks,title)
- dialog('第 '+state.i+' 題 · '+dayKey()+' ET','<div class="prize '+(win?'won':down?'lost':'even')+'">'+sparks+'<div class="prizeIcon" aria-hidden="true">'+icon+'</div><small>'+chain+' · '+names[r.choice]+'</small><h2>'+title+'</h2><strong class="'+(win?'up':down?'dn':'')+'">'+signed(r.pnl)+'</strong><p>'+msg+'</p><b>結餘 '+usd(state.cash)+'</b></div>'+
+ dialog('第 '+state.i+' 題 · '+dayKey()+' ET',skinNotice()+'<div class="prize '+(win?'won':down?'lost':'even')+'">'+sparks+'<div class="prizeIcon" aria-hidden="true">'+icon+'</div><small>'+chain+' · '+names[r.choice]+'</small><h2>'+title+'</h2><strong class="'+(win?'up':down?'dn':'')+'">'+signed(r.pnl)+'</strong><p>'+msg+'</p><b>結餘 '+usd(state.cash)+'</b></div>'+
  (month?'<div style="text-align:center">'+monthLine()+'</div>':'')+recapButtons()+tipButton()+
  '<div class="resultNav"><button onclick="'+(s<=-2&&down?'restGame()':'dismissResult()')+'">'+(s<=-2&&down?'休息一下':'睇走勢')+'</button><button class="primary" onclick="continueGame()">'+nextLabel()+'</button></div>')
 }
@@ -844,7 +848,13 @@ function render(){
  if($('playerBtn'))$('playerBtn').innerHTML=playerID(roster.active)+' · '+guestName(roster.names[roster.active])
  $('points').innerHTML='結餘 <em>'+usd(state.cash)+'</em>'
  $('side').innerHTML='<div class="row"><b class="accent">第 '+i+' 題 · 共 '+state.deck.length+' 題</b><small>第 '+round+' 輪</small></div><div id="progress"><div style="width:'+((i+Number(done))*100/state.deck.length)+'%"></div></div>'+wallet()+(state.position?'<h3>實戰持倉 · '+names[state.position.choice]+'</h3><p>在圖表上方控制速度或賣出。切換分頁、收到快訊或重新整理時自動暫停。美東 '+time(cutoff())+' 自動平倉。</p>':done?review(log.at(-1)):'<div id="orders">'+order()+'</div>')+'<div class="line"></div>'+metrics(log.filter(r=>r.session===session))
+ if(mode==='zone'){
+  $('challenge').textContent=ticker+' · '+(chapter+1)+' / 12 · '+cleared(ticker)+'/240 · '+usd(state.cash)
+  $('progress').style.width=100*cleared(ticker)/240+'%'
+ }
+ if(mode==='king')$('challenge').textContent='👑 '+L('股市王','股市王','Market King')+' · '+usd(state.cash)+' · ∞'
  $('qnum').textContent=(done?dayKey()+' · ':'')+'第 '+i+' 題 · '+time(count())+' → '+time(count()+reviewMinutes())
+ if(mode==='zone')$('qnum').textContent=(state.bonus?L('加賽','加赛','Extra')+' ':'')+'#'+(state.stage%20+1)+' · '+(done?dayKey()+' · ':'')+time(count())+' ET'
  $('more').disabled=!!state.position||done||h>=maxHints()
  $('more').textContent=done?'已揭曉':h>=maxHints()?'已達上限':'＋5 根 K 棒'
  tab(done?(liveReview()?3:2):1)
@@ -988,10 +998,11 @@ function studies(){
  return Array.isArray(a)&&a.length===3&&new Set(a).size===3&&a.every(k=>Object.hasOwn(freeStudies,k))?a:defaults
 }
 let draftStudies=[],launchStudies=false
-function chooseStudies(launch=false){
- if(state.position||state.done)return launch?playGuest():undefined
+function chooseStudies(launch=false,manual=false){
+ manualLaunch=manual
+ if(!manual&&(state.position||state.done))return launch?playGuest():undefined
  checkIn();rewardBadge()
- launchStudies=launch;draftStudies=studies().slice()
+ launchStudies=launch;draftStudies=manual?(roster.indicators?.[roster.active]||defaults).slice():studies().slice()
  const panel=$('indicatorPanel')
  panel.innerHTML='<h2 id="pickTitle">'+flavor('裝備 3 款指標','装备 3 款指标','Pick 3 indicators')+' <small id="pickCount"></small></h2><div>'+flavor('撳已選嘅指標可以換走佢。','点击已选指标即可更换。','Tap a selected indicator to swap it.')+'</div><section>'+Object.entries(freeStudies).map(([k,v])=>'<button id="pick'+k+'" onclick="toggleStudy(\''+k+'\')"><b>'+k+'</b> <small>'+v[3]+'</small><span>'+flavor(...v)+'</span></button>').join('')+'</section>'+trialButton()+premiumCards()+'<footer><button onclick="this.closest(\'dialog\').close()">'+flavor('返回','返回','Back')+'</button><button class="primary" id="equip" onclick="equipStudies()">'+flavor('確認裝備','确认装备','Equip')+'</button></footer>'
  syncStudies();panel.showModal();panel.scrollTop=0
@@ -1008,11 +1019,16 @@ function syncStudies(){
   el.setAttribute('aria-pressed',String(on));el.disabled=!on&&draftStudies.length===3
  }
  const trial=$('pickMACDG'),picked=draftStudies.includes('MACDG')
- trial.setAttribute('aria-pressed',String(picked));trial.disabled=!canTry()||(!picked&&draftStudies.length===3)
+ trial.setAttribute('aria-pressed',String(picked));trial.hidden=manualLaunch;trial.disabled=manualLaunch||!canTry()||(!picked&&draftStudies.length===3)
  $('pickCount').textContent=draftStudies.length+'/3';$('equip').disabled=draftStudies.length!==3
 }
 function equipStudies(){
- if(draftStudies.length!==3||state.position||state.done)return
+ if(draftStudies.length!==3||(!manualLaunch&&(state.position||state.done)))return
+ if(manualLaunch){
+  if(draftStudies.includes('MACDG'))return
+  roster.indicators??={};roster.indicators[roster.active]=draftStudies.slice();write(rosterKey,roster)
+  $('indicatorPanel').close();manualLaunch=false;return
+ }
  pendingTrial=null
  if(draftStudies.includes('MACDG')){
   if(!canTry())return
@@ -1135,11 +1151,16 @@ function wearSkin(i){
  visualPrefs().selected=i;write(rosterKey,roster);syncSkin();$('lbSheet').close();draw()
 }
 function recordArea(){
+ state.skinUnlock=0
+ finishJourney()
+ if(mode)return
  const unlock=month?monthEnd():passed()
  state.skinUnlock=unlock?markArea(ticker):0
 }
 function skinNotice(){
  const i=state.skinUnlock
+ const clear=mode==='zone'&&cleared(ticker)===240
+ if(clear&&!i)return '<p class="keepText">'+L('戰區完成！','战区完成！','Zone complete!')+' 240/240</p>'
  return i?'<button class="keepText skinNotice" onclick="skinMenu()">🎁 '+flavor('解鎖','解锁','Unlocked')+' '+skinTitle(i)+' ›</button>':''
 }
 let dragPane=null,paneModel=null
@@ -1601,6 +1622,11 @@ function home(){
  pendingTrial=null
  if(state.position)pauseClock()
  stopReplay();closeTrade();$('modal').close();$('levelPanel').close()
+ if(document.querySelector?.('#portal')){
+  $('lbSheet').close();$('marketUI').close()
+  if(!signedIn)return loginPage()
+  updateBadge();return mainMenu()
+ }
  updateBadge();if(!$('lobby').open)$('lobby').showModal()
 }
 function rotateHero(delta){
@@ -1621,7 +1647,7 @@ function editHero(create=false){
  '<form onsubmit="event.preventDefault();commitHero('+create+')"><div class="lbForm"><label>顯示名<input required autocomplete="off" maxlength="16" id="heroName" placeholder="輸入暱稱"></label><label>國家／地區<select id="heroRegion" required><option value="">請選擇</option>'+countries.map(c=>'<option value="'+c+'">'+regionName(c)+'</option>').join('')+'</select></label></div>'+
  '<div class="keepText story" id="story"></div><div class="heroGrid">'+castNames.map((label,k)=>'<button type="button" id="face'+k+'" onclick="pickHero('+k+')">'+modelArt(k)+label+'</button>').join('')+'</div>'+
  '<button class="primary wide">'+(create?'建立遊客':'儲存角色')+'</button></form>'+
- (create?'':'<button class="wide" onclick="guestList()">切換／新增玩家</button>')+'<small>遊客資料只保留喺呢個瀏覽器。</small>')
+ (create||signedIn?'':'<button class="wide" onclick="guestList()">切換／新增玩家</button>')+'<small>遊客資料只保留喺呢個瀏覽器。</small>')
  $('heroName').value=create?'':roster.names[i]
  $('heroRegion').value=create?'':guest().region
  pickHero(draftSkin)
@@ -1645,6 +1671,7 @@ function commitHero(create){
  const i=create?roster.names.length:roster.active
  roster.names[i]=name;roster.looks??={};roster.looks[i]={skin:draftSkin,region}
  write(rosterKey,roster);useGuest(i)
+ if(signedIn){if(journey().step==='hero')setStep('lesson');else mainMenu()}
 }
 async function playGuest(){
  $('lobby').close()
@@ -1804,5 +1831,233 @@ async function tips(){
   list.innerHTML=flavor('暫時讀唔到留言。','暂时无法读取留言。','Tips unavailable. ')+tipLink(tipWeb+'?q='+query,flavor('去 GitHub 睇原帖','到 GitHub 看原帖','View posts on GitHub'))
  }
 }
+
+const L=(...args)=>flavor(...args)
+const hubDay=()=>{const d=new Date();return [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')}
+const season=()=>new Date().toISOString().slice(0,7)
+let signedIn=false,route='login',mode='',zoneIndex=0,chapter=0,arenaTier=0,arenaPeriod='',manualLaunch=false
+const zones=['SPX','SPY','AAPL','MSFT','GOOGL','AMZN','META','NVDA','TSLA']
+const availableZone=s=>s==='SPX'||!!localUS[s]||imports.has(s)
+function journey(){
+ roster.journeys??={}
+ return roster.journeys[roster.active]??={step:'story',clears:{},best:{},king:1000}
+}
+function portalPage(name,content){
+ route=name
+ const box=$('portal')
+ if(!box)return
+ box.innerHTML='<div class="gate"><div class="gateTop"><select class="languagePicker" aria-label="Language" onchange="setLanguage(this.value);refreshPortal()">'+uiLanguages.map((s,i)=>'<option value="'+s+'" '+(uiLang===s?'selected':'')+'>'+['繁體中文','简体中文','English'][i]+'</option>').join('')+'</select><button onclick="soundtrack.open()">♫</button></div>'+content+'</div>'
+ if(!box.open)box.showModal()
+ box.scrollTop=0
+}
+function refreshPortal(){
+ if(!signedIn)return loginPage()
+ if(journey().step!=='ready')return intro()
+ mainMenu()
+}
+function loginPage(){
+ signedIn=false
+ portalPage('login','<div class="welcome"><small>★　WALL STREET　★</small><h1>'+L('股市預言家','股市预言家','Market Oracle')+'</h1><strong>'+L('末日期權大激鬥','末日期权大激斗','Zero-day showdown')+'</strong></div><div class="glass"><h2>'+L('登入遊戲','登录游戏','Sign in')+'</h2><select id="loginPlayer" aria-label="Player">'+roster.names.map((n,i)=>'<option value="'+i+'" '+(i===roster.active?'selected':'')+'>'+playerID(i)+' · '+safeLabel(n)+'</option>').join('')+'</select><button class="sun" onclick="loginGuest(+document.getElementById(\'loginPlayer\').value)">'+L('遊客登入','游客登录','Guest sign-in')+' ▶</button><button onclick="loginGuest(-1)">＋ '+L('新增本機玩家','新增本机玩家','New local player')+'</button><small>'+L('進度只存於此瀏覽器 · Google 及微信稍後開放','进度仅存在本浏览器 · Google 和微信稍后开放','Local saves · Google and WeChat coming soon')+'</small></div>')
+}
+function loginGuest(i){
+ if(i===-1){i=roster.names.length;roster.names.push('玩家 '+(i+1))}
+ if(!roster.names[i])return
+ if(i!==roster.active){
+  if(state.level!=null)save()
+  mode='';bank=null;month='';ticker='SPX';customDates=null;key=baseKey;questions.splice(0,questions.length,...originalQuestions)
+  memory.clear();roster.active=i;state=getPlayer(i);selected=null;replay=[];today=null;prev=null
+ }
+ signedIn=true;syncSkin();checkIn();journey();write(rosterKey,roster)
+ refreshPortal()
+}
+function setStep(step){journey().step=step;write(rosterKey,roster);refreshPortal()}
+function intro(){
+ const j=journey()
+ if(j.step==='hero'){
+  portalPage('hero','<div class="glass"><h2>'+L('揀一位交易員','选择交易员','Choose a trader')+'</h2><button onclick="editHero()">'+L('查看十二人故事','查看十二人故事','Meet the twelve')+'</button></div>')
+  editHero();return
+ }
+ if(j.step==='lesson')return lesson(0)
+ portalPage('story','<div class="glass"><small>01　/　WALL STREET</small><h2>'+L('開市鐘響之前','开盘钟响之前','Before the bell')+'</h2><p>'+L('朝早 9:29，交易所門口有十二個人，手上各有一封邀請信。阿朗想救返爸爸間麵舖，莉亞想挑戰自己寫嘅估市機械人。','早上 9:29，交易所门口有十二位受邀者。阿朗想救回爸爸的面店，莉亚想挑战自己写的预测机器人。','9:29. Twelve invitations, twelve traders. One wants to save a family noodle shop. Another wants to beat her own trading bot.')+'</p><p>'+L('信入面只有一句：「你有一筆模擬本金。第一課，學識幾時出手。」你想跟邊個入場？','信上只有一句：「你有一笔模拟本金。第一课，学会何时出手。」你想跟谁入场？','The invitation says “Your first lesson is timing. Your money is simulated.” Whose story will you play?')+'</p><button class="sun" onclick="setStep(\'hero\')">'+L('認識交易員','认识交易员','Meet the traders')+' →</button></div>')
+}
+let lessonStage=0
+function lesson(n){
+ if(n!==0&&n!==lessonStage+1)return
+ lessonStage=n
+ const k=guest().skin
+ const content=[
+ [L('睇清走勢','看清走势','Read the chart'),L('綠棒代表收高，紅棒代表收低。試下加 5 根 K 棒，先睇多一陣。','绿棒代表收高，红棒代表收低。先加 5 根 K 线。','Green closes higher, red closes lower. Reveal five more bars.'),'＋5 '+L('根 K 棒','根 K 线','bars')],
+ [L('試買一張 CALL','试买一张 CALL','Buy one CALL'),L('睇升揀 CALL，睇跌揀 PUT。未有把握可以觀望。今次練習睇升，$7 × 100，成本 $700。','看涨选 CALL，看跌选 PUT。没把握可以观望。本次练习看涨，$7 × 100，成本 $700。','CALL for up, PUT for down. Skip when unsure. Try a CALL at $7 × 100 = $700.'),'▲ CALL · $7'],
+ [L('鎖定利潤','锁定利润','Take profit'),L('練習合約升到 $9。按賣出，將利潤落袋。實戰最遲 14:00 平倉。','练习合约涨到 $9。点击卖出，实战最晚 14:00 平仓。','The demo option is now $9. Sell to lock in profit. Live mode ends by 14:00 ET.'),L('賣出','卖出','Sell')+' · $9'],
+ [L('教學完成！','教学完成！','Lesson complete!'),L('模擬賺咗 $200！期權亦會因時間流逝而跌價。練習唔計入正式成績。','模拟赚了 $200！期权也会因时间流逝而跌价。练习不计入正式成绩。','Demo profit $200. Options can lose value over time. Practice does not count towards scores.'),L('進入主畫面','进入主界面','Enter lobby')]
+ ][n]
+ const values=[22,32,26,33,42,36,45,48,57,52,68,73,66,78,92]
+ portalPage('lesson','<div class="glass">'+modelArt(k)+' <b>'+L('教學關','教学关','Tutorial')+' · '+(n+1)+'/4</b><p>'+L(...originStories[k])+'</p><div class="demoBars">'+values.slice(0,n===0?5:n===1?10:15).map((v,i)=>'<i style="bottom:'+Math.min(v,values[i-1]||12)+'%;height:'+Math.abs(v-(values[i-1]||12))+'%;background:'+(values[i-1]>v?'#fc5572':'#26dfae')+'"></i>').join('')+'</div><h2>'+content[0]+'</h2><p>'+content[1]+'</p><button class="sun" onclick="'+(n===3?'finishLesson()':'lesson('+(n+1)+')')+'">'+content[2]+'</button></div>')
+}
+function finishLesson(){if(lessonStage===3&&journey().step==='lesson')setStep('ready')}
+function mainMenu(){
+ if(!signedIn)return loginPage()
+ if(journey().step!=='ready')return intro()
+ checkIn();const j=journey()
+ const tile=(ic,t,sub,fn)=>'<button class="modeTile" onclick="'+fn+'"><span>'+ic+'</span><b>'+t+'</b><small>'+sub+'</small></button>'
+ portalPage('menu','<div class="identity"><button onclick="editHero()">'+modelArt(guest().skin)+safeLabel(roster.names[roster.active])+'</button><button onclick="loginPage()">'+L('登出','退出','Sign out')+'</button></div><button class="dailyLine" onclick="showGift()">'+prizeText()+'</button><div class="glass boardMenu"><div class="taskLine">'+L('每日任務 · 完成 1 關','每日任务 · 完成 1 关','Daily · Finish one stage')+' <b>'+(j.daily===hubDay()?'✓ 1/1':'0/1')+'</b></div>'+
+ (state.position?'<button class="sun" onclick="resumeCurrent()">'+L('繼續持倉','继续持仓','Resume trade')+' · '+ticker+'</button>':'')+
+ '<div class="tiles">'+tile('🗺️',L('戰區挑戰','战区挑战','Campaign'),'12 × 20','zoneMenu()')+tile('🏆',L('全球競賽','全球竞赛','World Cup'),season()+' · 4 '+L('難度','难度','tiers'),'arenaMenu()')+tile('🛍️',L('商店','商店','Shop'),L('指標通行證','指标通行证','Indicator passes'),'shopMenu()')+tile('👑',L('股市王','股市王','Market King'),L('極難 · 無上限','极难 · 无上限','Extreme · No cap'),'kingMenu()')+'</div><button onclick="practiceMenu()">'+L('自由練習 · 自選股票及月份','自由练习 · 自选股票和月份','Practice · Select stock & month')+'</button><div class="miniRow"><button onclick="skinMenu()">🎨 '+L('外觀','外观','Style')+'</button><button onclick="chooseStudies(false,true)">📈 '+L('指標','指标','Gear')+'</button><button onclick="showScores()">📊 '+L('紀錄','记录','Stats')+'</button></div></div>')
+}
+function shopMenu(){
+ sheet(L('指標商店','指标商店','Indicator shop'),'<div class="keepText shopGrid"><p>'+L('預覽商品 · 暫未開放付款','商品预览 · 暂未开放付款','Preview · Checkout not yet available')+'</p>'+premiumList.map(([code,...desc],i)=>'<article><strong>'+code+'</strong> · '+L(...desc)+'<select aria-label="'+code+'" onchange="this.nextElementSibling.textContent=this.value"><option>'+L('7 天','7 天','7 days')+'</option><option>'+L('30 天','30 天','30 days')+'</option><option>'+L('永久','永久','Lifetime')+'</option></select><small hidden></small></article>').join('')+'<button disabled class="wide">🔒 '+L('購買 · 稍後開放','购买 · 稍后开放','Buy · Coming soon')+'</button></div>')
+}
+
+function cleared(s){return Object.keys(journey().clears[s]||{}).length}
+function zoneOpen(i){return i>=0&&i<zones.length&&zones.slice(0,i).every(s=>cleared(s)===240)}
+function zoneMenu(){
+ sheet(L('戰區挑戰','战区挑战','Campaign'),'<div class="keepText"><p>'+L('完成 12 個月共 240 關開下一區。每關獨立 $5,000，買賣平倉即完成，觀望唔計。','完成 240 关解锁下一区。每关独立 $5,000，平仓即完成，观望不计。','Finish 240 trades to unlock the next zone. $5,000 per stage. Skips do not count.')+'</p><div class="zoneGrid">'+zones.map((s,i)=>'<button '+(zoneOpen(i)&&availableZone(s)?'':'disabled')+' onclick="monthMenu('+i+')"><b>'+(zoneOpen(i)?'':'🔒 ')+s+'</b><small>'+cleared(s)+'/240'+(availableZone(s)?'':' · CSV')+'</small></button>').join('')+'</div><p>'+L('標示 CSV 嘅戰區需要先喺自由練習匯入行情。','标记 CSV 的战区需先在自由练习导入行情。','Load CSV markets through Practice first.')+'</p></div>')
+}
+function monthMenu(i){
+ if(!zoneOpen(i)||!availableZone(zones[i]))return
+ zoneIndex=i
+ const s=zones[i],a=journey().clears[s]||{}
+ sheet(s+' · '+cleared(s)+'/240','<div class="keepText zoneGrid">'+Array.from({length:12},(_,m)=>'<button onclick="stageMenu('+m+')"><b>'+L((m+1)+' 月',(m+1)+' 月','Month '+(m+1))+'</b><small>'+Object.keys(a).filter(x=>Math.floor(x/20)===m).length+'/20</small></button>').join('')+'</div><button class="wide" onclick="zoneMenu()">← '+L('戰區','战区','Zones')+'</button>')
+}
+function stageMenu(m){
+ chapter=m
+ const s=zones[zoneIndex],a=journey().clears[s]||{}
+ sheet(s+' · '+L((m+1)+' 月',(m+1)+' 月','Month '+(m+1)),'<div class="keepText"><p>'+L('自由揀關 · ✓ 已完成 · ★ 賺錢','自由选关 · ✓ 已完成 · ★ 盈利','Pick any stage · ✓ Completed · ★ Profit')+'</p><div class="stageGrid">'+Array.from({length:20},(_,i)=>'<button class="'+(a[m*20+i]?'cleared':'')+'" onclick="playStage('+i+')">'+(i+1)+(a[m*20+i]===2?' ★':a[m*20+i]?' ✓':'')+'</button>').join('')+'</div><p id="stageStatus">'+L('交易日不足 20 日會用同月較後時段加賽。','不足 20 天使用同月稍后时段加赛。','Short months include later starts on the same trading days.')+'</p><button class="wide" onclick="monthMenu('+zoneIndex+')">← '+L('月份','月份','Months')+'</button></div>')
+}
+let cachedZone=null
+async function fetchZone(s){
+ if(cachedZone?.s===s&&!imports.has(s))return cachedZone
+ let db
+ if(imports.has(s))db=await runChunks(parseSteps(await Promise.all(imports.get(s).map(f=>f.text()))),{tick(){},frame:()=>new Promise(resolve=>setTimeout(resolve,0))},0,100,'')
+ else if(localUS[s]){
+  const stream=new Blob([Uint8Array.from(atob(localUS[s]),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))
+  db=await runChunks(parseSteps([await new Response(stream).text()]),{tick(){},frame:()=>new Promise(resolve=>setTimeout(resolve,0))},0,100,'')
+ }else if(s!=='SPX')throw Error('CSV')
+ return cachedZone={s,db,dates:db?.dates||sessionDates,ids:db?.valid||originalQuestions}
+}
+function zoneDates(p,m){
+ const byYear={}
+ for(const i of p.ids){
+  const d=p.dates[i]
+  if(+d.slice(5,7)===m+1)(byYear[d.slice(0,4)]??=[]).push(i)
+ }
+ const year=Object.keys(byYear).reverse().sort((a,b)=>Math.min(20,byYear[b].length)-Math.min(20,byYear[a].length))[0]
+ return byYear[year]?.slice(0,20)||[]
+}
+function canDepart(){
+ if(!state.position)return true
+ $('lbSheet').close();resumeCurrent();return false
+}
+function resumeCurrent(){
+ $('portal').close();$('lbSheet').close();return load()
+}
+function practiceMenu(){
+ if(!canDepart())return
+ marketMenu()
+}
+function setGameContext(type,s,slot,ids,rows=null,dates=null){
+ if(state.level!=null&&key!==baseKey+'.'+slot)save()
+ key=baseKey+'.'+slot;mode=type;month='';bank=rows;customDates=dates;ticker=s;source=rows?'us':'builtin'
+ questions.splice(0,questions.length,...ids)
+ memory.clear();state=getPlayer(roster.active);selected=null;replay=[];today=null;prev=null
+ $('assetName').textContent=s;$('marketButton').textContent=type==='zone'?s+' · '+(chapter+1)+' / 12 ▾':type==='king'?L('股市王','股市王','Market King'):L('全球競賽','全球竞赛','World Cup')
+ $('lbSheet').close();$('portal').close()
+}
+let zoneLoading=false
+async function playStage(i){
+ if(zoneLoading||!canDepart()||!zoneOpen(zoneIndex)||!Number.isInteger(i)||i<0||i>=20)return
+ const s=zones[zoneIndex],m=chapter,id=roster.active
+ const slot=baseKey+'.zone.'+s+(id?'.'+playerID(id):'')
+ const old=read(slot)
+ if(old?.position&&old.stage!==chapter*20+i){stageMenu(Math.floor(old.stage/20));return playStage(old.stage%20)}
+ zoneLoading=true
+ const status=$('stageStatus')
+ status.textContent=L('載入中…','载入中…','Loading…')
+ try{
+  const p=await fetchZone(s),days=zoneDates(p,m)
+  if(!days.length)throw Error('No data')
+  const index=days[i%days.length],extra=Math.floor(i/days.length)
+  if(extra>6)throw Error('No data')
+  const rows=p.db?await runChunks(prepareSteps(p.db,[index]),{tick(){},frame:()=>new Promise(resolve=>setTimeout(resolve,0))},0,100,''):null
+  if(!$('lbSheet').open||$('stageStatus')!==status||id!==roster.active||zoneIndex!==zones.indexOf(s)||m!==chapter)return
+  setGameContext('zone',s,'zone.'+s,days,rows,p.db?.dates||null)
+  if(state.position){
+   state.deck=days;chapter=Math.floor(state.stage/20)
+   return await load(true)
+  }
+  Object.assign(state,{deck:days,i:i%days.length,stage:m*20+i,level:0,cash:5000,session:state.session+1,round:1,h:extra*6,bonus:extra,done:false,position:null,trialUsed:false,trialSet:null,entryStudies:null,alertMinute:-1})
+  save();await load(true)
+ }catch(e){status.textContent=L('呢個月資料不足，請匯入全年 CSV。','本月数据不足，请导入全年 CSV。','Not enough data. Import a full year of bars.');console.error(e)}
+ finally{zoneLoading=false}
+}
+function arenaMenu(){
+ sheet(L('全球競賽','全球竞赛','World Cup')+' · '+season(),'<div class="keepText"><p>'+L('SPX · 按最高結餘分組排名，每月 1 號 UTC 重置。','SPX · 按最高余额分组排名，每月 1 日 UTC 重置。','SPX · Peak balance per tier. New season on the first day of each month UTC.')+'</p>'+levels.map((v,i)=>'<button class="wide levelRow" onclick="rankMenu('+i+')"><b>'+v.icon+' '+v.label+'</b> '+usd(v.cash)+' → '+usd(v.goal)+'</button>').join('')+'</div>')
+}
+const ranksURL='https://oracle-spx-ranks.djsiulun.chatgpt.site'
+function rankMenu(i){
+ const period=season()
+ const own=journey().best[period]?.[i]
+ sheet('🏆 '+levels[i].label+' · '+period,'<div class="keepText"><h3>'+L('全球月榜','全球月榜','Global ranks')+' · TOP 100</h3><div class="rankBox" id="rankBox">…</div><p>'+L('個人最佳','个人最佳','Personal best')+' '+(own?usd(own):'—')+'</p><p id="rankStatus"></p><label><input type="checkbox" id="agreeRank" '+(journey().agree===period?'checked':'')+' onchange="document.getElementById(\'joinCup\').disabled=!this.checked"> '+L('參賽即同意公開暱稱、角色、地區、難度及最高結餘。','参赛即同意公开昵称、角色、地区、难度及最高余额。','I agree to publish my nickname, avatar, region, difficulty and peak score.')+'</label><button id="joinCup" '+(journey().agree===period?'':'disabled')+' class="sun wide" onclick="joinCup('+i+')">'+L('開始／繼續','开始／继续','Start / Resume')+'</button><button class="wide" onclick="arenaMenu()">← '+L('難度','难度','Difficulty')+'</button></div>')
+ loadRanks(i)
+}
+async function joinCup(i){
+ if(!$('agreeRank').checked)return
+ const j=journey()
+ if(!guest().region){$('rankStatus').textContent=L('請先喺主畫面角色設定選擇地區。','请先在角色设置选择地区。','Select a region in your profile first.');return}
+ j.agree=season()
+ j.token??=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('')
+ write(rosterKey,roster)
+ if(j.best[season()]?.[i])sendBest(i)
+ await runMode('arena',i)
+}
+async function loadRanks(i){
+ const el=$('rankBox')
+ try{
+  const r=await fetch(ranksURL+'/scores?tier='+i,{credentials:'omit',signal:AbortSignal.timeout(10000)})
+  if(!r.ok)throw Error()
+  const list=(await r.json()).rows
+  el.innerHTML=list.map((p,k)=>'<div><b>'+(k+1)+'</b>'+modelArt(Number.isInteger(p.skin)&&p.skin>=0&&p.skin<12?p.skin:0)+'<span>'+safeLabel(p.name)+' · '+safeLabel(p.region)+'</span><b>'+usd(Number(p.score))+'</b></div>').join('')||L('今季未有成績','本赛季暂无成绩','No entries yet')
+ }catch{el.textContent=L('暫時連唔到全球榜，個人成績會喺本機保留。','暂时无法连接，个人成绩保留在本机。','Offline. Your scores stay on this device.')}
+}
+async function sendBest(i){
+ const j=journey(),month=season(),score=j.best[month]?.[i]
+ if(!score||j.agree!==month||!j.token)return
+ const owner=roster.active
+ try{
+  const r=await fetch(ranksURL+'/scores?tier='+i,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({month,score,token:j.token,name:roster.names[owner],region:guest().region,skin:guest().skin}),credentials:'omit',signal:AbortSignal.timeout(10000)})
+  if(!r.ok||!(await r.json()).ok)throw Error()
+ }catch{if(roster.active===owner)$('warn').textContent=L('成績已存本機，下次參賽會再同步。','成绩已存本机，下次参赛会再同步。','Saved locally. Rejoin to retry sync.')}
+}
+
+function kingMenu(){
+ sheet('👑 '+L('股市王','股市王','Market King'),'<div class="keepText"><p>'+L('極難 · $1,000 起步，無上限。平倉後少過 $700 就出局。','极难 · $1,000 起步，无上限。平仓后不足 $700 出局。','Extreme · Start at $1,000. No goal cap. Below $700 ends the run.')+'</p><h3>'+L('最高結餘','最高余额','Peak')+' '+usd(journey().king)+'</h3><button class="sun wide" onclick="runMode(\'king\',3)">'+L('開始／繼續','开始／继续','Start / Resume')+'</button></div>')
+}
+async function runMode(type,i){
+ if(!canDepart()||busy)return
+ arenaTier=type==='king'?3:i;arenaPeriod=season()
+ setGameContext(type,'SPX',type==='king'?'king':'arena.'+arenaPeriod+'.'+arenaTier,originalQuestions)
+ if(state.level==null||finished())return newRound(arenaTier)
+ return load()
+}
+function finishJourney(){
+ const j=journey(),r=state.log.at(-1)
+ if(!r||r.choice===2)return
+ j.daily=hubDay()
+ if(mode==='zone'){
+  const a=j.clears[ticker]??={}
+  a[state.stage]=Math.max(a[state.stage]||0,r.pnl>0?2:1)
+  if(cleared(ticker)===240)state.skinUnlock=markArea(ticker)
+ }else if(mode==='king')j.king=Math.max(j.king,state.cash)
+ else if(mode==='arena'&&season()===arenaPeriod){
+  const scores=j.best[arenaPeriod]??={}
+  scores[arenaTier]=Math.max(scores[arenaTier]||0,state.cash);sendBest(arenaTier)
+ }
+}
+function backToMap(){
+ home();if(mode==='zone')stageMenu(chapter)
+ else if(mode==='arena')arenaMenu()
+ else if(mode==='king')kingMenu()
+}
+
 
 home()
