@@ -368,6 +368,10 @@ body[data-skin] .board{border:2px solid var(--ink2);box-shadow:0 3px 0 var(--tri
 body[data-skin] #challenge{border-radius:0;color:var(--gold)}
 body[data-skin] :is(.wallet h2,.wallet small,#hud .round strong,#hud .round span){color:var(--gold)}
 body[data-skin] :is(#dock,.board .row.action){background:var(--ink);color:white}
+body[data-skin] #qnum{color:#fff;font-weight:800;font-size:clamp(13px,3.55vw,16px);line-height:1.35;font-variant-numeric:tabular-nums}
+body[data-skin] #dock button:not(.primary),body[data-skin] #alerts{background:#f8fbff;color:var(--ink);border-color:#c3d2e2;font-weight:800;text-shadow:none}
+body[data-skin] #dock button:not(.primary):disabled,body[data-skin] #more:disabled{background:#d7e0e9;color:#435368;opacity:1;border-color:#a8b8c8;box-shadow:none}
+@media(max-width:800px){body[data-skin] #dock button{font-size:clamp(13px,3.6vw,16px)}}
 body[data-skin] :is(.primary,#tabs .on,#dock .primary){background:linear-gradient(var(--ink2),var(--ink));border:1px solid var(--trim);color:#fff;box-shadow:0 2px 0 var(--ink)}
 body[data-skin] :is(#more,#dock .primary,.skinNotice){background:linear-gradient(#fff3bd,#ffbd53);color:#37200b;text-shadow:none;border:1px solid #ffda76;font-weight:800}
 body[data-skin] #tools button:first-child{color:var(--ink2)}
