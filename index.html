@@ -499,8 +499,55 @@ body[data-skin] header #skinQuick{min-width:50px}
 @media(max-height:660px){#portal .gate:has(.raceArt){padding-block:8px;gap:6px}#portal .gate:has(.raceArt) .welcome{margin:0 auto}#portal .welcome h1{font-size:34px}#portal .welcome small,#portal .welcome strong{font-size:12px}.raceArt{flex-basis:118px}}
 
 
+/* Mobile trade feedback */
+@media (prefers-reduced-motion:no-preference){
+ button:active:not(:disabled){scale:.95}
+ dialog[open]:not(#interlude,#portal,#tradeBurst,#lobby){animation:sheetIn .21s cubic-bezier(.18,.78,.23,1)}
+ #portal .glass{animation:sheetIn .23s ease-out}
+ .tapHalo{pointer-events:none;position:fixed;z-index:2147483646;width:32px;height:32px;margin:-16px;border-radius:50%;border:3px solid #fff3b4;box-shadow:0 0 8px #f6ac21,inset 0 0 5px #ffd464;animation:tapPop .36s ease-out forwards}
+ .board.newHint #quote{animation:hintGlow .45s ease-out}
+}
+@keyframes tapPop{from{transform:scale(.22);opacity:1}to{transform:scale(2.2);opacity:0}}
+@keyframes sheetIn{from{opacity:.25;translate:0 12px}to{opacity:1;translate:0 0}}
+@keyframes hintGlow{from{background:#ffe484;color:#152045}to{background:transparent}}
+#tradeBurst{position:fixed;inset:0;margin:auto;padding:0;border:0;border-radius:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;background:transparent;color:white;box-shadow:none;pointer-events:auto;touch-action:none;--hot:#36ffb5;--dark:#004442;--lean:-6deg;--travel:42vh;--twist:-14deg}
+#tradeBurst.bearRun{--hot:#ff6377;--dark:#820d39;--lean:6deg;--travel:-42vh;--twist:14deg}
+#tradeBurst::backdrop{background:#030923be;backdrop-filter:blur(3px)}
+#tradeBurst[open]{display:grid;place-items:center;animation:burstFade 2s both}
+.burstStage{position:relative;isolation:isolate;display:flex;align-items:center;flex-direction:column;justify-content:center;width:min(100vw,540px);height:min(100dvh,800px)}
+.burstStage:before{content:"";position:absolute;inset:-60%;z-index:-2;background:radial-gradient(closest-side,var(--dark),transparent 82%)}
+.rush{position:absolute;z-index:-1;inset:0;pointer-events:none}
+.rush i{position:absolute;top:45%;left:50%;height:4px;width:48%;transform-origin:0 50%;background:linear-gradient(90deg,transparent,var(--hot),#fff);animation:jet .7s var(--delay) ease-in infinite both}
+.rush i:nth-child(even){height:1px}
+.emblem{width:min(51vw,28dvh,232px);position:relative;aspect-ratio:1;animation:dashHero 2s both}
+.emblem:before,.emblem:after{content:"";position:absolute;inset:-6%;border:5px solid var(--hot);border-radius:50%;box-shadow:0 0 25px var(--hot);animation:blast 1.1s .22s both ease-out}
+.emblem:after{animation-delay:.45s;border-width:2px}
+.emblem .portrait{width:100%;height:100%;position:relative;box-sizing:border-box;border:6px solid #ffdf72;box-shadow:0 0 0 4px #fff9cd,0 0 36px var(--hot);background:radial-gradient(white,var(--hot))}
+.emblem>span:last-child{position:absolute;top:20%;right:-18%;font:bold min(22vw,11dvh) sans-serif;color:var(--hot);-webkit-text-stroke:3px white;filter:drop-shadow(0 5px 0 var(--dark));animation:dashArrow .75s .32s both}
+.tradeSlash{display:grid;text-align:center;line-height:1;position:relative;margin-top:-6%;padding:14px 15%;width:110%;background:linear-gradient(105deg,transparent 2%,var(--dark) 20%,#071530 50%,var(--dark) 80%,transparent 98%);border-block:3px solid var(--hot);transform:rotate(var(--lean));animation:slashAcross .48s .17s both}
+.tradeSlash small{font-size:clamp(14px,2.55dvh,24px);font-weight:950;letter-spacing:.22em;color:#fff3b5}
+.tradeSlash b{font:italic 1000 min(23vw,12dvh,110px)/.99 system-ui;color:var(--hot);-webkit-text-stroke:2px white;text-shadow:0 5px 0 var(--dark),0 8px 0 #030c28}
+.fillInfo{margin-top:clamp(26px,5dvh,55px);padding:8px 19px;background:#071430f5;border-radius:16px;border:1px solid var(--hot);text-align:center;font-size:clamp(16px,2.6dvh,24px);animation:sheetIn .3s .43s both}
+.fillInfo span{display:block;color:#ffe386;font-weight:850}
+@keyframes jet{0%{transform:rotate(var(--angle)) translateX(15%) scaleX(.1);opacity:0}36%{opacity:.85}100%{transform:rotate(var(--angle)) translateX(145%) scaleX(1.3);opacity:0}}
+@keyframes burstFade{0%,100%{opacity:0}7%,89%{opacity:1}}
+@keyframes dashHero{0%{transform:translateY(var(--travel)) scale(.25) rotate(var(--twist))}18%{transform:scale(1.08)}27%{transform:scale(1)}85%{transform:scale(1.04)}100%{transform:translateY(calc(-1 * var(--travel))) scale(1.15)}}
+@keyframes blast{from{opacity:1;transform:scale(.7)}to{opacity:0;transform:scale(2.3)}}
+@keyframes dashArrow{0%{transform:translateY(var(--travel));opacity:0}55%{transform:scale(1.24)}100%{transform:scale(1)}}
+@keyframes slashAcross{0%{translate:-125% 0}66%{translate:4% 0}100%{translate:0 0}}
+.settling.gainFX{animation:scoreDrop .52s both}
+.settling.lossFX{animation:softShake .44s ease-out}
+.settling.flatFX{animation:sheetIn .35s}
+.settling strong{display:inline-block;animation:scoreDrop .34s both;font-variant-numeric:tabular-nums}
+.comboFX{margin:7px auto 0;width:fit-content;padding:4px 20px;border-radius:24px;background:linear-gradient(#fff799,#ffbc33);border:2px solid #de8619;color:#613005;font-weight:950;animation:scoreDrop .42s .63s both}
+@keyframes scoreDrop{0%{scale:.72;opacity:0}65%{scale:1.05;opacity:1}100%{scale:1;opacity:1}}
+@keyframes softShake{0%,100%{translate:0 0}25%{translate:-6px 0}50%{translate:5px 0}75%{translate:-2px 0}}
+@media(prefers-reduced-motion:reduce){.tapHalo{display:none}#tradeBurst *,#modal .settling,#modal .settling *{animation:none!important}}
+
+
 </style>
 <dialog id="indicatorPanel" class="keepText" aria-labelledby="pickTitle"></dialog>
+<dialog id="tradeBurst" aria-live="polite" aria-label="Trade"></dialog>
 <dialog id="portal" class="keepText" oncancel="event.preventDefault()" aria-label="Market Oracle"></dialog>
 <dialog id="lobby" aria-label="股市預言家大廳">
  <div class="city">
@@ -551,4 +598,4 @@ body[data-skin] header #skinQuick{min-width:50px}
  <div class="bankRoll"><div class="bankNote"><div class="noteFace"><b>✦</b><em>$</em><b>✦</b></div><div class="noteFace reverse"><b>★</b><em>↗</em><b>★</b></div></div><strong id="sceneNote"></strong></div>
 </dialog>
 
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=money-race-1"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=trade-fx-1"></script></html>

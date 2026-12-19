@@ -614,7 +614,10 @@ async function load(transition=false){
  await fx.end()
  busy=false;render();fitTradingView()}catch(e){await fx.end(false);busy=false;$('side').textContent='未能載入題目，請用最新版 Chrome、Edge 或 Safari 重新開啟。';console.error(e)}
 }
-function hint(){if(state.level==null||state.position||busy||state.done||state.h>=maxHints())return;selected=null;state.h++;save();render()}
+function hint(){if(state.level==null||state.position||busy||state.done||state.h>=maxHints())return;selected=null;state.h++;save();render()
+ const board=cv.closest?.('.board')
+ if(board){board.classList.remove('newHint');void board.offsetWidth;board.classList.add('newHint')}
+}
 function pick(j,k){
  if(state.done||busy)return
  const row=chain().find(r=>r[2]===k)
@@ -624,7 +627,86 @@ function pick(j,k){
  $('orders').innerHTML=order()
  $('chain').scrollTop=top
 }
+// One committed order, one visual reveal. Only the reveal is deferred.
+let entryLock=false
+const quietMotion=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+function entryReveal(side,strike,price,after){
+ const box=$('tradeBurst')
+ if(!box?.classList||quietMotion())return after()
+ entryLock=true
+ const put=side===1
+ box.className='keepText '+(put?'bearRun':'bullRun')
+ const lanes=Array.from({length:18},(_,i)=>'<i style="--angle:'+i*20+'deg;--delay:'+((i*7)%11)*34+'ms"></i>').join('')
+ box.innerHTML='<div class="burstStage"><div class="rush" aria-hidden="true">'+lanes+'</div><div class="emblem" aria-hidden="true">'+modelArt(guest().skin)+'<span>'+(put?'▼':'▲')+'</span></div><div class="tradeSlash"><small>'+flavor('買入成功','买入成功','ORDER FILLED')+'</small><b>'+names[side]+'</b></div><div class="fillInfo"><b>'+safeLabel(ticker)+' · '+strike+'</b><span>'+money(price)+' × 100</span></div></div>'
+ box.oncancel=e=>e.preventDefault()
+ const began=performance.now()
+ let timer
+ function complete(){
+  clearTimeout(timer)
+  entryLock=false
+  box.onclose=null
+  if(box.open)box.close()
+  box.innerHTML=''
+  after()
+ }
+ try{
+  box.showModal()
+  box.onclose=complete
+  timer=setTimeout(complete,Math.max(0,2000-(performance.now()-began)))
+ }catch{complete()}
+}
+function finishTradeVisual(r){
+ render()
+ soundtrack.resultSound(0)
+ $('qnum').scrollIntoView?.({block:'start'})
+ if(r.choice===2&&!finished())return
+ outcome();moneyRain()
+ const prize=$('modal').querySelector?.('.prize')
+ if(!prize||quietMotion())return
+ const win=r.pnl>0,streak=Math.max(0,streakOf(state.log))
+ prize.classList.add('settling',win?'gainFX':r.pnl<0?'lossFX':'flatFX')
+ if(win&&streak>=2){
+  const belt=document.createElement('div')
+  belt.className='comboFX keepText'
+  belt.textContent=(streak>=10?'👑 ':streak>=3?'🔥 ':'★ ')+Math.min(10,streak)+' '+flavor('連勝','连胜','WIN STREAK')
+  prize.appendChild(belt)
+ }
+ const amount=prize.querySelector('strong')
+ if(!amount||!r.pnl||prize.classList.contains('finalCard'))return
+ const total=amount.textContent,begin=performance.now()
+ amount.setAttribute('aria-label',total)
+ function tick(now){
+  if(!amount.isConnected||!$('modal').open)return
+  const f=Math.min(1,Math.max(0,(now-begin)/650))
+  amount.textContent=f===1?total:signed(Math.round(r.pnl*(1-(1-f)**3)))
+  if(f<1)requestAnimationFrame(tick)
+ }
+ requestAnimationFrame(tick)
+}
+// A tap ring survives re-rendering the pressed button (e.g. a strike or hint).
+document.addEventListener('click',e=>{
+ const button=e.target.closest?.('button,select,summary,input[type=checkbox]')
+ if(!button||button.disabled||quietMotion()||!button.animate)return
+ const rect=button.getBoundingClientRect()
+ if(!rect.width||!rect.height)return
+ button.animate([{scale:'0.94'},{scale:'1.035',offset:.6},{scale:'1'}],{duration:240,easing:'ease-out'})
+ const host=button.closest('dialog[open]')||document.body
+ const pulse=document.createElement('span')
+ pulse.setAttribute('aria-hidden','true');pulse.className='tapHalo'
+ pulse.style.left=(e.detail?e.clientX:rect.left+rect.width/2)+'px'
+ pulse.style.top=(e.detail?e.clientY:rect.top+rect.height/2)+'px'
+ host.appendChild(pulse)
+ setTimeout(()=>pulse.remove(),420)
+},true)
+document.addEventListener('change',e=>{
+ if(quietMotion())return
+ const el=e.target
+ if(el.matches?.('input,select'))el.animate?.([{filter:'brightness(1.3)'},{filter:'brightness(1)'}],{duration:260})
+})
+
+
 function answer(choice){
+ if(entryLock)return
  if(state.level==null||state.position||busy||state.done||![0,1,2].includes(choice))return
  closeTrade()
  const {cash,session}=state,windowMinutes=horizon()
@@ -634,7 +716,7 @@ function answer(choice){
   const row=chain().find(r=>r[2]===selected.k)
   if(!row||row[choice]>cash||row[choice]<=200)return
   state.entryStudies=studies().slice()
-  soundtrack.cue('buy')
+  soundtrack.cue(choice===0?'buy':'put')
   if(state.live)return startLive(choice,selected.k,row[choice])
   trade=result(choice,selected.k)
   delete trade.path
@@ -642,11 +724,13 @@ function answer(choice){
  state.entryStudies=studies().slice()
  state.cash=cash+trade.pnl
  state.log.push({date:dayKey(),monthTotal:month?state.deck.length:undefined,level:state.level,horizon:windowMinutes,session,round:state.round,num:state.i,tp:state.tp,sl:state.sl,choice,...trade,ok:trade.pnl>0,h:state.h,before:cash,after:state.cash})
- state.done=true;recordArea();save();render();soundtrack.resultSound(.32)
- $('qnum').scrollIntoView?.({block:'start'});if(state.log.at(-1).choice!==2||finished()){outcome();moneyRain()}
+ state.done=true;recordArea();save()
+ const filled=state.log.at(-1)
+ if(choice===2)return finishTradeVisual(filled)
+ entryReveal(choice,filled.strike,filled.buy,()=>finishTradeVisual(filled))
 }
 async function nextQuestion(){
- if(busy||!state.done)return
+ if(entryLock||busy||!state.done)return
  $('modal').close();stopReplay();selected=null;const last=state.deck[state.i]
  if(mode==='zone'||mode==='arena'&&arenaPeriod!==season())return backToMap()
  if(finished())return chooseLevel()
@@ -1359,12 +1443,17 @@ function fitTradingView(){
 }
 function startLive(choice,strike,buy){
  state.position={choice,strike,buy,entry:ref(),minutes:0,speed:1,iv:volatility(count())}
- selected=null;save();running=true;render();schedule()
+ selected=null;save()
+ const position=state.position
+ entryReveal(choice,strike,buy,()=>{
+ if(position!==state.position)return
+ running=!document.hidden;render();schedule()
  if(window.matchMedia?.('(max-width:800px)').matches){window.scrollTo(0,0);fitTradingView()}else $('liveBar').scrollIntoView({block:'start'})
+ })
 }
 function advance(auto=false){
  const p=state.position
- if(!p||busy||$('modal').open||auto&&!running)return
+ if(entryLock||!p||busy||$('modal').open||auto&&!running)return
  if(!auto)pauseClock()
  p.minutes++
  if(p.minutes>=liveLimit())return settle()
@@ -1402,14 +1491,13 @@ function paintPosition(){
 }
 function settle(){
  const p=state.position
- if(!p||state.done||busy)return
+ if(entryLock||!p||state.done||busy)return
  pauseClock()
  const q=snap(p,p.minutes),pnl=q.price-p.buy,before=state.cash
  const reason=p.minutes>=liveLimit()?time(cutoff())+' 平倉':pnl>0?'止賺賣出':pnl<0?'止蝕賣出':'平手賣出'
  state.cash+=pnl
  state.log.push({...p,live:true,date:dayKey(),monthTotal:month?state.deck.length:undefined,level:state.level,reason,pnl,before,after:state.cash,ok:pnl>0,cents:q.price,exit:q.spot,session:state.session,round:state.round,h:state.h,num:state.i,horizon:liveLimit()})
- state.position=null;state.done=true;recordArea();save();render();soundtrack.resultSound(0)
- $('qnum').scrollIntoView?.({block:'start'});if(state.log.at(-1).choice!==2||finished()){outcome();moneyRain()}
+ state.position=null;state.done=true;recordArea();save();finishTradeVisual(state.log.at(-1))
 }
 function debrief(r){
  const events=eventsToday()
@@ -1550,7 +1638,7 @@ const soundtrack=(()=>{
  function cue(kind,delay=0){
   if(!fx||document.hidden)return
   enable();if(!bus)return
-  const seq={buy:[64,71],win:[72,76,79,84],loss:[67,62],flat:[67],clear:[60,64,67,72,76,79,84],end:[69,65,62,57]}[kind]
+  const seq={buy:[60,64,67,72],put:[76,72,69,65],win:[72,76,79,84],loss:[67,62],flat:[67],clear:[60,64,67,72,76,79,84],end:[69,65,62,57]}[kind]
   seq.forEach((n,j)=>tone(n,ctx.currentTime+delay+.115*j,.46,.22,'triangle',bus))
  }
  function resultSound(delay){
