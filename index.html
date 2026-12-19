@@ -470,6 +470,31 @@ body[data-skin] header #skinQuick{min-width:50px}
 #portal .identity .portrait,.rankBox .portrait,.glass>.portrait{display:inline-block;position:relative;width:42px;height:42px;overflow:hidden;background:#ffe7aa;border-radius:50%}
 #portal .glass{min-width:0}
 #portal .glass>select{width:100%}
+/* The sign-in scene leaves the controls on the street, without a card. */
+#portal .gate:has(.raceArt){
+ min-height:100dvh;isolation:isolate;position:relative;overflow:hidden;
+ padding-inline:clamp(16px,5vw,30px);gap:clamp(6px,1.15dvh,12px);
+ background-image:linear-gradient(180deg,#0524540a 26%,#091c3b16 54%,#071b48bb 76%,#060e2bf5),url("bg.png")
+}
+#portal .gate:has(.raceArt) .welcome{margin:clamp(0px,2dvh,24px) auto 4px;z-index:2;line-height:1.4}
+#portal .welcome small{color:#ffebac;letter-spacing:2px;box-shadow:0 2px 0 #f8d36b}
+#portal .welcome strong{color:white;box-shadow:0 3px 0 #6d1715;border:1px solid #ff9862}
+#portal .welcome h1{font-size:clamp(34px,min(12vw,7.3dvh),64px);margin:6px 0 13px;color:#ffdf62;letter-spacing:.02em;-webkit-text-stroke:.7px #ab4714}
+.raceArt{position:relative;flex:1 0 clamp(126px,27dvh,280px);margin:0 -7%;pointer-events:none}
+.raceArt:before{content:"";position:absolute;inset:-3% -4%;background:url("race.png") center/contain no-repeat;filter:drop-shadow(0 10px 7px #40130e44)}
+.raceArt i{position:absolute;color:#fff5ac;font:900 25px serif;text-shadow:0 0 4px #fff,0 0 11px #ffac22;left:8%;top:44%;animation:glint 2.1s ease-in-out infinite}
+.raceArt i:nth-child(2){left:89%;top:61%;animation-delay:-.7s}
+.raceArt i:nth-child(3){left:55%;top:13%;animation-delay:-1.4s}
+@keyframes glint{0%,100%{opacity:.15;transform:scale(.45) rotate(0)}50%{opacity:1;transform:scale(1.1) rotate(90deg)}}
+@media(prefers-reduced-motion:reduce){.raceArt i{animation:none}}
+.signInControls{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(9px,1.45dvh,14px);position:relative;width:min(100%,420px);margin:0 auto}
+#portal .signInControls :is(button,select){width:100%;min-height:45px}
+#portal .signInControls select{text-overflow:ellipsis;padding-inline:15px;font-size:15px;background:#102859ee}
+#portal .signInControls .sun{min-height:clamp(52px,7dvh,66px);font-size:21px;border-radius:18px;background:linear-gradient(#fff59d,#ffd03e 50%,#ffaa19);box-shadow:inset 0 2px 1px #fff9,0 4px 0 #b65607,0 7px 16px #0005}
+#portal .signInControls small{color:#edf3ff;font-size:clamp(11px,3.2vw,14px);text-align:center;text-shadow:0 1px 3px #000}
+@media(max-height:660px){#portal .gate:has(.raceArt){padding-block:8px;gap:6px}#portal .gate:has(.raceArt) .welcome{margin:0 auto}#portal .welcome h1{font-size:34px}#portal .welcome small,#portal .welcome strong{font-size:12px}.raceArt{flex-basis:118px}}
+
+
 </style>
 <dialog id="indicatorPanel" class="keepText" aria-labelledby="pickTitle"></dialog>
 <dialog id="portal" class="keepText" oncancel="event.preventDefault()" aria-label="Market Oracle"></dialog>
@@ -522,4 +547,4 @@ body[data-skin] header #skinQuick{min-width:50px}
  <div class="bankRoll"><div class="bankNote"><div class="noteFace"><b>✦</b><em>$</em><b>✦</b></div><div class="noteFace reverse"><b>★</b><em>↗</em><b>★</b></div></div><strong id="sceneNote"></strong></div>
 </dialog>
 
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=hub-v1"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=money-race-1"></script></html>
