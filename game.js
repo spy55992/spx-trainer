@@ -360,7 +360,7 @@ async function claimGamePass(){
  roster.devSlot=0
  const saved=write(rosterKey,roster)
  if($('loginPlayer'))$('loginPlayer').value='0'
- sheet('P001 · Djsiulun - Test','<p class="keepText">'+(saved?flavor('開發者已啟用。登入後撳「指標」，換走一款，再選 SNLCSL。','开发者已启用。登录后点「指标」，换下一款，再选 SNLCSL。','Developer access enabled. Sign in and swap a study for SNLCSL in Gear.'):flavor('本次已開啟，未能儲存。','本次已开启，未能保存。','Enabled for this session only.'))+'</p>')
+ sheet('P001 · Djsiulun - Test','<p class="keepText">'+(saved?flavor('開發者已啟用。登入後到商店領取 SNLCSL 道具。','开发者已启用。登录后到商店领取 SNLCSL 道具。','Developer access enabled. Claim SNLCSL in the shop.'):flavor('本次已開啟，未能儲存。','本次已开启，未能保存。','Enabled for this session only.'))+'</p>')
 }
 const playerID=i=>'P'+String(i+1).padStart(3,'0')
 const liveRates=[1,2,3]
@@ -525,7 +525,7 @@ async function newRound(i){
  if(busy||state.position||!Number.isInteger(i)||!levels[i])return
  stopReplay();$('modal').close();$('levelPanel').close();selected=null;replay=[]
  const fresh=state.level==null
- Object.assign(state,{trialUsed:false,trialSet:null,entryStudies:null,level:i,deck:month?questions.slice():fresh?state.deck:shuffled(state.deck[state.i]),alertMinute:-1,session:state.session+(fresh?0:1),cash:levels[i].cash,round:1,h:0,i:0,done:false})
+ Object.assign(state,{usedItems:[],trialUsed:false,trialSet:null,entryStudies:null,level:i,deck:month?questions.slice():fresh?state.deck:shuffled(state.deck[state.i]),alertMinute:-1,session:state.session+(fresh?0:1),cash:levels[i].cash,round:1,h:0,i:0,done:false})
  save();window.scrollTo(0,0);await load(true)
 }
 let today,prev,view=1,span=0,start=0,hover=-1,lines=[true,true,true],busy=false
@@ -756,7 +756,7 @@ async function nextQuestion(){
  if(++state.i===state.deck.length){state.i=0;state.deck=shuffled(last);state.round++}
 
  if(month)state.cash=level().cash
- state.alertMinute=-1;state.buy=700;state.done=false;state.trialUsed=false;state.trialSet=null;state.entryStudies=null;state.h=0;save()
+ state.alertMinute=-1;state.buy=700;state.done=false;state.usedItems=[];state.trialUsed=false;state.trialSet=null;state.entryStudies=null;state.h=0;save()
  window.scrollTo(0,0)
  await load(true)
 }
@@ -1138,7 +1138,7 @@ function checkIn(date=new Date()){
  return p.days%7===0
 }
 function prizeText(){
- if(gamePass())return flavor('開發者 · 全部指標免費','开发者 · 全部指标免费','Developer · All studies included')
+ if(gamePass())return flavor('開發者 · 免費領取道具','开发者 · 免费领取道具','Developer · Free items')
  const p=guestPrize(),n=p.days%7||7
  if(n===7&&p.days&&p.left)return '🎉 '+flavor('連登 7 天！MACDG 餘 '+p.left+' 關','连登 7 天！MACDG 剩 '+p.left+' 关','7 days! MACDG · '+p.left+' trials')
  return '🎁 '+flavor('連登 '+n+'/7 天','连登 '+n+'/7 天','Day '+n+'/7')+' · MACDG '+(p.left?flavor('餘 '+p.left+' 關','剩 '+p.left+' 关',p.left+' trials'):flavor('體驗 10 關','体验 10 关','10 trials'))
@@ -1151,7 +1151,7 @@ function showGift(){
  if(gamePass())return shopMenu()
  checkIn();rewardBadge()
  const p=guestPrize(),n=p.days%7||7
- sheet(flavor('每日登入獎勵','每日登录奖励','Daily rewards'),'<div class="keepText"><h3>'+prizeText()+'</h3><div class="weekGrid">'+Array.from({length:7},(_,i)=>'<b class="'+(i<n?'won':'')+'">'+(i<n?'✓':i+1)+(i===6?'🎁':'')+'</b>').join('')+'</div><p>'+flavor('每連續登入 7 日，自動獲得 10 關 MACDG 體驗。中斷會重新計日，已攞嘅次數會保留。','每连续登录 7 天，自动获得 10 关 MACDG 体验。中断会重新计天，已获得的次数会保留。','Earn 10 MACDG trials every 7 consecutive days. Missing a day resets the streak, not your credits.')+'</p><p>'+flavor('落單前撳指標設定，換走一款再揀 MACDG。顯示圖表就用一關，觀望都計。下關自動換返免費組合。','下单前打开指标设置，取消一款再选 MACDG。显示图表即用一关，观望也算。下一关恢复免费组合。','Before trading, swap one indicator for MACDG. Showing the chart uses one credit, even if you skip. Your free set returns next round.')+'</p></div>')
+ sheet(flavor('每日登入獎勵','每日登录奖励','Daily rewards'),'<div class="keepText"><h3>'+prizeText()+'</h3><div class="weekGrid">'+Array.from({length:7},(_,i)=>'<b class="'+(i<n?'won':'')+'">'+(i<n?'✓':i+1)+(i===6?'🎁':'')+'</b>').join('')+'</div><p>'+flavor('每連續登入 7 日，自動獲得 10 關 MACDG 體驗。中斷會重新計日，已攞嘅次數會保留。','每连续登录 7 天，自动获得 10 关 MACDG 体验。中断会重新计天，已获得的次数会保留。','Earn 10 MACDG trials every 7 consecutive days. Missing a day resets the streak, not your credits.')+'</p><p>'+flavor('落單前撳指標設定，換走一款再揀 MACDG。顯示圖表就用一關，觀望都計。下關自動還原長期裝備。','下单前打开指标设置，取消一款再选 MACDG。显示图表即用一关，观望也算。下一关恢复长期装备。','Before trading, swap one indicator for MACDG. Showing the chart uses one credit, even if you skip. Your saved loadout returns next round.')+'</p></div>')
 }
 const premiumList=[
  ['SNLCSL','紅綠線交叉','红绿线交叉','Signal cross'],
@@ -1162,32 +1162,62 @@ const premiumList=[
  ['Chandelier Exit','移動止賺參考','移动止盈参考','Trailing exit levels']
 ]
 const proStudies=Object.fromEntries(premiumList.map(([key,...desc],i)=>[key,[...desc,['','', '15','10 × 3','20','22 × 3'][i]]]))
-function equipment(){return gamePass()?{...proStudies,...freeStudies}:freeStudies}
+function permanent(k){
+ return Object.hasOwn(freeStudies,k)||guestPrize().unlimited?.[k]===true
+}
+function remaining(k){
+ const p=guestPrize()
+ return Math.max(0,k==='MACDG'?p.left:p.stock?.[k]||0)
+}
+function usedHere(k){
+ return !!state.usedItems?.includes(k)||k==='MACDG'&&!!state.trialUsed
+}
+function usable(k){
+ return permanent(k)||Object.hasOwn(proStudies,k)&&!manualLaunch&&(remaining(k)>0||!launchStudies&&usedHere(k))
+}
+function equipment(){
+ return {...Object.fromEntries(Object.entries(proStudies).filter(([k])=>permanent(k))),...freeStudies}
+}
 function savedGear(){
  const a=roster.indicators?.[roster.active]
  return Array.isArray(a)&&a.length===3&&new Set(a).size===3&&a.every(k=>Object.hasOwn(equipment(),k))?a:defaults
 }
-function premiumCards(){
- return '<details class="locked"><summary>🔒 '+flavor('付費指標 · 6 款稍後開放購買','付费指标 · 6 款稍后开放购买','6 premium indicators · Coming soon')+'</summary>'+premiumList.map(([k,...t])=>'<div><b>'+k+'</b><span>'+flavor(...t)+'</span></div>').join('')+'</details>'
+function itemLabel(k){
+ if(permanent(k))return flavor('∞ 無限次','∞ 无限次','∞ Unlimited')
+ const n=remaining(k)
+ return flavor('餘 '+n+' 次','剩 '+n+' 次',n+' uses left')
+}
+function grantItem(i,forever){
+ if(!gamePass()||!premiumList[i]||!$('lbSheet').open)return
+ const k=premiumList[i][0],p=guestPrize()
+ if(permanent(k))return
+ if(forever){p.unlimited??={};p.unlimited[k]=true}
+ else if(k==='MACDG')p.left+=10
+ else{p.stock??={};p.stock[k]=remaining(k)+10}
+ write(rosterKey,roster)
+ shopMenu()
 }
 let pendingTrial=null
-function canTry(){return state.trialUsed||guestPrize().left>0}
 function useTrial(){
- if(state.position||state.done){pendingTrial=null;return}
- if(!pendingTrial||pendingTrial.id!==roster.active||!today||!canTry())return
- if(!state.trialUsed){guestPrize().left--;state.trialUsed=true}
- state.trialSet=pendingTrial.set
+ if(!pendingTrial)return
+ const req=pendingTrial
  pendingTrial=null
+ if(state.position||state.done||req.id!==roster.active||!today||state.level==null)return
+ const items=req.set.filter(k=>!permanent(k))
+ const spend=items.filter(k=>!usedHere(k))
+ if(spend.some(k=>!Object.hasOwn(proStudies,k)||remaining(k)<1))return
+ const p=guestPrize()
+ for(const k of spend){
+  if(k==='MACDG'){p.left--;state.trialUsed=true}
+  else p.stock[k]--
+ }
+ state.usedItems=[...new Set([...(state.usedItems||[]),...items])]
+ state.trialSet=req.set
  save();rewardBadge()
 }
-function trialButton(){
- return '<button id="pickMACDG" onclick="toggleStudy(\'MACDG\')">'+(canTry()?flavor('本關試用 MACDG','本关试用 MACDG','Try MACDG')+' · '+(state.trialUsed?flavor('本關已解鎖','本关已解锁','Unlocked'):flavor('用 1 關，餘 ','用 1 关，剩 ','Use 1 of ')+guestPrize().left):prizeText())+'</button>'
-}
-
-
 function studies(){
- if(!gamePass()&&state.trialUsed&&state.trialSet)return state.trialSet
  if((state.position||state.done)&&state.entryStudies)return state.entryStudies
+ if(state.trialSet&&state.trialSet.every(k=>permanent(k)||usedHere(k)))return state.trialSet
  return savedGear()
 }
 let draftStudies=[],launchStudies=false
@@ -1196,52 +1226,56 @@ function chooseStudies(launch=false,manual=false){
  manualLaunch=manual
  if(!manual&&(state.position||state.done))return launch?playGuest():undefined
  checkIn();rewardBadge()
- launchStudies=launch;draftStudies=manual?savedGear().slice():studies().slice()
+ launchStudies=launch;draftStudies=(manual||launch?savedGear():studies()).slice()
  const panel=$('indicatorPanel')
- panel.innerHTML='<h2 id="pickTitle">'+flavor('裝備 3 款指標','装备 3 款指标','Pick 3 indicators')+' <small id="pickCount"></small></h2><div>'+flavor('撳已選嘅指標可以換走佢。','点击已选指标即可更换。','Tap a selected indicator to swap it.')+'</div>'+(gamePass()?'<button class="primary wide" onclick="signalPreset()">'+flavor('一鍵裝備','一键装备','Equip now')+' · MA + SNLCSL + MACDG</button>':'')+'<section>'+Object.entries(equipment()).map(([k,v])=>'<button id="pick'+k.replaceAll(' ','')+'" onclick="toggleStudy(\''+k+'\')"><b>'+k+'</b> <small>'+v[3]+'</small><span>'+flavor(...v)+'</span></button>').join('')+'</section>'+(gamePass()?'<div class="passTag">'+flavor('開發者 · 6 款免費使用','开发者 · 6 款免费使用','Developer · All 6 included')+'</div>':trialButton()+premiumCards())+'<footer><button onclick="this.closest(\'dialog\').close()">'+flavor('返回','返回','Back')+'</button><button class="primary" id="equip" onclick="equipStudies()">'+flavor('確認裝備','确认装备','Equip')+'</button></footer>'
+ const pick=(k,v,limited)=>'<button id="pick'+k.replaceAll(' ','')+'" onclick="toggleStudy(\''+k+'\')"><b>'+k+'</b> <small>'+(limited?(!launch&&usedHere(k)?flavor('本關已用','本关已用','Active')+' · '+itemLabel(k):itemLabel(k)):Object.hasOwn(proStudies,k)?'∞':v[3])+'</small><span>'+flavor(...v)+'</span></button>'
+ const items=Object.entries(proStudies).filter(([k])=>!permanent(k)&&(remaining(k)||!launch&&usedHere(k)))
+ const list=!manual&&items.length?'<div class="useRule">'+flavor('本關道具 · 首次使用各扣 1 次，下關還原。','本关道具 · 首次使用各扣 1 次，下关还原。','One use per item this stage. Your loadout returns next stage.')+'</div><section class="oneStage">'+items.map(([k,v])=>pick(k,v,true)).join('')+'</section>':''
+ const title=manual?flavor('長期裝備','长期装备','Loadout'):flavor('本關指標','本关指标','Stage indicators')
+ const hint=manual?flavor('免費同無限次指標可以長期裝備。次數道具請入關後撳圖表上方嘅 ⚙。','免费和无限次指标可以长期装备。次数道具请进关后点图表上方的 ⚙。','Save free and unlimited indicators here. Use items above the chart during a stage.'):flavor('先撳一款已選指標，再揀想換入嘅道具。','先点一款已选指标，再选想换入的道具。','Tap a selected indicator to free a slot, then choose an item.')
+ const preset=permanent('SNLCSL')&&permanent('MACDG')?'<button class="primary wide" onclick="signalPreset()">'+flavor('一鍵裝備','一键装备','Equip now')+' · MA + SNLCSL + MACDG</button>':''
+ panel.innerHTML='<h2 id="pickTitle">'+title+' <small id="pickCount"></small></h2><div>'+hint+'</div>'+list+preset+'<section>'+Object.entries(equipment()).map(([k,v])=>pick(k,v,false)).join('')+'</section><footer><button onclick="this.closest(\'dialog\').close()">'+flavor('返回','返回','Back')+'</button><button class="primary" id="equip" onclick="equipStudies()"></button></footer>'
  syncStudies();panel.showModal();panel.scrollTop=0
 }
 function signalPreset(){
- if(!gamePass())return
+ if(!permanent('SNLCSL')||!permanent('MACDG'))return
  draftStudies=['MA','SNLCSL','MACDG']
  syncStudies()
  equipStudies()
 }
 function toggleStudy(k){
- if(!Object.hasOwn(equipment(),k)&&!(k==='MACDG'&&canTry()))return
+ if(!usable(k))return
  if(draftStudies.includes(k))draftStudies=draftStudies.filter(v=>v!==k)
  else if(draftStudies.length<3)draftStudies.push(k)
  syncStudies()
 }
 function syncStudies(){
- for(const k of Object.keys(equipment())){
+ for(const k of [...Object.keys(proStudies),...Object.keys(freeStudies)]){
   const el=$('pick'+k.replaceAll(' ','')),on=draftStudies.includes(k)
-  el.setAttribute('aria-pressed',String(on));el.disabled=!on&&draftStudies.length===3
+  if(!el)continue
+  el.setAttribute('aria-pressed',String(on));el.disabled=!usable(k)||!on&&draftStudies.length===3
  }
- const trial=$('pickMACDG'),picked=draftStudies.includes('MACDG')
- if(!gamePass()){trial.setAttribute('aria-pressed',String(picked));trial.hidden=manualLaunch;trial.disabled=manualLaunch||!canTry()||(!picked&&draftStudies.length===3)}
- $('pickCount').textContent=draftStudies.length+'/3';$('equip').disabled=draftStudies.length!==3
+ const items=draftStudies.filter(k=>!permanent(k)),cost=items.filter(k=>launchStudies||!usedHere(k)).length
+ $('pickCount').textContent=draftStudies.length+'/3'
+ $('equip').disabled=draftStudies.length!==3
+ $('equip').textContent=cost?flavor('本關使用 · 扣 '+cost+' 次','本关使用 · 扣 '+cost+' 次','Use now · '+cost+' credits'):items.length?flavor('本關使用 · 不再扣次','本关使用 · 不再扣次','Use again · Free'):flavor('確認裝備','确认装备','Equip')
 }
 function equipStudies(){
- if(draftStudies.length!==3||(!manualLaunch&&(state.position||state.done)))return
- if(manualLaunch){
-  if(!gamePass()&&draftStudies.includes('MACDG'))return
-  roster.indicators??={};roster.indicators[roster.active]=draftStudies.slice();write(rosterKey,roster)
-  $('indicatorPanel').close();manualLaunch=false;return
- }
+ if(!$('indicatorPanel').open||draftStudies.length!==3||!draftStudies.every(usable)||(!manualLaunch&&(state.position||state.done)))return
  pendingTrial=null
- if(!gamePass()&&draftStudies.includes('MACDG')){
-  if(!canTry())return
+ if(draftStudies.some(k=>!permanent(k))){
   pendingTrial={id:roster.active,set:draftStudies.slice()}
  }else{
-  state.trialSet=null
+  if(!manualLaunch)state.trialSet=null
   roster.indicators??={};roster.indicators[roster.active]=draftStudies.slice();write(rosterKey,roster)
-  if(state.level!=null)save()
+  if(!manualLaunch&&state.level!=null)save()
  }
  $('indicatorPanel').close()
+ if(manualLaunch){manualLaunch=false;return}
  if(launchStudies)return playGuest()
  tab(view)
 }
+
 const overlays={'ORB 15':['ORH','ORL'],Supertrend:['ST'],'Chandelier Exit':['Long','Short'],MA:['MA10','MA20','MA200'],EMA:['EMA20'],BOLL:['U','MID','L'],ICHI:['T','K','A','B'],FIB:['38.2%','50%','61.8%']}
 const studiesCache=new WeakMap()
 function enrichStudies(all,prior){
@@ -2202,12 +2236,19 @@ function mainMenu(){
  const tile=(ic,t,sub,fn)=>'<button class="modeTile" onclick="'+fn+'"><span>'+ic+'</span><b>'+t+'</b><small>'+sub+'</small></button>'
  portalPage('menu','<div class="identity"><button onclick="editHero()">'+modelArt(guest().skin)+safeLabel(roster.names[roster.active])+'</button><button onclick="loginPage()">'+L('登出','退出','Sign out')+'</button></div><button class="dailyLine" onclick="showGift()">'+prizeText()+'</button><div class="glass boardMenu"><div class="taskLine">'+L('每日任務 · 完成 1 關','每日任务 · 完成 1 关','Daily · Finish one stage')+' <b>'+(j.daily===hubDay()?'✓ 1/1':'0/1')+'</b></div>'+
  (state.position?'<button class="sun" onclick="resumeCurrent()">'+L('繼續持倉','继续持仓','Resume trade')+' · '+ticker+'</button>':'')+
- '<div class="tiles">'+tile('🗺️',L('戰區挑戰','战区挑战','Campaign'),'12 × 20','zoneMenu()')+tile('🏆',L('全球競賽','全球竞赛','World Cup'),season()+' · 4 '+L('難度','难度','tiers'),'arenaMenu()')+tile('🛍️',L('商店','商店','Shop'),gamePass()?L('開發者 · 全免費','开发者 · 全免费','Developer · Free'):L('指標通行證','指标通行证','Indicator passes'),'shopMenu()')+tile('👑',L('股市王','股市王','Market King'),L('極難 · 無上限','极难 · 无上限','Extreme · No cap'),'kingMenu()')+'</div><button onclick="practiceMenu()">'+L('自由練習 · 自選股票及月份','自由练习 · 自选股票和月份','Practice · Select stock & month')+'</button><div class="miniRow"><button onclick="skinMenu()">🎨 '+L('外觀','外观','Style')+'</button><button onclick="chooseStudies(false,true)">📈 '+L('指標','指标','Gear')+'</button><button onclick="showScores()">📊 '+L('紀錄','记录','Stats')+'</button></div></div>')
+ '<div class="tiles">'+tile('🗺️',L('戰區挑戰','战区挑战','Campaign'),'12 × 20','zoneMenu()')+tile('🏆',L('全球競賽','全球竞赛','World Cup'),season()+' · 4 '+L('難度','难度','tiers'),'arenaMenu()')+tile('🛍️',L('商店','商店','Shop'),gamePass()?L('開發者 · 全免費','开发者 · 全免费','Developer · Free'):L('指標道具','指标道具','Indicator items'),'shopMenu()')+tile('👑',L('股市王','股市王','Market King'),L('極難 · 無上限','极难 · 无上限','Extreme · No cap'),'kingMenu()')+'</div><button onclick="practiceMenu()">'+L('自由練習 · 自選股票及月份','自由练习 · 自选股票和月份','Practice · Select stock & month')+'</button><div class="miniRow"><button onclick="skinMenu()">🎨 '+L('外觀','外观','Style')+'</button><button onclick="chooseStudies(false,true)">📈 '+L('指標','指标','Gear')+'</button><button onclick="showScores()">📊 '+L('紀錄','记录','Stats')+'</button></div></div>')
 }
 function shopMenu(){
- if(gamePass())return sheet(L('開發者 · 全部免費','开发者 · 全部免费','Developer · Free access'),'<div class="keepText shopGrid">'+premiumList.map(([code,...desc])=>'<article><strong>✓ '+code+'</strong> · '+L(...desc)+'</article>').join('')+'<button class="primary wide" onclick="chooseStudies(false,true)">'+L('裝備指標','装备指标','Equip indicators')+'</button></div>')
- sheet(L('指標商店','指标商店','Indicator shop'),'<div class="keepText shopGrid"><p>'+L('預覽商品 · 暫未開放付款','商品预览 · 暂未开放付款','Preview · Checkout not yet available')+'</p>'+premiumList.map(([code,...desc],i)=>'<article><strong>'+code+'</strong> · '+L(...desc)+'<select aria-label="'+code+'" onchange="this.nextElementSibling.textContent=this.value"><option>'+L('7 天','7 天','7 days')+'</option><option>'+L('30 天','30 天','30 days')+'</option><option>'+L('永久','永久','Lifetime')+'</option></select><small hidden></small></article>').join('')+'<button disabled class="wide">🔒 '+L('購買 · 稍後開放','购买 · 稍后开放','Buy · Coming soon')+'</button></div>')
+ const dev=gamePass()
+ const intro=flavor('次數道具入關後使用，每款每關只扣 1 次。無限次先可以長期裝備。','次数道具进关后使用，每款每关只扣 1 次。无限次才可长期装备。','One use per item per stage. Only unlimited items can stay equipped.')
+ const cards=premiumList.map(([k,...desc],i)=>{
+  const claim=dev&&!permanent(k)?'<div class="itemActions"><button onclick="grantItem('+i+',false)">'+flavor('免費領 10 次','免费领 10 次','Free ×10')+'</button><button onclick="grantItem('+i+',true)">'+flavor('免費領無限次','免费领无限次','Free ∞')+'</button></div>':''
+  return '<article><div class="row"><b>'+k+'</b><strong>'+itemLabel(k)+'</strong></div><small>'+flavor(...desc)+'</small>'+claim+'</article>'
+ }).join('')
+ sheet(flavor('指標道具','指标道具','Indicator items'),'<div class="keepText shopGrid"><p>'+intro+'</p><div class="passTag">'+(dev?flavor('開發者 · 免費領取，唔會扣錢','开发者 · 免费领取，不会扣钱','Developer · Free claims'):flavor('購買稍後開放 · 連登 7 日送 MACDG 10 次','购买稍后开放 · 连登 7 日送 MACDG 10 次','Checkout coming soon · 7 daily logins earn 10 MACDG uses'))+'</div>'+cards+'<button class="primary wide" onclick="chooseStudies(false,true)">'+flavor('管理長期裝備','管理长期装备','Edit loadout')+'</button></div>')
 }
+
+
 
 function cleared(s){return Object.keys(journey().clears[s]||{}).length}
 function zoneOpen(i){return i>=0&&i<zones.length&&(gamePass()||zones.slice(0,i).every(s=>cleared(s)===240))}
@@ -2286,7 +2327,7 @@ async function playStage(i){
    state.deck=days;chapter=Math.floor(state.stage/20)
    return await load(true)
   }
-  Object.assign(state,{deck:days,i:i%days.length,stage:m*20+i,level:0,cash:5000,session:state.session+1,round:1,h:extra*6,bonus:extra,done:false,position:null,trialUsed:false,trialSet:null,entryStudies:null,alertMinute:-1})
+  Object.assign(state,{deck:days,i:i%days.length,stage:m*20+i,level:0,cash:5000,session:state.session+1,round:1,h:extra*6,bonus:extra,done:false,position:null,usedItems:[],trialUsed:false,trialSet:null,entryStudies:null,alertMinute:-1})
   save();await load(true)
  }catch(e){status.textContent=L('呢個月資料不足，請匯入全年 CSV。','本月数据不足，请导入全年 CSV。','Not enough data. Import a full year of bars.');console.error(e)}
  finally{zoneLoading=false}
