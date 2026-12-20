@@ -645,7 +645,36 @@ dialog#tradeSheet{
 .itemActions button{flex:1;min-height:44px;font-size:14px}
 .itemActions button:first-child{background:#5139bc;color:white}
 .shopGrid article strong{white-space:nowrap;font-size:14px}
+
+#chartActions{display:flex;align-items:center;gap:4px;background:var(--paper,#fff)}
+#chartActions #tools{min-width:0;flex:1;border-bottom:0}
+#chartActions #tools button:first-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chartActions #more{flex:none;min-height:42px;padding:6px 9px;margin:3px 7px 3px 0;white-space:nowrap}
+#playBoard.reviewing #chartActions{background:transparent}
+#indicatorPanel .toolGroup,.shopGrid .toolGroup{font-size:15px;font-weight:800;color:#433688;margin:12px 0 5px;border-left:4px solid #7960dc;padding-left:8px}
+#indicatorPanel section{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.toolCard{position:relative;display:flex;min-width:0}
+#indicatorPanel .toolCard button:first-child{width:100%;padding:8px 32px 8px 8px;line-height:1.35;font-size:13px;min-height:59px}
+#indicatorPanel .toolCard.limited button:first-child{background:#fff8e8;border-color:#e5b65c;color:#744603}
+#indicatorPanel .toolCard.limited button[aria-pressed=true]{background:#ffedb9;box-shadow:inset 0 0 0 1px #aa6700;border-color:#aa6700}
+#indicatorPanel .toolCard button.helpDot,.shopGrid button.helpDot{display:grid;place-items:center;background:transparent;border:0;box-shadow:none;padding:0;margin:0;min-height:36px;width:34px;flex:none}
+#indicatorPanel .toolCard button.helpDot{position:absolute;right:0;top:0;bottom:0}
+#indicatorPanel button.helpDot span,.shopGrid .helpDot span{font:800 14px/20px system-ui;display:block;text-align:center;width:22px;height:22px;border:1px solid #7962c7;color:#49349a;background:#f3eeff;border-radius:50%}
+.shopGrid article .row{gap:2px;justify-content:flex-start}
+.shopGrid article strong{margin-left:auto}
+#toolHelp{width:min(348px,90vw);margin:auto;border-radius:18px;padding:21px;background:#fff;color:#201941;border:1px solid #cdc5ee;text-align:left}
+#toolHelp::backdrop{background:#17143288}
+#toolHelp small{color:#6042be;font-weight:bold}
+#toolHelp h2{margin:4px 0;font-size:21px}
+#toolHelp p{font-size:16px;line-height:1.65;margin:10px 0 18px}
+#toolHelp button{min-height:44px}
+@media(max-width:480px){
+ #chartActions #readout{white-space:normal;line-height:1.3}
+ #chartActions #more{font-size:12px;padding-inline:7px}
+ #dock button:first-child.keepText{font-size:13px}
+}
 </style>
+<dialog id="toolHelp" class="keepText" aria-labelledby="toolTitle" aria-describedby="toolInfo"><small id="toolKind"></small><h2 id="toolTitle"></h2><p id="toolInfo"></p><button class="primary wide" id="toolClose" onclick="this.closest('dialog').close()"></button></dialog>
 <dialog id="indicatorPanel" class="keepText" aria-labelledby="pickTitle"></dialog>
 <dialog id="tradeBurst" aria-live="polite" aria-label="Trade"></dialog>
 <dialog id="portal" class="keepText" oncancel="event.preventDefault()" aria-label="Market Oracle"></dialog>
@@ -701,8 +730,8 @@ dialog#tradeSheet{
 <input type="file" id="usDir" webkitdirectory multiple hidden onchange="importUS(this)"><input type="file" id="usFiles" multiple accept=".csv" hidden onchange="importUS(this)">
 </details><button class="wide" onclick="document.getElementById('marketUI').close()">返回</button>
 </dialog>
-<div id="hud" aria-label="本局戰況"></div><div id="warn"></div><div class="grid"><section class="board" id="playBoard"><div id="challenge"></div><div class="row action"><b id="qnum" aria-live="polite"></b><button id="alerts" hidden onclick="notifications(true)">市場快訊</button><button id="more" class="primary" onclick="hint()">＋5 根 K 棒</button></div><div id="liveBar" hidden></div><nav><div><h1><span id="assetName">標普 500</span> <small> · 1 分鐘</small></h1><div id="quote">載入行情中…</div></div><div class="tabs" id="tabs"></div></nav><div hidden id="windowNote" style="padding:7px 12px;background:#f1edff;color:#5147a6;font-size:14px"></div>
-<div id="reviewBand" class="keepText" hidden></div><div class="tools" id="tools"></div><div class="chartFrame"><canvas id="chart" aria-label="一分鐘 K 線及自選指標"></canvas><div class="chartGrip" role="separator" tabindex="0" aria-orientation="horizontal" id="split1" hidden></div><div class="chartGrip" role="separator" tabindex="0" aria-orientation="horizontal" id="split2" hidden></div><div class="chartGrip" role="separator" tabindex="0" aria-orientation="horizontal" id="split3" hidden></div></div>
+<div id="hud" aria-label="本局戰況"></div><div id="warn"></div><div class="grid"><section class="board" id="playBoard"><div id="challenge"></div><div class="row action" id="questionBar"><b id="qnum" aria-live="polite"></b><button id="alerts" hidden onclick="notifications(true)">市場快訊</button><button id="more" class="primary" onclick="hint()">＋5 根 K 棒</button></div><div id="liveBar" hidden></div><nav><div><h1><span id="assetName">標普 500</span> <small> · 1 分鐘</small></h1><div id="quote">載入行情中…</div></div><div class="tabs" id="tabs"></div></nav><div hidden id="windowNote" style="padding:7px 12px;background:#f1edff;color:#5147a6;font-size:14px"></div>
+<div id="reviewBand" class="keepText" hidden></div><div id="chartActions"><div class="tools" id="tools"></div></div><div class="chartFrame"><canvas id="chart" aria-label="一分鐘 K 線及自選指標"></canvas><div class="chartGrip" role="separator" tabindex="0" aria-orientation="horizontal" id="split1" hidden></div><div class="chartGrip" role="separator" tabindex="0" aria-orientation="horizontal" id="split2" hidden></div><div class="chartGrip" role="separator" tabindex="0" aria-orientation="horizontal" id="split3" hidden></div></div>
 <div class="row bottom"><span id="range"></span><div><button onclick="zoom(1)">放大 ＋</button> <button onclick="zoom(-1)">縮小 −</button> <button onclick="zoom(0)">全段</button></div></div><input hidden id="pan" type="range" min="0" aria-label="移動圖表時間" style="width:94%;margin:0 3% 12px;accent-color:#5147bb" oninput="start=+this.value;draw()"></section>
 <div id="homeSide"><aside id="side">準備題庫…</aside></div></div><p class="risk">股票市場瞬息萬變，請勿借錢炒股。</p><div class="foot">美東時間 ET　·　歷史分鐘數據　·　指標沿用 SPX Lab 5.9　·　模擬訓練用途</div></main>
 <dialog id="mixPanel" aria-label="音樂及音效">
@@ -721,4 +750,4 @@ dialog#tradeSheet{
  <div class="bankRoll"><div class="bankNote"><div class="noteFace"><b>✦</b><em>$</em><b>✦</b></div><div class="noteFace reverse"><b>★</b><em>↗</em><b>★</b></div></div><strong id="sceneNote"></strong></div>
 </dialog>
 
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=items-1"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=indicator-tools-1"></script></html>

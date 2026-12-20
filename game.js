@@ -1005,7 +1005,7 @@ function closeTrade(){
 function dock(){
  const bar=$('dock')
  bar.hidden=!!state.position
- bar.innerHTML=state.position?'':state.done?recapButtons().replace('入場時嘅訊號',flavor('入場訊號','入场信号','Signals'))+(tipRound()?'<button onclick="tips()" aria-label="Tips">💬</button>':'')+'<button class="primary" onclick="nextQuestion()">'+nextLabel()+'</button>':'<button onclick="hint()" '+(state.h>=maxHints()?'disabled':'')+'>＋5 根</button><button onclick="answer(2)">觀望</button><button class="primary" onclick="openTrade()">買 CALL / PUT</button>'
+ bar.innerHTML=state.position?'':state.done?recapButtons().replace('入場時嘅訊號',flavor('入場訊號','入场信号','Signals'))+(tipRound()?'<button onclick="tips()" aria-label="Tips">💬</button>':'')+'<button class="primary" onclick="nextQuestion()">'+nextLabel()+'</button>':'<button class="keepText" onclick="chooseStudies()">'+flavor('指標工具','指标工具','Indicators')+'</button><button onclick="answer(2)">觀望</button><button class="primary" onclick="openTrade()">買 CALL / PUT</button>'
 }
 $('levelPanel').addEventListener?.('cancel',e=>{if(state.level==null)e.preventDefault()})
 $('tradeSheet').addEventListener?.('cancel',closeTrade)
@@ -1041,6 +1041,7 @@ function render(){
  if(mode==='king')$('challenge').textContent='👑 '+L('股市王','股市王','Market King')+' · '+usd(state.cash)+' · ∞'
  $('qnum').textContent=(done?dayKey()+' · ':'')+'第 '+i+' 題 · '+time(count())+' → '+time(count()+reviewMinutes())
  if(mode==='zone')$('qnum').textContent=(state.bonus?L('加賽','加赛','Extra')+' ':'')+'#'+(state.stage%20+1)+' · '+(done?dayKey()+' · ':'')+time(count())+' ET'
+ $(done?'questionBar':'chartActions').appendChild?.($('more'))
  $('more').disabled=!!state.position||done||h>=maxHints()
  $('more').textContent=done?'↶ '+flavor('覆盤中','复盘中','Review'):h>=maxHints()?'已達上限':'＋5 根 K 棒'
  tab(done?(liveReview()?3:2):1)
@@ -1151,7 +1152,7 @@ function showGift(){
  if(gamePass())return shopMenu()
  checkIn();rewardBadge()
  const p=guestPrize(),n=p.days%7||7
- sheet(flavor('每日登入獎勵','每日登录奖励','Daily rewards'),'<div class="keepText"><h3>'+prizeText()+'</h3><div class="weekGrid">'+Array.from({length:7},(_,i)=>'<b class="'+(i<n?'won':'')+'">'+(i<n?'✓':i+1)+(i===6?'🎁':'')+'</b>').join('')+'</div><p>'+flavor('每連續登入 7 日，自動獲得 10 關 MACDG 體驗。中斷會重新計日，已攞嘅次數會保留。','每连续登录 7 天，自动获得 10 关 MACDG 体验。中断会重新计天，已获得的次数会保留。','Earn 10 MACDG trials every 7 consecutive days. Missing a day resets the streak, not your credits.')+'</p><p>'+flavor('落單前撳指標設定，換走一款再揀 MACDG。顯示圖表就用一關，觀望都計。下關自動還原長期裝備。','下单前打开指标设置，取消一款再选 MACDG。显示图表即用一关，观望也算。下一关恢复长期装备。','Before trading, swap one indicator for MACDG. Showing the chart uses one credit, even if you skip. Your saved loadout returns next round.')+'</p></div>')
+ sheet(flavor('每日登入獎勵','每日登录奖励','Daily rewards'),'<div class="keepText"><h3>'+prizeText()+'</h3><div class="weekGrid">'+Array.from({length:7},(_,i)=>'<b class="'+(i<n?'won':'')+'">'+(i<n?'✓':i+1)+(i===6?'🎁':'')+'</b>').join('')+'</div><p>'+flavor('每連續登入 7 日，自動獲得 10 關 MACDG 體驗。中斷會重新計日，已攞嘅次數會保留。','每连续登录 7 天，自动获得 10 关 MACDG 体验。中断会重新计天，已获得的次数会保留。','Earn 10 MACDG trials every 7 consecutive days. Missing a day resets the streak, not your credits.')+'</p><p>'+flavor('落單前撳「指標工具」，換走一款再揀 MACDG。顯示圖表就用一關，觀望都計。下關自動還原長期裝備。','下单前打开「指标工具」，取消一款再选 MACDG。显示图表即用一关，观望也算。下一关恢复长期装备。','Before trading, swap one indicator for MACDG. Showing the chart uses one credit, even if you skip. Your saved loadout returns next round.')+'</p></div>')
 }
 const premiumList=[
  ['SNLCSL','紅綠線交叉','红绿线交叉','Signal cross'],
@@ -1221,6 +1222,47 @@ function studies(){
  return savedGear()
 }
 let draftStudies=[],launchStudies=false
+const toolHelp={
+ MA:['將最近 10、20、200 根 K 棒嘅收市價平均，睇短線同長線方向。短線升穿長線，代表近期走勢轉強。','用最近 10、20、200 根收盘价的均值比较短期和长期趋势。短线上穿长线表示近期走强。','Compares average closes over 10, 20 and 200 bars. A short average crossing above a longer one suggests recent strength.'],
+ EMA:['最近嘅價位佔比重較大。呢條 20 線反應比較快，方便睇走勢幾時開始轉向。','最近价格的权重更大。这条 20 周期线反应较快，方便观察趋势转向。','Weights recent prices more heavily. The 20-bar line reacts quickly to changes in direction.'],
+ BOLL:['睇價位喺近期範圍嘅高位定低位。通道收窄代表波幅變細，掂到上下邊都未必會反轉。','看价格在近期范围内的高低。通道收窄表示波动变小，触及边界不一定反转。','Shows where price sits relative to its recent range. Narrow bands mean quieter trading. Touching a band need not signal a reversal.'],
+ ICHI:['用雲層睇趨勢。價格企喺雲上通常偏強，跌到雲下偏弱，喺雲入面方向較難判斷。','用云层判断趋势。价格在云上通常偏强，在云下偏弱，云内方向较难判断。','Price above the cloud suggests strength, below suggests weakness. Inside the cloud the trend is less clear.'],
+ FIB:['用最近 60 根嘅高低位畫出 38.2%、50%、61.8% 回調線，觀察價格喺邊度停一停或者反彈。','按最近 60 根的高低点画出 38.2%、50%、61.8% 回撤线，观察价格在哪里停顿或反弹。','Marks 38.2%, 50% and 61.8% of the last 60 bars’ range. Watch how price behaves around these levels.'],
+ 'ORB 15':['畫出開市頭 15 分鐘嘅最高同最低位，睇之後有冇升穿頂部或者跌穿底部。','标出开盘后 15 分钟内的高低点，观察之后是否突破区间。','Marks the high and low of the first 15 minutes after the open. Watch for a break beyond either level.'],
+ Supertrend:['用近期波幅跟住走勢畫線。線喺價位下方表示偏強，轉到上方表示偏弱。','根据近期波动画出趋势线。线在价格下方表示偏强，移到上方表示偏弱。','Tracks the trend using volatility. A line below price indicates an uptrend, above price a downtrend.'],
+ 'Chandelier Exit':['跟住近期高低位同波幅移動。Long 線畀睇升玩家參考，Short 線畀睇跌玩家參考，唔會自動賣出。','随近期高低点和波幅移动。Long 线供看涨时参考，Short 线供看跌时参考，不会自动卖出。','Tracks potential exit levels using recent highs, lows and volatility. Long is for bullish trades and Short for bearish ones. It never sells automatically.'],
+ RSI:['比較近期升跌力度。高過 50 代表升勢較強，低過 50 代表跌勢較強。去到 70 或 30 都未必即刻轉向。','比较近期涨跌力度。高于 50 表示上涨较强，低于 50 表示下跌较强。达到 70 或 30 不一定马上反转。','Compares recent gains and losses. Above 50 favors upward momentum, below 50 favors downward momentum. 70 and 30 do not guarantee a reversal.'],
+ MACD:['比較快慢線睇動力。DIF 升穿 DEA 代表升勢增強，柱愈短代表兩條線愈接近。','比较快慢线观察动能。DIF 上穿 DEA 表示向上动能增强，柱子越短表示两线越接近。','Compares fast and slow signals. DIF crossing above DEA suggests improving momentum. Shorter bars mean the lines are getting closer.'],
+ KD:['睇收市價接近近期頂定底。K 線反應快，D 線慢，兩線交叉時可留意短線方向有冇變。','看收盘价靠近近期顶部还是底部。K 线快、D 线慢，交叉时可留意短线方向变化。','Shows where the close sits in the recent range. Fast K crossing slow D can signal a short-term change in momentum.'],
+ ATR:['量度最近 14 根 K 棒嘅平均波幅。數值愈大，價格上落愈急。單靠 ATR 睇唔到升定跌。','衡量最近 14 根的平均波幅。数值越大，价格波动越大，无法单独判断方向。','Measures the average true range over 14 bars. Higher values mean bigger price moves, without predicting direction.'],
+ RCI:['比較時間次序同價位排名。接近 +100 代表近期大致一路升，接近 −100 代表大致一路跌。','比较时间顺序和价格排名。接近 +100 表示近期大致持续上涨，接近 −100 表示大致持续下跌。','Compares price ranks with time order. Near +100 means prices have risen consistently, near −100 means they have fallen consistently.'],
+ SNLCSL:['睇紅綠線邊邊佔上風。紅線向上穿過向下嘅綠線，代表升勢轉強。相反就留意跌勢。紅綠三角標示交叉，黃三角提示紅柱升穿 20。','观察红绿线的强弱。红线上穿下行的绿线表示上涨转强，反向交叉则留意下跌。红绿三角标记交叉，黄三角表示红柱上穿 20。','Watch the balance of the red and green lines. A rising red line crossing a falling green line suggests growing strength. Red and green triangles flag crosses. Yellow marks the red bar crossing above 20.'],
+ MACDG:['喺 MACD 上加轉向提示。「生」提示向上動力轉強，「死」提示向下動力轉強。配合 K 棒確認，橫行時可能連續出現假訊號。','在 MACD 上增加转向提示。「生」提示向上动能增强，「死」提示向下动能增强。结合 K 棒确认，横盘时可能出现假信号。','Adds turning-point markers to MACD. 生 flags potential upward momentum and 死 flags downward momentum. Sideways markets can give false signals.'],
+ 'Squeeze Momentum':['睇波幅有冇收窄。橙點代表波幅收窄，柱喺零線上方代表動力偏升，下方偏跌。','观察波动是否收窄。橙点表示波动收窄，柱在零线上方表示动能偏强，下方偏弱。','Orange dots mark compressed volatility. Bars above zero show positive momentum, bars below zero show negative momentum.']
+}
+function groupName(main){
+ return main?flavor('主圖指標','主图指标','Price overlays'):flavor('副圖指標','副图指标','Separate panels')
+}
+function groupTools(keys,drawItem,wrap=false){
+ return [true,false].map(main=>{
+  const rows=keys.filter(k=>Object.hasOwn(overlays,k)===main).map(drawItem).join('')
+  return rows?'<h3 class="toolGroup">'+groupName(main)+'</h3>'+(wrap?'<section>'+rows+'</section>':rows):''
+ }).join('')
+}
+function helpDot(k){
+ return '<button type="button" class="helpDot" aria-label="'+k+' '+flavor('用途','用途','help')+'" onclick="explainTool(\''+k+'\')"><span>?</span></button>'
+}
+function explainTool(k){
+ const info=toolHelp[k]
+ if(!info)return
+ $('toolKind').textContent=groupName(Object.hasOwn(overlays,k))
+ $('toolTitle').textContent=k
+ $('toolInfo').textContent=flavor(...info)
+ $('toolClose').textContent=flavor('知道了','知道了','Got it')
+ $('toolHelp').showModal()
+}
+
+
 function chooseStudies(launch=false,manual=false){
  if(manual&&$('lbSheet').open)$('lbSheet').close()
  manualLaunch=manual
@@ -1230,11 +1272,16 @@ function chooseStudies(launch=false,manual=false){
  const panel=$('indicatorPanel')
  const pick=(k,v,limited)=>'<button id="pick'+k.replaceAll(' ','')+'" onclick="toggleStudy(\''+k+'\')"><b>'+k+'</b> <small>'+(limited?(!launch&&usedHere(k)?flavor('本關已用','本关已用','Active')+' · '+itemLabel(k):itemLabel(k)):Object.hasOwn(proStudies,k)?'∞':v[3])+'</small><span>'+flavor(...v)+'</span></button>'
  const items=Object.entries(proStudies).filter(([k])=>!permanent(k)&&(remaining(k)||!launch&&usedHere(k)))
- const list=!manual&&items.length?'<div class="useRule">'+flavor('本關道具 · 首次使用各扣 1 次，下關還原。','本关道具 · 首次使用各扣 1 次，下关还原。','One use per item this stage. Your loadout returns next stage.')+'</div><section class="oneStage">'+items.map(([k,v])=>pick(k,v,true)).join('')+'</section>':''
- const title=manual?flavor('長期裝備','长期装备','Loadout'):flavor('本關指標','本关指标','Stage indicators')
- const hint=manual?flavor('免費同無限次指標可以長期裝備。次數道具請入關後撳圖表上方嘅 ⚙。','免费和无限次指标可以长期装备。次数道具请进关后点图表上方的 ⚙。','Save free and unlimited indicators here. Use items above the chart during a stage.'):flavor('先撳一款已選指標，再揀想換入嘅道具。','先点一款已选指标，再选想换入的道具。','Tap a selected indicator to free a slot, then choose an item.')
+ const limited=manual?[]:items.map(([k])=>k)
+ const list=groupTools([...limited,...Object.keys(equipment())],k=>{
+  const once=limited.includes(k)
+  return '<div class="toolCard'+(once?' limited':'')+'">'+pick(k,proStudies[k]||freeStudies[k],once)+helpDot(k)+'</div>'
+ },true)
+ const rule=limited.length?'<div class="useRule">'+flavor('金色道具每款每關扣 1 次，下一關還原。','金色道具每款每关扣 1 次，下一关还原。','Gold items use one credit each per stage.')+'</div>':''
+ const title=manual?flavor('長期裝備','长期装备','Loadout'):flavor('指標工具','指标工具','Indicators')
+ const hint=manual?flavor('免費同無限次指標可以長期裝備。次數道具請入關後撳「指標工具」。','免费和无限次指标可以长期装备。次数道具请进关后点「指标工具」。','Save free and unlimited indicators here. Use items in Indicators during a stage.'):flavor('撳已選指標換走佢，撳「？」睇用途。','点已选指标换掉它，点「？」看用途。','Tap a selected indicator to free a slot, then choose an item.')
  const preset=permanent('SNLCSL')&&permanent('MACDG')?'<button class="primary wide" onclick="signalPreset()">'+flavor('一鍵裝備','一键装备','Equip now')+' · MA + SNLCSL + MACDG</button>':''
- panel.innerHTML='<h2 id="pickTitle">'+title+' <small id="pickCount"></small></h2><div>'+hint+'</div>'+list+preset+'<section>'+Object.entries(equipment()).map(([k,v])=>pick(k,v,false)).join('')+'</section><footer><button onclick="this.closest(\'dialog\').close()">'+flavor('返回','返回','Back')+'</button><button class="primary" id="equip" onclick="equipStudies()"></button></footer>'
+ panel.innerHTML='<h2 id="pickTitle">'+title+' <small id="pickCount"></small></h2><div>'+hint+'</div>'+rule+preset+list+'<footer><button onclick="this.closest(\'dialog\').close()">'+flavor('返回','返回','Back')+'</button><button class="primary" id="equip" onclick="equipStudies()"></button></footer>'
  syncStudies();panel.showModal();panel.scrollTop=0
 }
 function signalPreset(){
@@ -2241,10 +2288,11 @@ function mainMenu(){
 function shopMenu(){
  const dev=gamePass()
  const intro=flavor('次數道具入關後使用，每款每關只扣 1 次。無限次先可以長期裝備。','次数道具进关后使用，每款每关只扣 1 次。无限次才可长期装备。','One use per item per stage. Only unlimited items can stay equipped.')
- const cards=premiumList.map(([k,...desc],i)=>{
+ const cards=groupTools(premiumList.map(v=>v[0]),k=>{
+  const i=premiumList.findIndex(v=>v[0]===k),desc=premiumList[i].slice(1)
   const claim=dev&&!permanent(k)?'<div class="itemActions"><button onclick="grantItem('+i+',false)">'+flavor('免費領 10 次','免费领 10 次','Free ×10')+'</button><button onclick="grantItem('+i+',true)">'+flavor('免費領無限次','免费领无限次','Free ∞')+'</button></div>':''
-  return '<article><div class="row"><b>'+k+'</b><strong>'+itemLabel(k)+'</strong></div><small>'+flavor(...desc)+'</small>'+claim+'</article>'
- }).join('')
+  return '<article><div class="row"><b>'+k+'</b>'+helpDot(k)+'<strong>'+itemLabel(k)+'</strong></div><small>'+flavor(...desc)+'</small>'+claim+'</article>'
+ })
  sheet(flavor('指標道具','指标道具','Indicator items'),'<div class="keepText shopGrid"><p>'+intro+'</p><div class="passTag">'+(dev?flavor('開發者 · 免費領取，唔會扣錢','开发者 · 免费领取，不会扣钱','Developer · Free claims'):flavor('購買稍後開放 · 連登 7 日送 MACDG 10 次','购买稍后开放 · 连登 7 日送 MACDG 10 次','Checkout coming soon · 7 daily logins earn 10 MACDG uses'))+'</div>'+cards+'<button class="primary wide" onclick="chooseStudies(false,true)">'+flavor('管理長期裝備','管理长期装备','Edit loadout')+'</button></div>')
 }
 
