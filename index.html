@@ -568,6 +568,21 @@ body:has(#pauseMenu[open]){overflow:hidden}
 #reviewBand:not([hidden]){display:flex;align-items:center;gap:10px;font:bold 12px/21px system-ui;letter-spacing:1px}
 #reviewBand:before,#reviewBand:after{content:"";flex:1;height:6px;background:repeating-linear-gradient(115deg,#dac5ff6b 0 4px,transparent 4px 8px)}
 #playBoard.reviewing .chartFrame:after{position:absolute;inset:0;content:"";pointer-events:none;box-shadow:inset 0 0 0 2px #9864ef;border-radius:3px}
+
+#exitRound{width:min(340px,92vw);margin:auto;padding:22px 18px;background:#fff;color:#211842;text-align:center;border:2px solid #c6b6f8;border-radius:20px;box-shadow:0 14px 52px #09082466}
+#exitRound::backdrop{background:#20203085}
+#exitRound h2{margin:0;font-size:21px}
+#exitWarn,#exitError{color:#a32238;font-weight:800}
+#exitNote{color:#504c6b;font-size:14px}
+#exitRound>div:last-child{display:flex;gap:10px;margin-top:16px}
+#exitRound button{flex:1;min-height:46px;font:bold 15px system-ui;white-space:normal;border-radius:12px;margin:0}
+#exitRound #cancelExit{background:#4e38ad;color:white;border:1px solid #49349b}
+#exitRound #confirmExit{background:#fff1ef;color:#9c2039;border:1px solid #da8290}
+#playBoard.reviewing :is(#tools,.chartFrame,#chart){background:#e6e1fb;color:#31285a}
+#playBoard.reviewing #readout{color:#31285a}
+#reviewBand .rise,#reviewBand .fall{letter-spacing:0;color:white;padding:0 5px;border-radius:4px}
+#reviewBand .rise{background:#0855a6}
+#reviewBand .fall{background:#a43b06}
 </style>
 <dialog id="indicatorPanel" class="keepText" aria-labelledby="pickTitle"></dialog>
 <dialog id="tradeBurst" aria-live="polite" aria-label="Trade"></dialog>
@@ -586,15 +601,20 @@ body:has(#pauseMenu[open]){overflow:hidden}
 </dialog>
 <dialog id="lbSheet" aria-labelledby="lbHeading"><div class="row"><h2 id="lbHeading"></h2><button onclick="document.getElementById('lbSheet').close()">返回</button></div><div id="lbBody"></div></dialog>
 <header><button id="marketButton" onclick="mode?backToMap():marketMenu()">戰區 · 月份挑戰 ▾</button><b id="points"></b><button id="mobileMenu" aria-haspopup="dialog" aria-controls="pauseMenu" aria-label="暫停選單" onclick="toggleMobile()"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7.4" stroke-width="3"/><circle cx="12" cy="12" r="2.5"/><path stroke-width="3.5" d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg></button></header>
+<dialog id="exitRound" class="keepText" aria-labelledby="exitTitle" aria-describedby="exitWarn">
+ <h2 id="exitTitle"></h2><p id="exitWarn"></p>
+ <p id="exitNote"></p><div id="exitError" role="alert"></div>
+ <div><button id="cancelExit" autofocus onclick="$('exitRound').close()"></button><button id="confirmExit" onclick="confirmLeave()"></button></div>
+</dialog>
 <dialog id="pauseMenu" aria-labelledby="pauseTitle" oncancel="event.preventDefault();pauseBack()">
  <h2 id="pauseTitle" class="keepText"></h2>
  <div id="pauseMain">
   <button id="goBack" class="primary keepText" onclick="leavePause(true)"></button>
   <button id="gearPrefs" class="keepText" onclick="pausePage(true)"></button>
-  <button id="toHall" class="keepText" onclick="leavePause(false);home()"></button>
+  <button id="toHall" class="keepText" onclick="askExit()"></button>
  </div>
  <div id="pausePrefs" hidden>
-  <button id="playerBtn" onclick="leavePause(false);profiles()">玩家 ID</button>
+  <button id="playerBtn" onclick="signedIn?askExit():profiles()">玩家 ID</button>
   <button id="skinQuick" class="keepText" onclick="skinMenu()">🎨 01</button><select class="languagePicker" aria-label="Language / 語言 / 语言" onchange="setLanguage(this.value)"><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option><option value="en">English</option></select>
   <button id="gearAudio" class="keepText" onclick="soundtrack.open()"></button>
   <button id="gearHelp" class="keepText" onclick="help()"></button>
@@ -638,4 +658,4 @@ body:has(#pauseMenu[open]){overflow:hidden}
  <div class="bankRoll"><div class="bankNote"><div class="noteFace"><b>✦</b><em>$</em><b>✦</b></div><div class="noteFace reverse"><b>★</b><em>↗</em><b>★</b></div></div><strong id="sceneNote"></strong></div>
 </dialog>
 
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=pause-review-1"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=review-exit-2"></script></html>
