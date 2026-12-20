@@ -545,6 +545,29 @@ body[data-skin] header #skinQuick{min-width:50px}
 @media(prefers-reduced-motion:reduce){.tapHalo{display:none}#tradeBurst *,#modal .settling,#modal .settling *{animation:none!important}}
 
 
+
+header #mobileMenu{display:grid;place-items:center;width:44px!important;height:40px;min-width:44px;padding:0;margin-left:auto!important}
+header #points{margin-left:auto;font-size:13px;white-space:nowrap;color:white}
+header #points em{color:var(--gold,#ffde80);font-weight:900;font-style:normal}
+@media(max-width:800px){header #points{display:none}body:has(#liveBar:not([hidden])) header #points{display:block;margin-left:6px}}
+body:has(#pauseMenu[open]){overflow:hidden}
+#pauseMenu::backdrop{background:rgba(44,46,51,.67)}
+#pauseMenu{margin:auto;width:min(340px,90vw);max-height:90dvh;overflow:auto;padding:18px;border-radius:22px;border:2px solid #ffe092;background:linear-gradient(150deg,#263568,#141a39);color:white;box-shadow:0 14px 48px #070e284d;text-align:center}
+#pauseTitle{margin:0 0 16px;color:#ffe29d;font-size:21px}
+#pauseMenu>div:not([hidden]){display:grid;gap:10px}
+#pausePrefs{grid-template-columns:repeat(2,minmax(0,1fr))}
+#pauseMenu :is(button,select){margin:0;width:100%;min-width:0;min-height:46px;white-space:normal;overflow-wrap:anywhere;border-radius:12px;border:1px solid #8da4dc;background:linear-gradient(#394f89,#253767);color:white;font:bold 15px system-ui;padding:8px;text-align:center;box-shadow:0 3px #091434}
+#pauseMenu select option{background:white;color:#14224b}
+#pauseMenu :is(#goBack,#gearBack){color:#432206;background:linear-gradient(#fff297,#ffae29);border-color:#ffdc78;box-shadow:0 3px #b65b0b}
+#pauseMenu :disabled{opacity:.55}
+#pausePrefs :is(#gearBack,#playerBtn){grid-column:1/-1}
+#playBoard.reviewing{border-color:#8659eb;box-shadow:0 0 0 2px #8555df}
+#playBoard.reviewing .action,#reviewBand:not([hidden]){background:linear-gradient(110deg,#34216a,#6231b2);color:white}
+#playBoard.reviewing #qnum{color:white}
+#playBoard.reviewing #more:disabled{color:#431b83;background:#f0e6ff;border-color:white;opacity:1}
+#reviewBand:not([hidden]){display:flex;align-items:center;gap:10px;font:bold 12px/21px system-ui;letter-spacing:1px}
+#reviewBand:before,#reviewBand:after{content:"";flex:1;height:6px;background:repeating-linear-gradient(115deg,#dac5ff6b 0 4px,transparent 4px 8px)}
+#playBoard.reviewing .chartFrame:after{position:absolute;inset:0;content:"";pointer-events:none;box-shadow:inset 0 0 0 2px #9864ef;border-radius:3px}
 </style>
 <dialog id="indicatorPanel" class="keepText" aria-labelledby="pickTitle"></dialog>
 <dialog id="tradeBurst" aria-live="polite" aria-label="Trade"></dialog>
@@ -562,7 +585,24 @@ body[data-skin] header #skinQuick{min-width:50px}
  </div></div>
 </dialog>
 <dialog id="lbSheet" aria-labelledby="lbHeading"><div class="row"><h2 id="lbHeading"></h2><button onclick="document.getElementById('lbSheet').close()">返回</button></div><div id="lbBody"></div></dialog>
-<header><button id="marketButton" onclick="mode?backToMap():marketMenu()">戰區 · 月份挑戰 ▾</button><button id="skinQuick" class="keepText" aria-label="Theme" onclick="skinMenu()">🎨 01</button><select class="languagePicker" aria-label="Language / 語言 / 语言" onchange="setLanguage(this.value)"><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option><option value="en">English</option></select><button id="mobileMenu" aria-label="選單" aria-expanded="false" onclick="toggleMobile()">☰</button><div class="links"><b id="points"></b><button id="playerBtn" title="切換或新增玩家" onclick="profiles()">玩家 ID</button><button onclick="requestRound()">開新局</button><button onclick="historyView()">成績紀錄</button><button onclick="soundtrack.open()" aria-label="音樂及音效" title="音樂及音效">♫</button><button onclick="home()">大廳</button><button onclick="help()">玩法</button></div></header>
+<header><button id="marketButton" onclick="mode?backToMap():marketMenu()">戰區 · 月份挑戰 ▾</button><b id="points"></b><button id="mobileMenu" aria-haspopup="dialog" aria-controls="pauseMenu" aria-label="暫停選單" onclick="toggleMobile()"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7.4" stroke-width="3"/><circle cx="12" cy="12" r="2.5"/><path stroke-width="3.5" d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg></button></header>
+<dialog id="pauseMenu" aria-labelledby="pauseTitle" oncancel="event.preventDefault();pauseBack()">
+ <h2 id="pauseTitle" class="keepText"></h2>
+ <div id="pauseMain">
+  <button id="goBack" class="primary keepText" onclick="leavePause(true)"></button>
+  <button id="gearPrefs" class="keepText" onclick="pausePage(true)"></button>
+  <button id="toHall" class="keepText" onclick="leavePause(false);home()"></button>
+ </div>
+ <div id="pausePrefs" hidden>
+  <button id="playerBtn" onclick="leavePause(false);profiles()">玩家 ID</button>
+  <button id="skinQuick" class="keepText" onclick="skinMenu()">🎨 01</button><select class="languagePicker" aria-label="Language / 語言 / 语言" onchange="setLanguage(this.value)"><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option><option value="en">English</option></select>
+  <button id="gearAudio" class="keepText" onclick="soundtrack.open()"></button>
+  <button id="gearHelp" class="keepText" onclick="help()"></button>
+  <button id="gearHistory" class="keepText" onclick="historyView()"></button>
+  <button id="gearNew" class="keepText" onclick="leavePause(false);requestRound()"></button>
+  <button id="gearBack" class="keepText" onclick="pausePage(false)"></button>
+ </div>
+</dialog>
 <main>
 <dialog id="marketUI" aria-label="戰區及月份">
 <h2>揀戰區</h2>
@@ -578,8 +618,8 @@ body[data-skin] header #skinQuick{min-width:50px}
 <input type="file" id="usDir" webkitdirectory multiple hidden onchange="importUS(this)"><input type="file" id="usFiles" multiple accept=".csv" hidden onchange="importUS(this)">
 </details><button class="wide" onclick="document.getElementById('marketUI').close()">返回</button>
 </dialog>
-<div id="hud" aria-label="本局戰況"></div><div id="warn"></div><div class="grid"><section class="board"><div id="challenge"></div><div class="row action"><b id="qnum" aria-live="polite"></b><button id="alerts" hidden onclick="notifications(true)">市場快訊</button><button id="more" class="primary" onclick="hint()">＋5 根 K 棒</button></div><div id="liveBar" hidden></div><nav><div><h1><span id="assetName">標普 500</span> <small> · 1 分鐘</small></h1><div id="quote">載入行情中…</div></div><div class="tabs" id="tabs"></div></nav><div hidden id="windowNote" style="padding:7px 12px;background:#f1edff;color:#5147a6;font-size:14px"></div>
-<div class="tools" id="tools"></div><div class="chartFrame"><canvas id="chart" aria-label="一分鐘 K 線及自選指標"></canvas><div class="chartGrip" role="separator" tabindex="0" aria-orientation="horizontal" id="split1" hidden></div><div class="chartGrip" role="separator" tabindex="0" aria-orientation="horizontal" id="split2" hidden></div><div class="chartGrip" role="separator" tabindex="0" aria-orientation="horizontal" id="split3" hidden></div></div>
+<div id="hud" aria-label="本局戰況"></div><div id="warn"></div><div class="grid"><section class="board" id="playBoard"><div id="challenge"></div><div class="row action"><b id="qnum" aria-live="polite"></b><button id="alerts" hidden onclick="notifications(true)">市場快訊</button><button id="more" class="primary" onclick="hint()">＋5 根 K 棒</button></div><div id="liveBar" hidden></div><nav><div><h1><span id="assetName">標普 500</span> <small> · 1 分鐘</small></h1><div id="quote">載入行情中…</div></div><div class="tabs" id="tabs"></div></nav><div hidden id="windowNote" style="padding:7px 12px;background:#f1edff;color:#5147a6;font-size:14px"></div>
+<div id="reviewBand" class="keepText" hidden></div><div class="tools" id="tools"></div><div class="chartFrame"><canvas id="chart" aria-label="一分鐘 K 線及自選指標"></canvas><div class="chartGrip" role="separator" tabindex="0" aria-orientation="horizontal" id="split1" hidden></div><div class="chartGrip" role="separator" tabindex="0" aria-orientation="horizontal" id="split2" hidden></div><div class="chartGrip" role="separator" tabindex="0" aria-orientation="horizontal" id="split3" hidden></div></div>
 <div class="row bottom"><span id="range"></span><div><button onclick="zoom(1)">放大 ＋</button> <button onclick="zoom(-1)">縮小 −</button> <button onclick="zoom(0)">全段</button></div></div><input hidden id="pan" type="range" min="0" aria-label="移動圖表時間" style="width:94%;margin:0 3% 12px;accent-color:#5147bb" oninput="start=+this.value;draw()"></section>
 <div id="homeSide"><aside id="side">準備題庫…</aside></div></div><p class="risk">股票市場瞬息萬變，請勿借錢炒股。</p><div class="foot">美東時間 ET　·　歷史分鐘數據　·　指標沿用 SPX Lab 5.9　·　模擬訓練用途</div></main>
 <dialog id="mixPanel" aria-label="音樂及音效">
@@ -598,4 +638,4 @@ body[data-skin] header #skinQuick{min-width:50px}
  <div class="bankRoll"><div class="bankNote"><div class="noteFace"><b>✦</b><em>$</em><b>✦</b></div><div class="noteFace reverse"><b>★</b><em>↗</em><b>★</b></div></div><strong id="sceneNote"></strong></div>
 </dialog>
 
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=trade-fx-1"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=pause-review-1"></script></html>

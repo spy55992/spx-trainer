@@ -69,6 +69,7 @@ function setLanguage(lang){
  try{localStorage.setItem('oracle.language',lang)}catch{}
  document.documentElement.lang=lang
  for(const e of document.querySelectorAll('.languagePicker'))e.value=lang
+ pauseLabels()
  localizeNode(document.documentElement)
  rewardBadge()
  if(today&&!busy){if(month){$('challenge').innerHTML=monthTrack();updateHUD(state.log.filter(r=>r.session===state.session));dock()}draw();fitTradingView()}
@@ -886,9 +887,48 @@ function openDetail(signals){
  dialog(signals?'入場時嘅訊號':'交易覆盤',body+'<div class="resultNav"><button onclick="outcome()">返回成績</button><button onclick="openDetail('+(!signals)+')">'+(signals?'交易覆盤':'入場時嘅訊號')+'</button></div>')
  if(!signals&&replay.length>1)showStep(replay.length-1)
 }
+let pausedRun=null,barDue=0
+function pauseLabels(){
+ const menu=$('pauseMenu')
+ $('mobileMenu').setAttribute?.('aria-label',flavor('暫停選單','暂停菜单','Pause menu'))
+ $('reviewBand').textContent='↶  '+flavor('覆盤中','复盘中','REVIEW')
+ if(!menu.open)return
+ $('pauseTitle').textContent=$('pausePrefs').hidden?'Ⅱ  '+flavor('遊戲暫停','游戏暂停','Game paused'):flavor('設定','设置','Settings')
+ $('goBack').textContent='▶  '+flavor('繼續','继续','Continue')
+ $('gearPrefs').textContent=flavor('設定','设置','Settings')
+ $('toHall').textContent=flavor('返回大廳','返回大厅','Return to lobby')
+ $('gearAudio').textContent='♫ '+flavor('音樂及音效','音乐及音效','Audio')
+ $('gearHelp').textContent=flavor('玩法','玩法','How to play')
+ $('gearHistory').textContent=flavor('成績紀錄','成绩记录','History')
+ $('gearNew').textContent=flavor('開新局','开新局','New game')
+ $('gearBack').textContent=flavor('返回','返回','Back')
+ $('gearNew').disabled=!!state.position
+}
+function pausePage(prefs){
+ $('pauseMain').hidden=prefs
+ $('pausePrefs').hidden=!prefs
+ pauseLabels()
+ $(prefs?'gearBack':'goBack').focus?.()
+}
 function toggleMobile(){
- const header=document.querySelector('header')
- $('mobileMenu').setAttribute('aria-expanded',String(header.classList.toggle('expanded')))
+ const menu=$('pauseMenu')
+ if(menu.open||busy||entryLock)return
+ pausedRun=running&&state.position?{position:state.position,left:Math.max(0,barDue-Date.now())}:null
+ if(state.position){pauseClock();paintPosition()}
+ menu.showModal()
+ pausePage(false)
+}
+function pauseBack(){
+ if(!$('pausePrefs').hidden)return pausePage(false)
+ leavePause(true)
+}
+function leavePause(resume){
+ const run=pausedRun
+ pausedRun=null
+ $('pauseMenu').close()
+ if(resume&&run&&state.position===run.position&&!document.hidden){
+  running=true;paintPosition();schedule(run.left)
+ }
 }
 function openTrade(){
  if(state.done||state.position||busy)return
@@ -924,6 +964,9 @@ function updateHUD(log){
  hud.innerHTML='<div class="round"><strong>第 '+state.session+' 局</strong><span>'+badge+'</span></div><div><small>連勝</small><b>× '+streak+'</b></div>'+(month?'<div class="keepText"><small>'+flavor('月成績','月成绩','Score')+'</small><b>'+monthScore(log).percent+'</b></div><div class="keepText"><small>'+flavor('賺錢關數','盈利关数','Wins')+'</small><b>'+monthScore(log).wins+'/'+state.deck.length+'</b></div>':'<div><small>勝率</small><b>'+rate(trades)+'</b></div><div><small>本局最高</small><b>'+usd(peak)+'</b></div>')+'<div><small>最遲賣出</small><b>'+time(count()+horizon())+'</b></div>'
 }
 function render(){
+ $('playBoard').classList?.toggle('reviewing',!!state.done)
+ $('reviewBand').hidden=!state.done
+ if(state.done)$('reviewBand').textContent='↶  '+flavor('覆盤中','复盘中','REVIEW')
  $('marketButton').disabled=!!state.position
  const {i,h,done,log,round,session}=state
  const lv=level()
@@ -1427,9 +1470,12 @@ function tape(p,len){return Array.from({length:len+1},(_,i)=>snap(p,i))}
 function pauseClock(){
  clearTimeout(clock);clock=null;running=false;soundtrack.mark(0)
 }
-function schedule(){
+function schedule(delay){
  clearTimeout(clock)
- if(running&&state.position)clock=setTimeout(()=>advance(true),1000*secondsPerBar(state.position.speed))
+ if(!running||!state.position||$('pauseMenu').open)return
+ const ms=delay??1000*secondsPerBar(state.position.speed)
+ barDue=Date.now()+ms
+ clock=setTimeout(()=>advance(true),ms)
 }
 function fitTradingView(){
  if(!window.matchMedia?.('(max-width:800px)').matches||!today)return
@@ -1453,7 +1499,7 @@ function startLive(choice,strike,buy){
 }
 function advance(auto=false){
  const p=state.position
- if(entryLock||!p||busy||$('modal').open||auto&&!running)return
+ if(entryLock||$('pauseMenu').open||!p||busy||$('modal').open||auto&&!running)return
  if(!auto)pauseClock()
  p.minutes++
  if(p.minutes>=liveLimit())return settle()
@@ -1491,7 +1537,7 @@ function paintPosition(){
 }
 function settle(){
  const p=state.position
- if(entryLock||!p||state.done||busy)return
+ if(entryLock||$('pauseMenu').open||!p||state.done||busy)return
  pauseClock()
  const q=snap(p,p.minutes),pnl=q.price-p.buy,before=state.cash
  const reason=p.minutes>=liveLimit()?time(cutoff())+' 平倉':pnl>0?'止賺賣出':pnl<0?'止蝕賣出':'平手賣出'
@@ -1706,6 +1752,7 @@ function updateBadge(){
  $('playerBtn').innerHTML=playerID(i)+' · '+guestName(roster.names[i])
 }
 function home(){
+ if($('pauseMenu').open)leavePause(false)
  if(busy)return
  pendingTrial=null
  if(state.position)pauseClock()
