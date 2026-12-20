@@ -344,6 +344,24 @@ function write(k,value){
  }
 }
 const roster=read(rosterKey)||{active:0,names:['玩家 1']}
+// Local game content only. No authority over other players, purchases or the ranking service.
+function gamePass(){
+ return roster.devSlot===roster.active && roster.active===0
+}
+async function claimGamePass(){
+ const code=location.hash?.match(/^#unlock=([a-f0-9]{48})$/)?.[1]
+ if(!code)return
+ history.replaceState(null,'',location.pathname+location.search)
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code))
+ if(Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')!=='292a308a01d2f8089d18b695ba39bc9c3040c55ce7319f8fbfc5c07bfcba65e0')return
+ if(!/^djsiulun\s*[-–—]\s*test$/i.test(roster.names[0]?.trim()||'')){
+  return sheet('P001',flavor('請用原有 Djsiulun - Test 玩家嘅瀏覽器開啟連結。','请用原有 Djsiulun - Test 玩家的浏览器打开链接。','Open the link in the browser with the original Djsiulun - Test profile.'))
+ }
+ roster.devSlot=0
+ const saved=write(rosterKey,roster)
+ if($('loginPlayer'))$('loginPlayer').value='0'
+ sheet('P001 · Djsiulun - Test','<p class="keepText">'+(saved?flavor('開發者已啟用。登入後撳「指標」，換走一款，再選 SNLCSL。','开发者已启用。登录后点「指标」，换下一款，再选 SNLCSL。','Developer access enabled. Sign in and swap a study for SNLCSL in Gear.'):flavor('本次已開啟，未能儲存。','本次已开启，未能保存。','Enabled for this session only.'))+'</p>')
+}
 const playerID=i=>'P'+String(i+1).padStart(3,'0')
 const liveRates=[1,2,3]
 function secondsPerBar(rate){return rate===3?1:rate===2?3:6}
@@ -856,14 +874,19 @@ function review(r){
  replay=r.live?tape(r,r.minutes):r.choice!==2&&r.minutes?result(r.choice,r.strike,r.tp??200,r.sl??200,r.horizon??30).path:[]
  return '<section id="review"><div class="dateTag">'+dayKey()+' · 美東</div><div class="row"><b>'+names[r.choice]+' · '+(r.choice===2?'冇落單':r.reason||'已結算')+'</b><strong class="'+(r.pnl>0?'up':r.pnl<0?'dn':'')+'">'+signed(r.pnl)+'</strong></div>'+recapButtons()+tipButton()+'<button class="primary wide" onclick="nextQuestion()">'+nextLabel()+'</button></section>'
 }
+function cRange(z){return z[3]>z.ORH?flavor('升穿開市區間','升穿开盘区间','Above range'):z[3]<z.ORL?flavor('跌穿開市區間','跌穿开盘区间','Below range'):flavor('區間內','区间内','In range')}
 function entryInfo(r){
  const z=enrichStudies(today.slice(0,count()),prev).at(-1)
  const rows=studies().map(k=>{
-  const pair={MACDG:['DIF','DEA'],MA:['MA10','MA20'],RSI:['RSI',50],MACD:['DIF','DEA'],KD:['%K','%D'],ICHI:['T','K'],RCI:['RCI',0],EMA:[3,'EMA20'],BOLL:[3,'MID'],FIB:[3,'50%']}[k]
+  const pair={SNLCSL:['Red','Green'],'ORB 15':[3,'ORH'],Supertrend:[3,'ST'],'Chandelier Exit':[3,'Long'],'Squeeze Momentum':['Mom',0],MACDG:['DIF','DEA'],MA:['MA10','MA20'],RSI:['RSI',50],MACD:['DIF','DEA'],KD:['%K','%D'],ICHI:['T','K'],RCI:['RCI',0],EMA:[3,'EMA20'],BOLL:[3,'MID'],FIB:[3,'50%']}[k]
   let desc=''
   if(pair){
    const [a,b]=pair,diff=z[a]-(typeof b==='number'?b:z[b])
-   if(Number.isFinite(diff))desc=(a===3?ticker:a)+(diff>0?' > ':diff<0?' < ':' = ')+b
+   if(k==='ORB 15')desc=z.ORH==null?'':cRange(z)
+   else if(k==='Chandelier Exit')desc=flavor('多倉 / 空倉參考','多仓 / 空仓参考','Long / short levels')
+   else if(k==='Squeeze Momentum')desc=z.squeeze?flavor('波幅收窄','波幅收窄','Squeeze'):flavor('波幅擴張','波幅扩张','Outside squeeze')
+   else if(k==='SNLCSL')desc=z.Red>z.Green?flavor('紅線在上','红线在上','Red above green'):z.Red<z.Green?flavor('綠線在上','绿线在上','Green above red'):flavor('紅綠線重疊','红绿线重叠','Lines overlap')
+   else if(Number.isFinite(diff))desc=(a===3?ticker:a)+(diff>0?' > ':diff<0?' < ':' = ')+b
   }else desc=flavor('平均波幅（點）','平均波幅（点）','Average range in points')
   return [k,(desc?desc+'<br>':'')+studyRead(k,z)]
  })
@@ -1115,6 +1138,7 @@ function checkIn(date=new Date()){
  return p.days%7===0
 }
 function prizeText(){
+ if(gamePass())return flavor('開發者 · 全部指標免費','开发者 · 全部指标免费','Developer · All studies included')
  const p=guestPrize(),n=p.days%7||7
  if(n===7&&p.days&&p.left)return '🎉 '+flavor('連登 7 天！MACDG 餘 '+p.left+' 關','连登 7 天！MACDG 剩 '+p.left+' 关','7 days! MACDG · '+p.left+' trials')
  return '🎁 '+flavor('連登 '+n+'/7 天','连登 '+n+'/7 天','Day '+n+'/7')+' · MACDG '+(p.left?flavor('餘 '+p.left+' 關','剩 '+p.left+' 关',p.left+' trials'):flavor('體驗 10 關','体验 10 关','10 trials'))
@@ -1124,6 +1148,7 @@ function rewardBadge(){
  if(e)e.textContent=prizeText()
 }
 function showGift(){
+ if(gamePass())return shopMenu()
  checkIn();rewardBadge()
  const p=guestPrize(),n=p.days%7||7
  sheet(flavor('每日登入獎勵','每日登录奖励','Daily rewards'),'<div class="keepText"><h3>'+prizeText()+'</h3><div class="weekGrid">'+Array.from({length:7},(_,i)=>'<b class="'+(i<n?'won':'')+'">'+(i<n?'✓':i+1)+(i===6?'🎁':'')+'</b>').join('')+'</div><p>'+flavor('每連續登入 7 日，自動獲得 10 關 MACDG 體驗。中斷會重新計日，已攞嘅次數會保留。','每连续登录 7 天，自动获得 10 关 MACDG 体验。中断会重新计天，已获得的次数会保留。','Earn 10 MACDG trials every 7 consecutive days. Missing a day resets the streak, not your credits.')+'</p><p>'+flavor('落單前撳指標設定，換走一款再揀 MACDG。顯示圖表就用一關，觀望都計。下關自動換返免費組合。','下单前打开指标设置，取消一款再选 MACDG。显示图表即用一关，观望也算。下一关恢复免费组合。','Before trading, swap one indicator for MACDG. Showing the chart uses one credit, even if you skip. Your free set returns next round.')+'</p></div>')
@@ -1136,6 +1161,12 @@ const premiumList=[
  ['Squeeze Momentum','波幅收窄與釋放','波幅收窄与释放','Compression and release'],
  ['Chandelier Exit','移動止賺參考','移动止盈参考','Trailing exit levels']
 ]
+const proStudies=Object.fromEntries(premiumList.map(([key,...desc],i)=>[key,[...desc,['','', '15','10 × 3','20','22 × 3'][i]]]))
+function equipment(){return gamePass()?{...proStudies,...freeStudies}:freeStudies}
+function savedGear(){
+ const a=roster.indicators?.[roster.active]
+ return Array.isArray(a)&&a.length===3&&new Set(a).size===3&&a.every(k=>Object.hasOwn(equipment(),k))?a:defaults
+}
 function premiumCards(){
  return '<details class="locked"><summary>🔒 '+flavor('付費指標 · 6 款稍後開放購買','付费指标 · 6 款稍后开放购买','6 premium indicators · Coming soon')+'</summary>'+premiumList.map(([k,...t])=>'<div><b>'+k+'</b><span>'+flavor(...t)+'</span></div>').join('')+'</details>'
 }
@@ -1155,45 +1186,51 @@ function trialButton(){
 
 
 function studies(){
- if(state.trialUsed&&state.trialSet)return state.trialSet
+ if(!gamePass()&&state.trialUsed&&state.trialSet)return state.trialSet
  if((state.position||state.done)&&state.entryStudies)return state.entryStudies
- const a=roster.indicators?.[roster.active]
- return Array.isArray(a)&&a.length===3&&new Set(a).size===3&&a.every(k=>Object.hasOwn(freeStudies,k))?a:defaults
+ return savedGear()
 }
 let draftStudies=[],launchStudies=false
 function chooseStudies(launch=false,manual=false){
+ if(manual&&$('lbSheet').open)$('lbSheet').close()
  manualLaunch=manual
  if(!manual&&(state.position||state.done))return launch?playGuest():undefined
  checkIn();rewardBadge()
- launchStudies=launch;draftStudies=manual?(roster.indicators?.[roster.active]||defaults).slice():studies().slice()
+ launchStudies=launch;draftStudies=manual?savedGear().slice():studies().slice()
  const panel=$('indicatorPanel')
- panel.innerHTML='<h2 id="pickTitle">'+flavor('裝備 3 款指標','装备 3 款指标','Pick 3 indicators')+' <small id="pickCount"></small></h2><div>'+flavor('撳已選嘅指標可以換走佢。','点击已选指标即可更换。','Tap a selected indicator to swap it.')+'</div><section>'+Object.entries(freeStudies).map(([k,v])=>'<button id="pick'+k+'" onclick="toggleStudy(\''+k+'\')"><b>'+k+'</b> <small>'+v[3]+'</small><span>'+flavor(...v)+'</span></button>').join('')+'</section>'+trialButton()+premiumCards()+'<footer><button onclick="this.closest(\'dialog\').close()">'+flavor('返回','返回','Back')+'</button><button class="primary" id="equip" onclick="equipStudies()">'+flavor('確認裝備','确认装备','Equip')+'</button></footer>'
+ panel.innerHTML='<h2 id="pickTitle">'+flavor('裝備 3 款指標','装备 3 款指标','Pick 3 indicators')+' <small id="pickCount"></small></h2><div>'+flavor('撳已選嘅指標可以換走佢。','点击已选指标即可更换。','Tap a selected indicator to swap it.')+'</div>'+(gamePass()?'<button class="primary wide" onclick="signalPreset()">'+flavor('一鍵裝備','一键装备','Equip now')+' · MA + SNLCSL + MACDG</button>':'')+'<section>'+Object.entries(equipment()).map(([k,v])=>'<button id="pick'+k.replaceAll(' ','')+'" onclick="toggleStudy(\''+k+'\')"><b>'+k+'</b> <small>'+v[3]+'</small><span>'+flavor(...v)+'</span></button>').join('')+'</section>'+(gamePass()?'<div class="passTag">'+flavor('開發者 · 6 款免費使用','开发者 · 6 款免费使用','Developer · All 6 included')+'</div>':trialButton()+premiumCards())+'<footer><button onclick="this.closest(\'dialog\').close()">'+flavor('返回','返回','Back')+'</button><button class="primary" id="equip" onclick="equipStudies()">'+flavor('確認裝備','确认装备','Equip')+'</button></footer>'
  syncStudies();panel.showModal();panel.scrollTop=0
 }
+function signalPreset(){
+ if(!gamePass())return
+ draftStudies=['MA','SNLCSL','MACDG']
+ syncStudies()
+ equipStudies()
+}
 function toggleStudy(k){
- if(!Object.hasOwn(freeStudies,k)&&!(k==='MACDG'&&canTry()))return
+ if(!Object.hasOwn(equipment(),k)&&!(k==='MACDG'&&canTry()))return
  if(draftStudies.includes(k))draftStudies=draftStudies.filter(v=>v!==k)
  else if(draftStudies.length<3)draftStudies.push(k)
  syncStudies()
 }
 function syncStudies(){
- for(const k of Object.keys(freeStudies)){
-  const el=$('pick'+k),on=draftStudies.includes(k)
+ for(const k of Object.keys(equipment())){
+  const el=$('pick'+k.replaceAll(' ','')),on=draftStudies.includes(k)
   el.setAttribute('aria-pressed',String(on));el.disabled=!on&&draftStudies.length===3
  }
  const trial=$('pickMACDG'),picked=draftStudies.includes('MACDG')
- trial.setAttribute('aria-pressed',String(picked));trial.hidden=manualLaunch;trial.disabled=manualLaunch||!canTry()||(!picked&&draftStudies.length===3)
+ if(!gamePass()){trial.setAttribute('aria-pressed',String(picked));trial.hidden=manualLaunch;trial.disabled=manualLaunch||!canTry()||(!picked&&draftStudies.length===3)}
  $('pickCount').textContent=draftStudies.length+'/3';$('equip').disabled=draftStudies.length!==3
 }
 function equipStudies(){
  if(draftStudies.length!==3||(!manualLaunch&&(state.position||state.done)))return
  if(manualLaunch){
-  if(draftStudies.includes('MACDG'))return
+  if(!gamePass()&&draftStudies.includes('MACDG'))return
   roster.indicators??={};roster.indicators[roster.active]=draftStudies.slice();write(rosterKey,roster)
   $('indicatorPanel').close();manualLaunch=false;return
  }
  pendingTrial=null
- if(draftStudies.includes('MACDG')){
+ if(!gamePass()&&draftStudies.includes('MACDG')){
   if(!canTry())return
   pendingTrial={id:roster.active,set:draftStudies.slice()}
  }else{
@@ -1205,7 +1242,7 @@ function equipStudies(){
  if(launchStudies)return playGuest()
  tab(view)
 }
-const overlays={MA:['MA10','MA20','MA200'],EMA:['EMA20'],BOLL:['U','MID','L'],ICHI:['T','K','A','B'],FIB:['38.2%','50%','61.8%']}
+const overlays={'ORB 15':['ORH','ORL'],Supertrend:['ST'],'Chandelier Exit':['Long','Short'],MA:['MA10','MA20','MA200'],EMA:['EMA20'],BOLL:['U','MID','L'],ICHI:['T','K','A','B'],FIB:['38.2%','50%','61.8%']}
 const studiesCache=new WeakMap()
 function enrichStudies(all,prior){
  const out=[],data=prior.concat(all)
@@ -1223,7 +1260,7 @@ function enrichStudies(all,prior){
   if(i>=14)atr+=(tr-atr)/14
   const old=studiesCache.get(v)
   if(old&&old.first===data[0]&&old.i===i){out.push(old.row);continue}
-  const row=Object.assign(v.slice(0,14),{MA10:v[4],MA20:v[5],MA200:v[6],RSI:v[7],DIF:v[10],DEA:v[11],HIST:v[10]-v[11],EMA20:ema,ATR:atr})
+  const row=Object.assign(v.slice(0,18),{Red:v[8],Green:v[9],MA10:v[4],MA20:v[5],MA200:v[6],RSI:v[7],DIF:v[10],DEA:v[11],HIST:v[10]-v[11],EMA20:ema,ATR:atr})
   const mid=n=>range(i,n).reduce((a,b)=>a+b)/2
   if(i>=8){
    row.T=mid(9)
@@ -1252,9 +1289,42 @@ function enrichStudies(all,prior){
   }
   out.push(row);studiesCache.set(v,{i,first:data[0],row})
  }
- return out.slice(prior.length)
+ const session=out.slice(prior.length)
+ if(studies().some(k=>Object.hasOwn(proStudies,k)&&k!=='MACDG'&&k!=='SNLCSL')){
+  let atr10=0,atr22=0,hiBand,loBand,rising=true,rangeHi=-Infinity,rangeLo=Infinity
+  const deviations=[]
+  for(let i=0;i<out.length;i++){
+   const v=out[i],p=out[i-1]?.[3]??v[3],c=v[3],mid=(v[1]+v[2])/2
+   const tr=Math.max(v[1],p)-Math.min(v[2],p)
+   atr10+=(tr-atr10)/Math.min(10,i+1)
+   atr22+=(tr-atr22)/Math.min(22,i+1)
+   if(i>=9){
+    const u=mid+3*atr10,l=mid-3*atr10
+    if(hiBand==null||u<hiBand||p>hiBand)hiBand=u
+    if(loBand==null||l>loBand||p<loBand)loBand=l
+    if(rising&&c<loBand)rising=false
+    else if(!rising&&c>hiBand)rising=true
+    v.ST=rising?loBand:hiBand
+   }
+   if(i>=21){const [hi,lo]=range(i,22);v.Long=hi-3*atr22;v.Short=lo+3*atr22}
+   if(i>=19){
+    const [hi,lo]=range(i,20),window20=out.slice(i-19,i+1)
+    const mean=window20.reduce((s,r)=>s+r[3],0)/20
+    const sd=Math.sqrt(window20.reduce((s,r)=>s+(r[3]-mean)**2,0)/20)
+    v.tr=tr
+    v.squeeze=2*sd<1.5*window20.reduce((s,r)=>s+r.tr,0)/20
+    deviations.push(c-((hi+lo)/2+mean)/2)
+    if(deviations.length>20)deviations.shift()
+    if(deviations.length===20)v.Mom=deviations.reduce((s,r,j)=>s+r*(.05+9.5*(j-9.5)/665),0)
+   }else v.tr=tr
+   const n=i-prior.length
+   if(n>=0&&n<15){rangeHi=Math.max(rangeHi,v[1]);rangeLo=Math.min(rangeLo,v[2])}
+   if(n>=14){v.ORH=rangeHi;v.ORL=rangeLo}
+  }
+ }
+ return session
 }
-const studyKeys={...overlays,MACDG:['DIF','DEA','HIST'],MACD:['DIF','DEA','HIST'],RSI:['RSI'],KD:['%K','%D'],ATR:['ATR'],RCI:['RCI']}
+const studyKeys={...overlays,SNLCSL:['Red','Green'],'Squeeze Momentum':['Mom'],MACDG:['DIF','DEA','HIST'],MACD:['DIF','DEA','HIST'],RSI:['RSI'],KD:['%K','%D'],ATR:['ATR'],RCI:['RCI']}
 function studyRead(k,z){
  return (k==='MACDG'&&z[13]?safeLabel(translateUI(z[13]))+' · ':'')+studyKeys[k].map(f=>(f===k?'':f+' ')+(z[f]?.toFixed(2)??'—')).join(' · ')
 }
@@ -1271,7 +1341,7 @@ function visualPrefs(){
 }
 function skinIndex(){
  const v=visualPrefs()
- return skinNames[v.selected]&&v.selected<=v.areas.length?v.selected:0
+ return skinNames[v.selected]&&(gamePass()||v.selected<=v.areas.length)?v.selected:0
 }
 function skinTitle(i){const [code,...names]=skinNames[i];return code+' · '+flavor(...names)}
 function markArea(symbol){
@@ -1305,12 +1375,12 @@ function skinMenu(){
  if(state.position&&running){pauseClock();paintPosition()}
  const v=visualPrefs()
  const html='<div class="keepText wardrobe"><p>'+flavor('每完成一個新戰區，解鎖一款外觀。普通模式達標或完成月份挑戰，每個代號只計一次。','每完成一个新战区，解锁一款外观。普通模式达标或完成月份挑战，每个代码只计一次。','Unlock a look per new symbol. Reach a cash goal or finish a month. Each symbol counts once.')+'</p><b>'+flavor('已完成','已完成','Cleared')+' · '+(v.areas.map(safeLabel).join(' / ')||'0')+'</b>'+
- skinNames.map(([code],i)=>'<button data-skin="'+code+'" '+(i>v.areas.length?'disabled':'')+' onclick="wearSkin('+i+')"><strong>'+skinTitle(i)+'</strong><small>'+(i===skinIndex()?'✓ '+flavor('使用中','使用中','Active'):i>v.areas.length?'🔒 '+v.areas.length+'/'+i:flavor('換上','换上','Apply'))+'</small></button>').join('')+
+ skinNames.map(([code],i)=>'<button data-skin="'+code+'" '+(!gamePass()&&i>v.areas.length?'disabled':'')+' onclick="wearSkin('+i+')"><strong>'+skinTitle(i)+'</strong><small>'+(i===skinIndex()?'✓ '+flavor('使用中','使用中','Active'):!gamePass()&&i>v.areas.length?'🔒 '+v.areas.length+'/'+i:flavor('換上','换上','Apply'))+'</small></button>').join('')+
  '<p>'+flavor('上下拖動圖表分隔線調整高度。','上下拖动图表分隔线调整高度。','Drag chart dividers vertically to resize.')+'</p><button class="resetChart" onclick="resetHeights()">'+flavor('還原圖表高度','还原图表高度','Reset panel heights')+'</button></div>'
  sheet(flavor('交易畫面','交易画面','Chart themes'),html)
 }
 function wearSkin(i){
- if(!Number.isInteger(i)||!skinNames[i]||i>visualPrefs().areas.length)return
+ if(!Number.isInteger(i)||!skinNames[i]||!gamePass()&&i>visualPrefs().areas.length)return
  visualPrefs().selected=i;write(rosterKey,roster);syncSkin();$('lbSheet').close();draw()
 }
 function recordArea(){
@@ -1409,7 +1479,7 @@ function draw(){
  }
  for(let i=0;i<n;i++)if((start+i)%jumps===0){stroke(x(i),0,x(i),H,night?'#10304a':pixel?'#eae2d3':'#eceae1');label(time(i+start),x(i),h-6,col,i===0?'left':'center')}
  let max=Math.max(...b.map(v=>v[1])),min=Math.min(...b.map(v=>v[2]))
- const palette={MA:chartMA,BOLL:['#0d8594','#3760ac','#0d8594'],EMA:[night?'#ff86cd':'#c94690'],ICHI:['#be303e','#345fbd','#138565','#b88003'],FIB:['#7450bd','#886020','#00818d']}
+ const palette={'ORB 15':['#009568','#c33151'],Supertrend:[night?'#f8cd57':'#9a5705'],'Chandelier Exit':['#119575','#d83a68'],MA:chartMA,BOLL:['#0d8594','#3760ac','#0d8594'],EMA:[night?'#ff86cd':'#c94690'],ICHI:['#be303e','#345fbd','#138565','#b88003'],FIB:['#7450bd','#886020','#00818d']}
  const layers=top.flatMap(k=>overlays[k].map((key,j)=>({key,color:palette[k][j]})).filter((_,j)=>k!=='MA'||lines[j]))
  for(const {key} of layers)for(const v of b)if(v[key]!=null){max=Math.max(max,v[key]);min=Math.min(min,v[key])}
  for(const p of pins){max=Math.max(max,p.spot);min=Math.min(min,p.spot)}
@@ -1435,8 +1505,39 @@ function draw(){
  b.forEach((v,i)=>{let c=v[3]>=v[0]?up:dn;stroke(x(i),py(v[1]),x(i),py(v[2]),c);ctx.fillStyle=c;ctx.fillRect(x(i)-size/2,py(Math.max(v[0],v[3])),size,Math.max(1,Math.abs(py(v[0])-py(v[3]))))})
  lower.forEach((k,j)=>{
   const idx=j+1,keys=studyKeys[k],m=Math.max(.01,...b.flatMap(v=>keys.map(f=>Math.abs(v[f]??0))))*1.08
-  const limits=(k==='MACD'||k==='MACDG')?[-m,m,[-m,0,m]]:k==='ATR'?[0,m,[0,m]]:k==='RCI'?[-100,100,[-80,0,80]]:[0,100,k==='KD'?[20,50,80]:[30,50,70]]
+  const limits=k==='SNLCSL'?[0,100,[20,50,80]]:(k==='MACD'||k==='MACDG'||k==='Squeeze Momentum')?[-m,m,[-m,0,m]]:k==='ATR'?[0,m,[0,m]]:k==='RCI'?[-100,100,[-80,0,80]]:[0,100,k==='KD'?[20,50,80]:[30,50,70]]
   const y=pane(idx,...limits)
+  if(k==='SNLCSL'){
+   const bw=Math.min(20,width/n*.9)
+   function mark(i,Y,dir,color){
+    const X=x(i),a=Math.min(4,Math.max(2,width/n*.4))
+    ctx.beginPath();ctx.moveTo(X,Y-dir*a);ctx.lineTo(X-a,Y+dir*a);ctx.lineTo(X+a,Y+dir*a);ctx.closePath()
+    ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#382323';ctx.lineWidth=.6;ctx.stroke()
+   }
+   b.forEach((v,i)=>{
+    for(const [top,bot,color] of [[100,v[15],'#77d9a0'],[v[15],v[14],'#ffdd79'],[v[14],0,v[14]>=v[8]?'#f46067':'#ffabb1']]){
+     if(top>bot){ctx.fillStyle=color;ctx.fillRect(x(i)-bw/2,y(top),bw,y(bot)-y(top))}
+    }
+   })
+   curve(8,y,'#bb112d');curve(9,y,'#006b39')
+   b.forEach((v,i)=>{
+    if(v[16])mark(i,v[16]>0?y(0)-5:y(100)+5,v[16],v[16]>0?'#ff1229':'#00d363')
+    if(v[17])mark(i,y(0)-(v[16]===1?13:5),1,'#ffdf00')
+   })
+   label('SNLCSL',l,cuts[idx]+16,col)
+   label(flavor('紅 ','红 ','Red ')+z[8].toFixed(2),l+64,cuts[idx]+16,dn)
+   label(flavor('綠 ','绿 ','Green ')+z[9].toFixed(2),l+158,cuts[idx]+16,up)
+   return
+  }
+  if(k==='Squeeze Momentum'){
+   b.forEach((v,i)=>{
+    if(v.Mom==null)return
+    ctx.fillStyle=v.Mom>=0?up:dn;ctx.fillRect(x(i)-size/2,y(0),size,y(v.Mom)-y(0))
+    ctx.fillStyle=v.squeeze?'#e89a10':col;ctx.fillRect(x(i)-1.5,y(0)-1.5,3,3)
+   })
+   label('Squeeze Momentum  '+studyRead(k,z),l,cuts[idx]+16,col)
+   return
+  }
   if(k==='MACDG'){
    const edge=[-99,-99]
    b.forEach((v,i)=>{
@@ -1625,11 +1726,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.posi
 
 const soundtrack=(()=>{
  const tracks=[
-  ['SPY','晨光',78,41,[0,5,9,7],[0,4,7,11,14,11,7,4]],
-  ['SPX','開市鐘聲',96,38,[0,-4,3,-2],[0,7,12,15,14,7,10,7]],
-  ['QQQ','霓虹追逐',112,40,[0,3,-2,-5],[0,12,7,10,3,7,14,12]],
-  ['NVDA','晶片警報',130,37,[0,1,-4,-2],[0,7,0,12,1,7,10,7]],
-  ['TSLA','極速風暴',148,36,[0,1,0,-2],[0,12,1,7,0,13,12,7]]
+  ['SPY','陽光散步',108,41,[0,5,9,7],[4,7,9,7,4,2,0,2]],
+  ['SPX','金幣彈跳',120,36,[0,9,5,7],[7,9,12,9,7,4,2,4]],
+  ['QQQ','霓虹派對',128,40,[5,7,0,9],[12,7,9,4,7,9,12,14]],
+  ['NVDA','晶片快車',136,38,[0,5,7,9],[0,4,7,9,12,14,12,7]],
+  ['TSLA','極速嘉年華',148,43,[0,7,9,5],[12,14,16,19,16,14,12,9]]
  ]
  const key='spx.audio.1'
  let dynamic=true,profitNow=0,pulseBus,pulseAt=0
@@ -1687,21 +1788,30 @@ const soundtrack=(()=>{
   if(next<ctx.currentTime)next=ctx.currentTime+.025
   while(next<ctx.currentTime+.16){
    const bar=Math.floor(step/8),n=step%8,root=keyNote+roots[bar%4]
-   if(n===0){
-    tone(root, next,beat*3.9,.25,'triangle')
-    tone(root+19,next,beat*4,.08)
-    tone(root+(i?15:16),next,beat*4,.08)
+   const third=roots[bar%4]===9?3:4,phrase=bar%8
+   const t=next+(n%2?beat*(i<2?.075:.035):0)
+   // Short offbeat chords, plucked bass and an answering bell phrase.
+   if(n===0||n===4||n===7||i>=3&&n===3){
+    const bass=root+(n===4?7:n===7?12:0)
+    tone(bass,t,beat*(n===7?.37:.84),.18,'triangle')
    }
-   if(n===4||i>=3&&n%2===0)tone(root,next,.29,.19,'triangle')
-   if(i>=3||n%2===0||i>0&&n===5||i===2&&n===3){
-    const note=root+12+riff[n]+(bar%8>=4&&n>=4?12:0)
-    tone(note,next,beat*(i>=3?.7:1.55),.12,i>1?'triangle':'sine')
-    if(i===4&&n%2)tone(root+12,next+beat/4,.12,.06,'triangle')
+   if(n===1||n===5||phrase%2&&n===3){
+    for(const d of [12,12+third,19])tone(root+d,t,beat*.46,.046,'triangle')
    }
-   if(i&&n%(i>=3?2:4)===0)tone(34,next,.18,.24)
-   if(i>=2&&n%2)tone(92,next,.055,.023,'triangle')
+   const answer=phrase>=4
+   const hit=phrase===7?n<5:!([3,7].includes(n)&&i<2||n===6&&phrase%2===1)
+   if(hit){
+    const pitch=keyNote+24+(phrase===7&&n===4?12:riff[answer?7-n:n])
+    const length=beat*(phrase===7&&n===4?1.55:n%2?.45:.72)
+    tone(pitch,t,length,.094)
+    tone(pitch+12,t,.105,.024,'triangle')
+    if(n===5&&answer)tone(pitch,t+beat*.36,beat*.4,.029)
+   }
+   if(n===0||n===4||i>2&&n===6)tone(35,t,.145,.13)
+   if(n===2||n===6){tone(74,t,.064,.034,'triangle');tone(81,t+.018,.059,.022)}
+   if(n%2)tone(98,t,.052,.013,'triangle')
    if(lift>0){
-    const high=root+24+[0,3,7,10,12,10,7,3][n]
+    const high=root+24+[0,third,7,12,7,third,12,7][n]
     if(n%2===0||lift>.55)tone(high,next,beat*.95,.105*lift,'triangle')
     if(n===2||n===6)tone(47,next,.21,.18*lift,'triangle')
     if(lift>.65&&n%2)tone(95,next,.06,.034*lift)
@@ -2092,14 +2202,15 @@ function mainMenu(){
  const tile=(ic,t,sub,fn)=>'<button class="modeTile" onclick="'+fn+'"><span>'+ic+'</span><b>'+t+'</b><small>'+sub+'</small></button>'
  portalPage('menu','<div class="identity"><button onclick="editHero()">'+modelArt(guest().skin)+safeLabel(roster.names[roster.active])+'</button><button onclick="loginPage()">'+L('登出','退出','Sign out')+'</button></div><button class="dailyLine" onclick="showGift()">'+prizeText()+'</button><div class="glass boardMenu"><div class="taskLine">'+L('每日任務 · 完成 1 關','每日任务 · 完成 1 关','Daily · Finish one stage')+' <b>'+(j.daily===hubDay()?'✓ 1/1':'0/1')+'</b></div>'+
  (state.position?'<button class="sun" onclick="resumeCurrent()">'+L('繼續持倉','继续持仓','Resume trade')+' · '+ticker+'</button>':'')+
- '<div class="tiles">'+tile('🗺️',L('戰區挑戰','战区挑战','Campaign'),'12 × 20','zoneMenu()')+tile('🏆',L('全球競賽','全球竞赛','World Cup'),season()+' · 4 '+L('難度','难度','tiers'),'arenaMenu()')+tile('🛍️',L('商店','商店','Shop'),L('指標通行證','指标通行证','Indicator passes'),'shopMenu()')+tile('👑',L('股市王','股市王','Market King'),L('極難 · 無上限','极难 · 无上限','Extreme · No cap'),'kingMenu()')+'</div><button onclick="practiceMenu()">'+L('自由練習 · 自選股票及月份','自由练习 · 自选股票和月份','Practice · Select stock & month')+'</button><div class="miniRow"><button onclick="skinMenu()">🎨 '+L('外觀','外观','Style')+'</button><button onclick="chooseStudies(false,true)">📈 '+L('指標','指标','Gear')+'</button><button onclick="showScores()">📊 '+L('紀錄','记录','Stats')+'</button></div></div>')
+ '<div class="tiles">'+tile('🗺️',L('戰區挑戰','战区挑战','Campaign'),'12 × 20','zoneMenu()')+tile('🏆',L('全球競賽','全球竞赛','World Cup'),season()+' · 4 '+L('難度','难度','tiers'),'arenaMenu()')+tile('🛍️',L('商店','商店','Shop'),gamePass()?L('開發者 · 全免費','开发者 · 全免费','Developer · Free'):L('指標通行證','指标通行证','Indicator passes'),'shopMenu()')+tile('👑',L('股市王','股市王','Market King'),L('極難 · 無上限','极难 · 无上限','Extreme · No cap'),'kingMenu()')+'</div><button onclick="practiceMenu()">'+L('自由練習 · 自選股票及月份','自由练习 · 自选股票和月份','Practice · Select stock & month')+'</button><div class="miniRow"><button onclick="skinMenu()">🎨 '+L('外觀','外观','Style')+'</button><button onclick="chooseStudies(false,true)">📈 '+L('指標','指标','Gear')+'</button><button onclick="showScores()">📊 '+L('紀錄','记录','Stats')+'</button></div></div>')
 }
 function shopMenu(){
+ if(gamePass())return sheet(L('開發者 · 全部免費','开发者 · 全部免费','Developer · Free access'),'<div class="keepText shopGrid">'+premiumList.map(([code,...desc])=>'<article><strong>✓ '+code+'</strong> · '+L(...desc)+'</article>').join('')+'<button class="primary wide" onclick="chooseStudies(false,true)">'+L('裝備指標','装备指标','Equip indicators')+'</button></div>')
  sheet(L('指標商店','指标商店','Indicator shop'),'<div class="keepText shopGrid"><p>'+L('預覽商品 · 暫未開放付款','商品预览 · 暂未开放付款','Preview · Checkout not yet available')+'</p>'+premiumList.map(([code,...desc],i)=>'<article><strong>'+code+'</strong> · '+L(...desc)+'<select aria-label="'+code+'" onchange="this.nextElementSibling.textContent=this.value"><option>'+L('7 天','7 天','7 days')+'</option><option>'+L('30 天','30 天','30 days')+'</option><option>'+L('永久','永久','Lifetime')+'</option></select><small hidden></small></article>').join('')+'<button disabled class="wide">🔒 '+L('購買 · 稍後開放','购买 · 稍后开放','Buy · Coming soon')+'</button></div>')
 }
 
 function cleared(s){return Object.keys(journey().clears[s]||{}).length}
-function zoneOpen(i){return i>=0&&i<zones.length&&zones.slice(0,i).every(s=>cleared(s)===240)}
+function zoneOpen(i){return i>=0&&i<zones.length&&(gamePass()||zones.slice(0,i).every(s=>cleared(s)===240))}
 function zoneMenu(){
  sheet(L('戰區挑戰','战区挑战','Campaign'),'<div class="keepText"><p>'+L('完成 12 個月共 240 關開下一區。每關獨立 $5,000，買賣平倉即完成，觀望唔計。','完成 240 关解锁下一区。每关独立 $5,000，平仓即完成，观望不计。','Finish 240 trades to unlock the next zone. $5,000 per stage. Skips do not count.')+'</p><div class="zoneGrid">'+zones.map((s,i)=>'<button '+(zoneOpen(i)&&availableZone(s)?'':'disabled')+' onclick="monthMenu('+i+')"><b>'+(zoneOpen(i)?'':'🔒 ')+s+'</b><small>'+cleared(s)+'/240'+(availableZone(s)?'':' · CSV')+'</small></button>').join('')+'</div><p>'+L('標示 CSV 嘅戰區需要先喺自由練習匯入行情。','标记 CSV 的战区需先在自由练习导入行情。','Load CSV markets through Practice first.')+'</p></div>')
 }
@@ -2251,3 +2362,4 @@ function backToMap(){
 
 
 home()
+claimGamePass().catch(()=>{})

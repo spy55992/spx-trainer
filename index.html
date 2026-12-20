@@ -620,7 +620,7 @@ body[data-skin] header #marketButton{
  display:block;align-content:center;text-align:center;background:none;border:0;box-shadow:none;
  color:var(--gold);font-size:15px;line-height:1.3;cursor:default;pointer-events:none
 }
-#pausePrefs #gearStage:has(+ #gearNew[hidden]){grid-column:1/-1}
+#pausePrefs:not(:has(#gearNew:not([hidden]))) #gearHistory{grid-column:1/-1}
 #pausePrefs #gearNew[hidden]{display:none}
 dialog#tradeSheet{
  position:fixed;inset:var(--edgeTop,0px) 0 var(--edgeBottom,0px);margin:auto;
@@ -631,6 +631,10 @@ dialog#tradeSheet{
 #tradeSheet #chain{max-height:clamp(90px,calc(100dvh - var(--edgeTop,0px) - var(--edgeBottom,0px) - 554px),190px)}
 #tradeSheet>div.row{padding:0 5px 4px}
 #tradeSheet>div.row button{min-height:40px}
+#indicatorPanel section button{min-width:0;overflow-wrap:anywhere}
+#indicatorPanel section #pickMACDG{margin:0;text-align:left;width:auto}
+#indicatorPanel footer{z-index:3}
+.passTag{font-size:13px;color:#155944;background:#e2f8e9;border-radius:10px;padding:9px;text-align:center;font-weight:bold}
 </style>
 <dialog id="indicatorPanel" class="keepText" aria-labelledby="pickTitle"></dialog>
 <dialog id="tradeBurst" aria-live="polite" aria-label="Trade"></dialog>
@@ -658,6 +662,7 @@ dialog#tradeSheet{
  <h2 id="pauseTitle" class="keepText"></h2>
  <div id="pauseMain">
   <button id="goBack" class="primary keepText" onclick="leavePause(true)"></button>
+  <button id="gearStage" class="keepText" onclick="chooseStageFromSettings()"></button>
   <button id="gearPrefs" class="keepText" onclick="pausePage(true)"></button>
   <button id="toHall" class="keepText" onclick="askExit()"></button>
  </div>
@@ -667,7 +672,6 @@ dialog#tradeSheet{
   <button id="gearAudio" class="keepText" onclick="soundtrack.open()"></button>
   <button id="gearHelp" class="keepText" onclick="help()"></button>
   <button id="gearHistory" class="keepText" onclick="historyView()"></button>
-  <button id="gearStage" class="keepText" onclick="chooseStageFromSettings()"></button>
   <button id="gearNew" class="keepText" onclick="leavePause(false);requestRound()"></button>
   <button id="gearBack" class="keepText" onclick="pausePage(false)"></button>
  </div>
@@ -707,4 +711,4 @@ dialog#tradeSheet{
  <div class="bankRoll"><div class="bankNote"><div class="noteFace"><b>✦</b><em>$</em><b>✦</b></div><div class="noteFace reverse"><b>★</b><em>↗</em><b>★</b></div></div><strong id="sceneNote"></strong></div>
 </dialog>
 
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=center-stage-1"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=dev-cash-1"></script></html>
