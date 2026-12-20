@@ -344,24 +344,23 @@ function write(k,value){
  }
 }
 const roster=read(rosterKey)||{active:0,names:['玩家 1']}
-// Local game content only. No authority over other players, purchases or the ranking service.
-function gamePass(){
- return roster.devSlot===roster.active && roster.active===0
-}
-async function claimGamePass(){
- const code=location.hash?.match(/^#unlock=([a-f0-9]{48})$/)?.[1]
- if(!code)return
- history.replaceState(null,'',location.pathname+location.search)
- const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code))
- if(Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')!=='292a308a01d2f8089d18b695ba39bc9c3040c55ce7319f8fbfc5c07bfcba65e0')return
- if(!/^djsiulun\s*[-–—]\s*test$/i.test(roster.names[0]?.trim()||'')){
-  return sheet('P001',flavor('請用原有 Djsiulun - Test 玩家嘅瀏覽器開啟連結。','请用原有 Djsiulun - Test 玩家的浏览器打开链接。','Open the link in the browser with the original Djsiulun - Test profile.'))
+// Production default. Delete the marked test block for release.
+let testAccess=null
+function gamePass(){return !!testAccess?.matches(roster.names[roster.active])}
+// BEGIN test-only local content. No server privileges or entitlement writes.
+testAccess=(()=>{
+ const digest='fa41e8f68c7645f1fdf64e389492ffb255bf7091568588bd9193fb836a515841'
+ let match=null
+ async function check(name){
+  if(name?.length!==16||match!==null)return
+  try{
+   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(name))
+   if(Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('')===digest)match=name
+  }catch{} // Without Web Crypto, keep normal access.
  }
- roster.devSlot=0
- const saved=write(rosterKey,roster)
- if($('loginPlayer'))$('loginPlayer').value='0'
- sheet('P001 · Djsiulun - Test','<p class="keepText">'+(saved?flavor('開發者已啟用。登入後到商店領取 SNLCSL 道具。','开发者已启用。登录后到商店领取 SNLCSL 道具。','Developer access enabled. Claim SNLCSL in the shop.'):flavor('本次已開啟，未能儲存。','本次已开启，未能保存。','Enabled for this session only.'))+'</p>')
-}
+ return {check,matches:name=>match!==null&&name===match,ready:Promise.all(roster.names.map(check))}
+})()
+// END test-only local content
 const playerID=i=>'P'+String(i+1).padStart(3,'0')
 const liveRates=[1,2,3]
 function secondsPerBar(rate){return rate===3?1:rate===2?3:6}
@@ -403,9 +402,10 @@ function profiles(){
   $('players').append(button)
  })
 }
-function addPlayer(){
+async function addPlayer(){
  const name=$('nickname').value.trim().slice(0,16)
  if(!name||busy)return
+ if(testAccess&&name.length===16)await testAccess.check(name)
  roster.names.push(name);return switchPlayer(roster.names.length-1)
 }
 async function switchPlayer(i){
@@ -1139,7 +1139,7 @@ function checkIn(date=new Date()){
  return p.days%7===0
 }
 function prizeText(){
- if(gamePass())return flavor('開發者 · 免費領取道具','开发者 · 免费领取道具','Developer · Free items')
+ if(gamePass())return flavor('測試中 · 全部指標無限次','测试中 · 全部指标无限次','Test mode · Unlimited indicators')
  const p=guestPrize(),n=p.days%7||7
  if(n===7&&p.days&&p.left)return '🎉 '+flavor('連登 7 天！MACDG 餘 '+p.left+' 關','连登 7 天！MACDG 剩 '+p.left+' 关','7 days! MACDG · '+p.left+' trials')
  return '🎁 '+flavor('連登 '+n+'/7 天','连登 '+n+'/7 天','Day '+n+'/7')+' · MACDG '+(p.left?flavor('餘 '+p.left+' 關','剩 '+p.left+' 关',p.left+' trials'):flavor('體驗 10 關','体验 10 关','10 trials'))
@@ -1164,7 +1164,7 @@ const premiumList=[
 ]
 const proStudies=Object.fromEntries(premiumList.map(([key,...desc],i)=>[key,[...desc,['','', '15','10 × 3','20','22 × 3'][i]]]))
 function permanent(k){
- return Object.hasOwn(freeStudies,k)||guestPrize().unlimited?.[k]===true
+ return Object.hasOwn(freeStudies,k)||(gamePass()&&Object.hasOwn(proStudies,k))||guestPrize().unlimited?.[k]===true
 }
 function remaining(k){
  const p=guestPrize()
@@ -1187,16 +1187,6 @@ function itemLabel(k){
  if(permanent(k))return flavor('∞ 無限次','∞ 无限次','∞ Unlimited')
  const n=remaining(k)
  return flavor('餘 '+n+' 次','剩 '+n+' 次',n+' uses left')
-}
-function grantItem(i,forever){
- if(!gamePass()||!premiumList[i]||!$('lbSheet').open)return
- const k=premiumList[i][0],p=guestPrize()
- if(permanent(k))return
- if(forever){p.unlimited??={};p.unlimited[k]=true}
- else if(k==='MACDG')p.left+=10
- else{p.stock??={};p.stock[k]=remaining(k)+10}
- write(rosterKey,roster)
- shopMenu()
 }
 let pendingTrial=null
 function useTrial(){
@@ -2039,12 +2029,13 @@ function useGuest(i){
  }
  $('lbSheet').close();updateBadge()
 }
-function commitHero(create){
+async function commitHero(create){
  const name=$('heroName').value.trim().slice(0,16),region=$('heroRegion').value
  if(!name||!countries.includes(region))return
+ if(testAccess&&name.length===16)await testAccess.check(name)
  const i=create?roster.names.length:roster.active
  roster.names[i]=name;roster.looks??={};roster.looks[i]={skin:draftSkin,region}
- write(rosterKey,roster);useGuest(i)
+ write(rosterKey,roster);useGuest(i);syncSkin()
  if(signedIn){if(journey().step==='hero')setStep('lesson');else mainMenu()}
 }
 async function playGuest(){
@@ -2240,7 +2231,8 @@ function loginPage(){
  signedIn=false
  portalPage('login','<div class="welcome"><small>★　WALL STREET　★</small><h1>'+L('股市預言家','股市预言家','Market Oracle')+'</h1><strong>'+L('末日期權大激鬥','末日期权大激斗','Zero-day showdown')+'</strong></div><div class="raceArt" aria-hidden="true"><i>✦</i><i>✦</i><i>✦</i></div><div class="signInControls" role="group" aria-label="'+L('登入遊戲','登录游戏','Sign in')+'"><select id="loginPlayer" aria-label="Player">'+roster.names.map((n,i)=>'<option value="'+i+'" '+(i===roster.active?'selected':'')+'>'+playerID(i)+' · '+safeLabel(n)+'</option>').join('')+'</select><button class="sun" onclick="loginGuest(+document.getElementById(\'loginPlayer\').value)">'+L('遊客登入','游客登录','Guest sign-in')+' ▶</button><button onclick="loginGuest(-1)">＋ '+L('新增本機玩家','新增本机玩家','New local player')+'</button><small>'+L('進度只存於此瀏覽器 · Google 及微信稍後開放','进度仅存在本浏览器 · Google 和微信稍后开放','Local saves · Google and WeChat coming soon')+'</small></div>')
 }
-function loginGuest(i){
+async function loginGuest(i){
+ if(testAccess&&roster.names[i]?.length===16)await testAccess.ready
  if(i===-1){i=roster.names.length;roster.names.push('玩家 '+(i+1))}
  if(!roster.names[i])return
  if(i!==roster.active){
@@ -2290,10 +2282,9 @@ function shopMenu(){
  const intro=flavor('次數道具入關後使用，每款每關只扣 1 次。無限次先可以長期裝備。','次数道具进关后使用，每款每关只扣 1 次。无限次才可长期装备。','One use per item per stage. Only unlimited items can stay equipped.')
  const cards=groupTools(premiumList.map(v=>v[0]),k=>{
   const i=premiumList.findIndex(v=>v[0]===k),desc=premiumList[i].slice(1)
-  const claim=dev&&!permanent(k)?'<div class="itemActions"><button onclick="grantItem('+i+',false)">'+flavor('免費領 10 次','免费领 10 次','Free ×10')+'</button><button onclick="grantItem('+i+',true)">'+flavor('免費領無限次','免费领无限次','Free ∞')+'</button></div>':''
-  return '<article><div class="row"><b>'+k+'</b>'+helpDot(k)+'<strong>'+itemLabel(k)+'</strong></div><small>'+flavor(...desc)+'</small>'+claim+'</article>'
+  return '<article><div class="row"><b>'+k+'</b>'+helpDot(k)+'<strong>'+itemLabel(k)+'</strong></div><small>'+flavor(...desc)+'</small>'+'</article>'
  })
- sheet(flavor('指標道具','指标道具','Indicator items'),'<div class="keepText shopGrid"><p>'+intro+'</p><div class="passTag">'+(dev?flavor('開發者 · 免費領取，唔會扣錢','开发者 · 免费领取，不会扣钱','Developer · Free claims'):flavor('購買稍後開放 · 連登 7 日送 MACDG 10 次','购买稍后开放 · 连登 7 日送 MACDG 10 次','Checkout coming soon · 7 daily logins earn 10 MACDG uses'))+'</div>'+cards+'<button class="primary wide" onclick="chooseStudies(false,true)">'+flavor('管理長期裝備','管理长期装备','Edit loadout')+'</button></div>')
+ sheet(flavor('指標道具','指标道具','Indicator items'),'<div class="keepText shopGrid"><p>'+intro+'</p><div class="passTag">'+(dev?flavor('測試中 · 全部免費，直接裝備','测试中 · 全部免费，直接装备','Test mode · Equip any item for free'):flavor('購買稍後開放 · 連登 7 日送 MACDG 10 次','购买稍后开放 · 连登 7 日送 MACDG 10 次','Checkout coming soon · 7 daily logins earn 10 MACDG uses'))+'</div>'+cards+'<button class="primary wide" onclick="chooseStudies(false,true)">'+flavor('管理長期裝備','管理长期装备','Edit loadout')+'</button></div>')
 }
 
 
@@ -2451,4 +2442,4 @@ function backToMap(){
 
 
 home()
-claimGamePass().catch(()=>{})
+
