@@ -659,7 +659,7 @@ function entryReveal(side,strike,price,after){
 function finishTradeVisual(r){
  render()
  soundtrack.resultSound(0)
- $('qnum').scrollIntoView?.({block:'start'})
+ window.scrollTo(0,0)
  if(r.choice===2&&!finished())return
  outcome();moneyRain()
  const prize=$('modal').querySelector?.('.prize')
@@ -850,7 +850,7 @@ function outcome(){
 function restGame(){
  dialog('休息時間','<div class="prize"><div class="prizeIcon">☕</div><h2>飲啖水，鬆一鬆</h2><p>成績已保存。準備好先繼續，唔使急住追。</p></div><button class="primary wide" onclick="dismissResult()">返去睇走勢</button>')
 }
-function dismissResult(){stopReplay();$('modal').close();$('qnum').scrollIntoView?.({block:'start'});fitTradingView()}
+function dismissResult(){stopReplay();$('modal').close();window.scrollTo(0,0);fitTradingView()}
 function continueGame(){if(busy||!state.done)return;$('modal').close();nextQuestion()}
 function review(r){
  replay=r.live?tape(r,r.minutes):r.choice!==2&&r.minutes?result(r.choice,r.strike,r.tp??200,r.sl??200,r.horizon??30).path:[]
@@ -913,6 +913,7 @@ function confirmLeave(){
  $('exitRound').close();leavePause(false);home()
 }
 function reviewLegend(){
+ if(state.done)$('more').textContent='↶ '+flavor('覆盤中','复盘中','Review')
  $('reviewBand').textContent='↶ '+flavor('覆盤中','复盘中','REVIEW')
 }
 function pauseLabels(){
@@ -972,7 +973,7 @@ function closeTrade(){
 function dock(){
  const bar=$('dock')
  bar.hidden=!!state.position
- bar.innerHTML=state.position?'':state.done?recapButtons()+(tipRound()?'<button onclick="tips()" aria-label="Tips">💬</button>':'')+'<button class="primary" onclick="nextQuestion()">'+nextLabel()+'</button>':'<button onclick="hint()" '+(state.h>=maxHints()?'disabled':'')+'>＋5 根</button><button onclick="answer(2)">觀望</button><button class="primary" onclick="openTrade()">買 CALL / PUT</button>'
+ bar.innerHTML=state.position?'':state.done?recapButtons().replace('入場時嘅訊號',flavor('入場訊號','入场信号','Signals'))+(tipRound()?'<button onclick="tips()" aria-label="Tips">💬</button>':'')+'<button class="primary" onclick="nextQuestion()">'+nextLabel()+'</button>':'<button onclick="hint()" '+(state.h>=maxHints()?'disabled':'')+'>＋5 根</button><button onclick="answer(2)">觀望</button><button class="primary" onclick="openTrade()">買 CALL / PUT</button>'
 }
 $('levelPanel').addEventListener?.('cancel',e=>{if(state.level==null)e.preventDefault()})
 $('tradeSheet').addEventListener?.('cancel',closeTrade)
@@ -1010,7 +1011,7 @@ function render(){
  $('qnum').textContent=(done?dayKey()+' · ':'')+'第 '+i+' 題 · '+time(count())+' → '+time(count()+reviewMinutes())
  if(mode==='zone')$('qnum').textContent=(state.bonus?L('加賽','加赛','Extra')+' ':'')+'#'+(state.stage%20+1)+' · '+(done?dayKey()+' · ':'')+time(count())+' ET'
  $('more').disabled=!!state.position||done||h>=maxHints()
- $('more').textContent=done?'已揭曉':h>=maxHints()?'已達上限':'＋5 根 K 棒'
+ $('more').textContent=done?'↶ '+flavor('覆盤中','复盘中','Review'):h>=maxHints()?'已達上限':'＋5 根 K 棒'
  tab(done?(liveReview()?3:2):1)
  $('alerts').hidden=true
  paintPosition()
@@ -1409,7 +1410,8 @@ function draw(){
  const gap=lower[idx-1]==="MACDG"?Math.min(14,Math.max(0,(sub-48)/2)):0
  const t=cuts[idx]+23+gap+(idx===0&&pins.length?28:0),bt=cuts[idx+1]-7-gap,y=a=>bt-(bt-t)*(a-low)/(high-low)
  stroke(0,cuts[idx],w,cuts[idx],night?'#1ecae4':'#d4dce7')
- ticks.forEach(a=>{stroke(l,y(a),r,y(a),night?'#144260':'#e5e4da');label(idx===0||!Number.isInteger(a)?a.toFixed(2):a,r+6,y(a)+4,col,'left',11)})
+ const spread=idx>0&&ticks.length===3&&Math.abs(y(ticks[1])-y(ticks[0]))<12
+ ticks.forEach((a,i)=>{stroke(l,y(a),r,y(a),night?'#144260':'#e5e4da');label(idx===0||!Number.isInteger(a)?a.toFixed(2):a,r+6,(spread?y(ticks[1])+(1-i)*11:y(a))+4,col,'left',spread?10:11)})
  return y}
  let py=pane(0,min-margin,max+margin,Array.from({length:5},(_,i)=>min+(max-min)*i/4))
  if(top.includes('ICHI'))b.forEach((v,i)=>{
@@ -1484,7 +1486,7 @@ function draw(){
 }
 cv.onpointermove=cv.onpointerdown=e=>{if(!hit||dragPane)return;hover=Math.min(hit.n-1,Math.max(0,Math.floor((e.clientX-cv.getBoundingClientRect().left-hit.l)*hit.n/hit.width)));draw()}
 cv.onpointerleave=()=>{hover=-1;draw()}
-window.onresize=()=>{draw();if(state.position)fitTradingView()}
+window.onresize=()=>{draw();fitTradingView()}
 // The controller only prices the current completed minute until settlement.
 let clock=null, running=false
 const dayKey=()=>gameDates()[state.deck[state.i]]
@@ -1511,14 +1513,19 @@ function schedule(delay){
  barDue=Date.now()+ms
  clock=setTimeout(()=>advance(true),ms)
 }
+let fitFrame=0
 function fitTradingView(){
- if(!window.matchMedia?.('(max-width:800px)').matches||!today)return
- requestAnimationFrame(()=>{
-  const chart=$('chart').getBoundingClientRect()
-  const dock=$(state.position?'liveBar':'dock').getBoundingClientRect()
-  if(!dock.height||chart.height>dock.top)return
-  const shift=Math.max(0,chart.bottom-dock.top+3)
-  if(shift>0)window.scrollBy(0,Math.min(shift,Math.max(0,chart.top)))
+ if(!window.matchMedia?.('(max-width:800px)').matches||!today||fitFrame)return
+ fitFrame=requestAnimationFrame(()=>{
+  fitFrame=0
+  if(!today||busy)return
+  const chart=$('chart').getBoundingClientRect(),bar=$(state.position?'liveBar':'dock').getBoundingClientRect()
+  const bottom=document.querySelector('main>.risk').getBoundingClientRect()
+  if(!bar.height||!chart.height)return
+  const height=Math.max(232,Math.floor(chart.height+bar.top-bottom.bottom-window.scrollY-4))
+  const root=document.documentElement.style
+  root.setProperty('--barSpace',Math.ceil(bar.height)+'px')
+  if(Math.abs(chart.height-height)>.5)root.setProperty('--chartSpace',height+'px')
  })
 }
 function startLive(choice,strike,buy){
@@ -1919,7 +1926,14 @@ $('modal').addEventListener?.('close',()=>document.getElementById('cashShower')?
 
 
 watchUI()
-if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{if(today&&!busy){draw();fitTradingView()}}).observe($('chart'))
+if(typeof ResizeObserver!=='undefined'){
+ const layoutObserver=new ResizeObserver(entries=>{
+  if(!today||busy)return
+  if(entries.some(e=>e.target===$('chart')))draw()
+  fitTradingView()
+ })
+ for(const el of document.querySelectorAll('header,#hud,#playBoard,#chart,#liveBar,#dock,main>.risk'))layoutObserver.observe(el)
+}
 function flavor(hk,cn,en){return uiLang==='en'?en:uiLang==='zh-CN'?cn:hk}
 const originStories=[
 ['爸爸間麵舖差啲執笠。阿朗想學識，幾時應該收手。','爸爸的面馆险些关门。阿朗想学会什么时候该收手。','After his dad nearly lost the noodle shop, Long wants to learn when to walk away.'],
