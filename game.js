@@ -329,7 +329,7 @@ async function enterMarket(){
  memory.clear();state=getPlayer(roster.active);selected=null;replay=[];pending=null
  $('assetName').textContent=ticker
 
- $('marketButton').textContent=marketLabel()+' ▾'
+ $('marketButton').textContent=marketLabel()
  await load()
 }
 
@@ -930,7 +930,16 @@ function pauseLabels(){
  $('gearHistory').textContent=flavor('成績紀錄','成绩记录','History')
  $('gearNew').textContent=flavor('開新局','开新局','New game')
  $('gearBack').textContent=flavor('返回','返回','Back')
+ $('gearStage').textContent=flavor('關卡選擇','关卡选择','Stage select')
+ $('gearStage').disabled=!!state.position
+ $('gearNew').hidden=!!mode
  $('gearNew').disabled=!!state.position
+}
+function chooseStageFromSettings(){
+ if(busy||state.position||!$('pauseMenu').open)return
+ leavePause(false)
+ if(mode)return backToMap()
+ marketMenu()
 }
 function pausePage(prefs){
  $('pauseMain').hidden=prefs
@@ -995,7 +1004,6 @@ function render(){
  $('playBoard').classList?.toggle('reviewing',!!state.done)
  $('reviewBand').hidden=!state.done
  if(state.done)reviewLegend()
- $('marketButton').disabled=!!state.position
  const {i,h,done,log,round,session}=state
  const lv=level()
  $('challenge').innerHTML=month?monthTrack():'<span>'+lv.label+' · '+usd(state.cash)+'</span><div class="track"><div style="width:'+Math.max(0,Math.min(100,state.cash/lv.goal*100))+'%"></div></div><span>目標 '+usd(lv.goal)+'</span>'+(finished()?'<button onclick="outcome()">戰績</button>':'')
@@ -1562,7 +1570,6 @@ function toggleClock(){
 }
 function paintPosition(){
  const p=state.position,b=$('liveBar')
- $('marketButton').disabled=!!p
  b.hidden=!p
  if(!p){b.innerHTML='';return}
  const q=snap(p,p.minutes),profit=q.price-p.buy,tone=profit>0?'up':profit<0?'dn':'flat'
@@ -2143,7 +2150,7 @@ function setGameContext(type,s,slot,ids,rows=null,dates=null){
  key=baseKey+'.'+slot;mode=type;month='';bank=rows;customDates=dates;ticker=s;source=rows?'us':'builtin'
  questions.splice(0,questions.length,...ids)
  memory.clear();state=getPlayer(roster.active);selected=null;replay=[];today=null;prev=null
- $('assetName').textContent=s;$('marketButton').textContent=type==='zone'?s+' · '+(chapter+1)+' / 12 ▾':type==='king'?L('股市王','股市王','Market King'):L('全球競賽','全球竞赛','World Cup')
+ $('assetName').textContent=s;$('marketButton').textContent=type==='zone'?s+' · '+(chapter+1)+' / 12':type==='king'?L('股市王','股市王','Market King'):L('全球競賽','全球竞赛','World Cup')
  $('lbSheet').close();$('portal').close()
 }
 let zoneLoading=false

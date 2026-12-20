@@ -47,7 +47,7 @@ dialog:has(.resultNav) #title{font-size:16px;margin:0;color:#534890}
 @keyframes bounce{50%{transform:translateY(-6px) rotate(9deg)}}
 .won .prizeIcon{animation:bounce .5s ease-out 2}
 @media(prefers-reduced-motion:reduce){.won .prizeIcon,.sparks i{animation:none}}
-#tradeSheet{padding:8px;width:min(440px,100vw);margin:auto auto 0;max-height:94dvh;overscroll-behavior:contain}
+#tradeSheet{padding:8px;width:min(440px,100vw);margin:auto;max-height:94dvh;overscroll-behavior:contain}
 #tradeSheet aside{margin:0;padding:8px;border:0;box-shadow:none}
 #tradeSheet aside>.row,#tradeSheet #progress,#tradeSheet .wallet,#tradeSheet .metrics,#tradeSheet .line{display:none}
 #tradeSheet .modes{margin:3px 0}#tradeSheet p,#tradeSheet h3{margin:4px 0}
@@ -221,7 +221,7 @@ body:has(#lobby[open]){overflow:hidden}
  body:has(#liveBar:not([hidden])) main{padding-bottom:calc(159px + env(safe-area-inset-bottom))}
  body:has(#liveBar:not([hidden])) :is(#hud,#marketButton,#more){display:none}
  .board:has(#liveBar:not([hidden])) #chart{height:clamp(354px,calc(100dvh - 358px - env(safe-area-inset-bottom)),750px)}
- #tradeSheet{border-radius:18px 18px 0 0;padding:6px 8px calc(8px + env(safe-area-inset-bottom));max-height:98dvh}
+ #tradeSheet{border-radius:18px;padding:8px}
  #tradeSheet .row>button,#tradeSheet .quick button,#tradeSheet .modes button{min-height:36px;font-size:14px;padding:4px 6px}
  #tradeSheet .quick{gap:3px}
  #tradeSheet .brief,#tradeSheet p,#tradeSheet small{font-size:12px;line-height:1.35}
@@ -615,6 +615,22 @@ body[data-skin="05"] #playBoard.reviewing :is(#tools,.chartFrame,#chart){backgro
  }
  dialog:not(#portal,#lobby,#interlude,#tradeBurst){max-height:calc(100dvh - var(--edgeTop) - var(--edgeBottom) - 22px)}
 }
+
+body[data-skin] header #marketButton{
+ display:block;align-content:center;text-align:center;background:none;border:0;box-shadow:none;
+ color:var(--gold);font-size:15px;line-height:1.3;cursor:default;pointer-events:none
+}
+#pausePrefs #gearStage:has(+ #gearNew[hidden]){grid-column:1/-1}
+#pausePrefs #gearNew[hidden]{display:none}
+dialog#tradeSheet{
+ position:fixed;inset:var(--edgeTop,0px) 0 var(--edgeBottom,0px);margin:auto;
+ width:min(440px,calc(100vw - 28px));height:fit-content;
+ max-height:calc(100dvh - var(--edgeTop,0px) - var(--edgeBottom,0px) - 28px);
+ overflow-y:auto;border-radius:18px;padding:10px;box-sizing:border-box
+}
+#tradeSheet #chain{max-height:clamp(90px,calc(100dvh - var(--edgeTop,0px) - var(--edgeBottom,0px) - 554px),190px)}
+#tradeSheet>div.row{padding:0 5px 4px}
+#tradeSheet>div.row button{min-height:40px}
 </style>
 <dialog id="indicatorPanel" class="keepText" aria-labelledby="pickTitle"></dialog>
 <dialog id="tradeBurst" aria-live="polite" aria-label="Trade"></dialog>
@@ -632,7 +648,7 @@ body[data-skin="05"] #playBoard.reviewing :is(#tools,.chartFrame,#chart){backgro
  </div></div>
 </dialog>
 <dialog id="lbSheet" aria-labelledby="lbHeading"><div class="row"><h2 id="lbHeading"></h2><button onclick="document.getElementById('lbSheet').close()">返回</button></div><div id="lbBody"></div></dialog>
-<header><button id="marketButton" onclick="mode?backToMap():marketMenu()">戰區 · 月份挑戰 ▾</button><b id="points"></b><button id="mobileMenu" aria-haspopup="dialog" aria-controls="pauseMenu" aria-label="暫停選單" onclick="toggleMobile()"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7.4" stroke-width="3"/><circle cx="12" cy="12" r="2.5"/><path stroke-width="3.5" d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg></button></header>
+<header><span id="marketButton">戰區 · 月份挑戰</span><b id="points"></b><button id="mobileMenu" aria-haspopup="dialog" aria-controls="pauseMenu" aria-label="暫停選單" onclick="toggleMobile()"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7.4" stroke-width="3"/><circle cx="12" cy="12" r="2.5"/><path stroke-width="3.5" d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg></button></header>
 <dialog id="exitRound" class="keepText" aria-labelledby="exitTitle" aria-describedby="exitWarn">
  <h2 id="exitTitle"></h2><p id="exitWarn"></p>
  <p id="exitNote"></p><div id="exitError" role="alert"></div>
@@ -651,6 +667,7 @@ body[data-skin="05"] #playBoard.reviewing :is(#tools,.chartFrame,#chart){backgro
   <button id="gearAudio" class="keepText" onclick="soundtrack.open()"></button>
   <button id="gearHelp" class="keepText" onclick="help()"></button>
   <button id="gearHistory" class="keepText" onclick="historyView()"></button>
+  <button id="gearStage" class="keepText" onclick="chooseStageFromSettings()"></button>
   <button id="gearNew" class="keepText" onclick="leavePause(false);requestRound()"></button>
   <button id="gearBack" class="keepText" onclick="pausePage(false)"></button>
  </div>
@@ -690,4 +707,4 @@ body[data-skin="05"] #playBoard.reviewing :is(#tools,.chartFrame,#chart){backgro
  <div class="bankRoll"><div class="bankNote"><div class="noteFace"><b>✦</b><em>$</em><b>✦</b></div><div class="noteFace reverse"><b>★</b><em>↗</em><b>★</b></div></div><strong id="sceneNote"></strong></div>
 </dialog>
 
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=phone-15-1"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=center-stage-1"></script></html>
