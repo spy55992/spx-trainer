@@ -913,7 +913,7 @@ function confirmLeave(){
  $('exitRound').close();leavePause(false);home()
 }
 function reviewLegend(){
- $('reviewBand').innerHTML='↶ '+flavor('覆盤中','复盘中','REVIEW')+' <span class="rise">▲ '+flavor('升','涨','Up')+'</span><span class="fall">▼ '+flavor('跌','跌','Down')+'</span>'
+ $('reviewBand').textContent='↶ '+flavor('覆盤中','复盘中','REVIEW')
 }
 function pauseLabels(){
  const menu=$('pauseMenu')
@@ -1371,10 +1371,10 @@ for(let i=1;i<=3;i++){
 
 function draw(){
  if(busy||!today)return
- const review=!!state.done,night=!review&&skinIndex()===2,pixel=skinIndex()===1,chartMA=review?['#866000','#006855','#9b2682']:night?['#ffae35','#28d9ff','#e19cff']:ma
+ const night=skinIndex()===2,pixel=skinIndex()===1,chartMA=night?['#ffae35','#28d9ff','#e19cff']:ma
  const all=bars(),n=span||all.length;bump()
  function bump(){start=Math.max(0,Math.min(start,all.length-n));$('pan').hidden=n===all.length;$('pan').max=all.length-n;$('pan').value=start}
- const b=enrichStudies(all,view===0?[]:prev).slice(start,start+n),w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(devicePixelRatio||1,2),compact=w<610,l=12,r=w-67,width=r-l,x=i=>l+width*(i+.5)/n,now=hover>=0&&hover<n?hover:n-1,z=b[now],end=all.at(-1),col=review?'#302957':night?'#b4ecff':'#495468',up=review?'#0855a6':night?'#22edac':'#009759',dn=review?'#b44108':night?'#ff506d':'#e53646',purple=review?'#572ba6':night?'#ee7eff':'#7545cc'
+ const b=enrichStudies(all,view===0?[]:prev).slice(start,start+n),w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(devicePixelRatio||1,2),compact=w<610,l=12,r=w-67,width=r-l,x=i=>l+width*(i+.5)/n,now=hover>=0&&hover<n?hover:n-1,z=b[now],end=all.at(-1),col=night?'#b4ecff':'#495468',up=night?'#22edac':'#009759',dn=night?'#ff506d':'#e53646',purple=night?'#ee7eff':'#7545cc'
  cv.width=w*dpr;cv.height=h*dpr;ctx.scale(dpr,dpr)
  function stroke(a,b,c,d,color,weight=1){ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke()}
  function label(t,X,Y,color=col,align='left',size=12){ctx.fillStyle=color;ctx.font='500 '+size+'px ui-monospace,Consolas,monospace';ctx.textAlign=align;ctx.fillText(translateUI(t),X,Y)}
@@ -1385,9 +1385,12 @@ function draw(){
  $('readout').textContent=time(start+now)+'  '+['開','高','低','收'].map((t,k)=>t+z[k].toFixed(2)).join(' ')
  const top=studies().filter(k=>overlays[k]),lower=studies().filter(k=>!overlays[k])
  const H=h-24,sub=H/(lower.length+2),cuts=layoutCuts(H,lower),jumps=[1,2,5,10,15,30,60,90,120,180].find(k=>n/k<=width/55)||240
- if(review){
-  ctx.fillStyle='#e6e1fb';ctx.fillRect(0,0,w,h)
-  lower.forEach((_,j)=>{ctx.fillStyle=j%2?'#eae5fa':'#e1e8ff';ctx.fillRect(0,cuts[j+1],w,cuts[j+2]-cuts[j+1])})
+ if(state.done){
+  ctx.fillStyle=night?'#281c47':'#e6e1fb';ctx.fillRect(0,0,w,h)
+  lower.forEach((_,j)=>{
+   ctx.fillStyle=night?(j%2?'#291f49':'#202344'):(j%2?'#eae5fa':'#e1e8ff')
+   ctx.fillRect(0,cuts[j+1],w,cuts[j+2]-cuts[j+1])
+  })
  }
  const pins=tradeMarkers().filter(p=>p.at>=start&&p.at<=start+n)
  const entryX=x(count()-.5-start),exitX=x(count()+reviewMinutes()-.5-start)
@@ -1395,7 +1398,7 @@ function draw(){
   const left=Math.max(l,entryX),right=Math.min(r,exitX)
   if(right>left){ctx.fillStyle='#7453d51a';ctx.fillRect(left,22,right-left,H-22)}
  }
- for(let i=0;i<n;i++)if((start+i)%jumps===0){stroke(x(i),0,x(i),H,review?'#d2cbea':night?'#10304a':pixel?'#eae2d3':'#eceae1');label(time(i+start),x(i),h-6,col,i===0?'left':'center')}
+ for(let i=0;i<n;i++)if((start+i)%jumps===0){stroke(x(i),0,x(i),H,night?'#10304a':pixel?'#eae2d3':'#eceae1');label(time(i+start),x(i),h-6,col,i===0?'left':'center')}
  let max=Math.max(...b.map(v=>v[1])),min=Math.min(...b.map(v=>v[2]))
  const palette={MA:chartMA,BOLL:['#0d8594','#3760ac','#0d8594'],EMA:[night?'#ff86cd':'#c94690'],ICHI:['#be303e','#345fbd','#138565','#b88003'],FIB:['#7450bd','#886020','#00818d']}
  const layers=top.flatMap(k=>overlays[k].map((key,j)=>({key,color:palette[k][j]})).filter((_,j)=>k!=='MA'||lines[j]))
@@ -1405,8 +1408,8 @@ function draw(){
  function pane(idx,low,high,ticks){
  const gap=lower[idx-1]==="MACDG"?Math.min(14,Math.max(0,(sub-48)/2)):0
  const t=cuts[idx]+23+gap+(idx===0&&pins.length?28:0),bt=cuts[idx+1]-7-gap,y=a=>bt-(bt-t)*(a-low)/(high-low)
- stroke(0,cuts[idx],w,cuts[idx],review?'#a193d1':night?'#1ecae4':'#d4dce7')
- ticks.forEach(a=>{stroke(l,y(a),r,y(a),review?'#c9c3e4':night?'#144260':'#e5e4da');label(idx===0||!Number.isInteger(a)?a.toFixed(2):a,r+6,y(a)+4,col,'left',11)})
+ stroke(0,cuts[idx],w,cuts[idx],night?'#1ecae4':'#d4dce7')
+ ticks.forEach(a=>{stroke(l,y(a),r,y(a),night?'#144260':'#e5e4da');label(idx===0||!Number.isInteger(a)?a.toFixed(2):a,r+6,y(a)+4,col,'left',11)})
  return y}
  let py=pane(0,min-margin,max+margin,Array.from({length:5},(_,i)=>min+(max-min)*i/4))
  if(top.includes('ICHI'))b.forEach((v,i)=>{
@@ -1449,7 +1452,7 @@ function draw(){
 
  ctx.setLineDash([4,4])
  if(hover>=0){stroke(x(now),22,x(now),H,'#afbad0');stroke(l,py(z[3]),r,py(z[3]),'#afbad0')}
- ctx.setLineDash([]);ctx.fillStyle=review?(z[3]>=z[0]?up:dn):z[3]>=z[0]?'#007b55':'#bd2842';ctx.fillRect(r,py(z[3])-10,65,20);label(z[3].toFixed(2),r+32,py(z[3])+4,'#ffffff','center')
+ ctx.setLineDash([]);ctx.fillStyle=z[3]>=z[0]?'#007b55':'#bd2842';ctx.fillRect(r,py(z[3])-10,65,20);label(z[3].toFixed(2),r+32,py(z[3])+4,'#ffffff','center')
 
  // A fill belongs to the minute boundary, not the next candle's close.
  if(pins.length){

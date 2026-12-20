@@ -578,11 +578,8 @@ body:has(#pauseMenu[open]){overflow:hidden}
 #exitRound button{flex:1;min-height:46px;font:bold 15px system-ui;white-space:normal;border-radius:12px;margin:0}
 #exitRound #cancelExit{background:#4e38ad;color:white;border:1px solid #49349b}
 #exitRound #confirmExit{background:#fff1ef;color:#9c2039;border:1px solid #da8290}
-#playBoard.reviewing :is(#tools,.chartFrame,#chart){background:#e6e1fb;color:#31285a}
-#playBoard.reviewing #readout{color:#31285a}
-#reviewBand .rise,#reviewBand .fall{letter-spacing:0;color:white;padding:0 5px;border-radius:4px}
-#reviewBand .rise{background:#0855a6}
-#reviewBand .fall{background:#a43b06}
+#playBoard.reviewing :is(#tools,.chartFrame,#chart){background:#e6e1fb}
+body[data-skin="05"] #playBoard.reviewing :is(#tools,.chartFrame,#chart){background:#281c47}
 </style>
 <dialog id="indicatorPanel" class="keepText" aria-labelledby="pickTitle"></dialog>
 <dialog id="tradeBurst" aria-live="polite" aria-label="Trade"></dialog>
@@ -658,4 +655,4 @@ body:has(#pauseMenu[open]){overflow:hidden}
  <div class="bankRoll"><div class="bankNote"><div class="noteFace"><b>✦</b><em>$</em><b>✦</b></div><div class="noteFace reverse"><b>★</b><em>↗</em><b>★</b></div></div><strong id="sceneNote"></strong></div>
 </dialog>
 
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=review-exit-2"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=review-bg-3"></script></html>
