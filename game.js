@@ -18,7 +18,7 @@ function translateUI(value){
  .replace(/第 (\d+) 題 · 共 (\d+) 題/g,'Day $1 of $2').replace(/第 (\d+) 題/g,'Day $1').replace(/第 (\d+) 局/g,'Run $1').replace(/第 (\d+) 輪/g,'Round $1')
  .replace(/第 122 條徵收臨時進口附加稅/g,'Section 122 to impose a temporary import surcharge')
  .replace(/由第 0 題出發/g,'Start at day 0').replace(/每根 K 棒用 6 秒（2× 係 3 秒，3× 係 1 秒），最遲美東 14:00 賣出。/g,'One bar every 6s · 2× 3s · 3× 1s. Auto-close at 14:00 ET.')
- .replace(/設定賺幾多、蝕幾多就走，即刻睇結果。/g,'Set profit and loss limits for an instant result.')
+ .replace(/設定賺幾多、蝕幾多就走，逐根睇到離場。/g,'Set your limits and watch each candle until exit.')
  .replace(/最遲美東 14:00 自動平倉/g,'auto-close at 14:00 ET')
  .replace(/(\d+) 根 K 棒/g,'$1 bars').replace(/K 棒/g,'candles').replace(/K 線/g,'candlestick chart')
  .replace(/國家／地區/g,'Country / region').replace(/Google ／ 微信登入　·　稍後開放/g,'Google / WeChat · Coming soon')
@@ -633,9 +633,134 @@ async function load(transition=false){
  await fx.end()
  busy=false;render();fitTradingView()}catch(e){await fx.end(false);busy=false;$('side').textContent='未能載入題目，請用最新版 Chrome、Edge 或 Safari 重新開啟。';console.error(e)}
 }
-function hint(){if(state.level==null||state.position||busy||state.done||state.h>=maxHints())return;selected=null;state.h++;save();render()
- const board=cv.closest?.('.board')
- if(board){board.classList.remove('newHint');void board.offsetWidth;board.classList.add('newHint')}
+// Presentation only. Orders are committed once, before the reel starts.
+let reel=null, pulse=null, pulseId=0
+const canBounce=()=>!quietMotion()&&typeof requestAnimationFrame==='function'&&!!$('marketReel')?.showModal
+const barCheers=['WOW!','SUPER!','GREAT!','AMAZING!','BRILLIANT!','FANTASTIC!','INCREDIBLE!','UNSTOPPABLE!','LEGENDARY!','GODLIKE!']
+const barWarnings=['OOPS!','UH-OH!','OUCH!','YIKES!','WATCH OUT!','TROUBLE!','DANGER!','RED ALERT!','MAYDAY!','SOS!']
+function momentum(side,end,fill){
+ let dir=0,level=0
+ for(let i=end-1;i>=count()&&level<10;i--){
+  const close=i===end-1&&fill!=null?fill:today[i][3]
+  const d=Math.sign(close-today[i-1][3])*(side?-1:1)
+  if(!d||level&&dir!==d)break
+  dir=d;level++
+ }
+ return {dir,level,word:level?(dir>0?barCheers:barWarnings)[level-1]:''}
+}
+function jelly(t){
+ return t>=1?1:1-Math.exp(-5.8*t)*Math.cos(t*10.8)
+}
+function drawPunch(X,Y,color,top,bottom,scale){
+ const {t,combo}=pulse,fade=Math.min(1,(1-t)*4)
+ ctx.save()
+ ctx.globalAlpha=fade
+ ctx.lineWidth=1.7
+ ctx.strokeStyle=color
+ ctx.beginPath();ctx.arc(X,Y,3+12*t,0,Math.PI*2);ctx.stroke()
+ for(let j=0;j<7;j++){
+  const a=j*2*Math.PI/7+.4,d=7+16*t
+  ctx.fillStyle=j%2?color:'#ffb423'
+  ctx.fillRect(X+Math.cos(a)*d-1.4,Y+Math.sin(a)*d-1.4,3,3)
+ }
+ if(combo?.level){
+  const {dir,level,word}=combo,good=dir>0
+  const y=top+Math.min(35,(bottom-top)/2)
+  ctx.translate(16+scale/2+(good?0:Math.sin(26*t)*3*fade),y-dir*t*9)
+  ctx.rotate(good?-.09:.07)
+  const s=.55+.45*jelly(Math.min(1,t*1.8))
+  ctx.scale(s,s)
+  const ink=good?'#103655':'#571536',fill=good?'#ffdf47':'#ff7591'
+  ctx.beginPath()
+  for(let j=0;j<28;j++){
+   const a=j*Math.PI/14,d=j%2?.78:1
+   ctx.lineTo(Math.cos(a)*scale*.49*d,Math.sin(a)*(18+level*.8)*d)
+  }
+  ctx.closePath();ctx.fillStyle=ink;ctx.fill()
+  ctx.strokeStyle=good?'#00d9aa':'#fb4b60';ctx.lineWidth=2;ctx.stroke()
+  ctx.textAlign='center';ctx.lineJoin='round'
+  ctx.font='italic 1000 '+(18+level*.75)+'px system-ui,sans-serif'
+  ctx.lineWidth=4;ctx.strokeStyle=ink;ctx.strokeText(word,0,4,scale*.88)
+  ctx.fillStyle=fill;ctx.fillText(word,0,4,scale*.88)
+  ctx.font='900 12px system-ui';ctx.strokeText('× '+level,0,19)
+  ctx.fillStyle='white';ctx.fillText('× '+level,0,19)
+ }
+ ctx.restore()
+}
+function liveBounce(p){
+ if(!canBounce()||view!==1)return draw()
+ const end=activeMinute(),effect={end,t:0,combo:momentum(p.choice,end)}
+ const began=performance.now()
+ cancelAnimationFrame(pulseId);pulse=effect
+ function frame(now){
+  if(pulse!==effect)return
+  effect.t=Math.min(1,Math.max(0,(now-began)/680))
+  if(p!==state.position||effect.t>=1||view!==1)pulse=null
+  else pulseId=requestAnimationFrame(frame)
+  draw()
+ }
+ frame(began)
+}
+function playReel(from,total,trade,path,finish){
+ if(!canBounce()||!total)return finish()
+ const box=$('marketReel'),btn=$('reelPause'),skip=$('reelSkip'),info=$('reelInfo')
+ const step=trade?total>24?320:total>10?385:490:295
+ const run={end:from,paused:false}
+ let id=0,elapsed=0,last=null,index=0
+ function complete(){
+  if(reel!==run)return
+  cancelAnimationFrame(id)
+  reel=pulse=null;entryLock=false
+  box.onclose=box.oncancel=btn.onclick=skip.onclick=null
+  document.removeEventListener('visibilitychange',hide)
+  if(box.open)box.close()
+  finish()
+ }
+ function pause(v){
+  run.paused=v;last=null
+  btn.textContent=v?L('繼續','继续','Resume'):L('暫停','暂停','Pause')
+  cancelAnimationFrame(id)
+  if(!v)id=requestAnimationFrame(frame)
+ }
+ function hide(){if(document.hidden){if(trade)pause(true);else complete()}}
+ function frame(now){
+  if(reel!==run||run.paused)return
+  try{
+   if(last!==null)elapsed+=Math.min(85,now-last)
+   last=now
+   if(elapsed>=step*total+(trade?170:0))return complete()
+   const i=Math.min(total,1+Math.floor(elapsed/step))
+   if(i!==index){
+    index=i;run.end=from+i
+    pulse={end:run.end,t:0,combo:trade?momentum(trade.choice,run.end,i===total?trade.exit:null):null}
+    info.textContent=trade?names[trade.choice]+'  '+time(run.end)+'  '+signed(path[i].price-trade.buy):time(run.end)+'  ·  '+i+' / '+total
+   }
+   pulse.t=Math.min(1,(elapsed-(i-1)*step)/step)
+   draw()
+   id=requestAnimationFrame(frame)
+  }catch(err){console.error(err);complete()}
+ }
+ try{
+  reel=run;entryLock=true
+  view=1;hover=-1;span=start=0
+  info.textContent=time(from)
+  btn.hidden=!trade;btn.onclick=()=>pause(!run.paused)
+  skip.textContent=L('跳過','跳过','Skip');skip.onclick=complete
+  box.oncancel=e=>{e.preventDefault();complete()}
+  box.onclose=complete
+  box.showModal()
+  document.addEventListener('visibilitychange',hide)
+  pause(document.hidden)
+  if(!trade&&document.hidden)complete()
+ }catch(err){console.error(err);complete()}
+}
+
+function hint(){
+ if(entryLock||state.level==null||state.position||busy||state.done||state.h>=maxHints())return
+ const from=count()
+ if(view!==1)tab(1)
+ selected=null;state.h++;save()
+ playReel(from,count()-from,null,null,()=>render())
 }
 function pick(j,k){
  if(state.done||busy)return
@@ -675,7 +800,7 @@ function entryReveal(side,strike,price,after){
  }catch{complete()}
 }
 function finishTradeVisual(r){
- render()
+ render();pageTurn($('playBoard'))
  soundtrack.resultSound(0)
  window.scrollTo(0,0)
  if(r.choice===2&&!finished())return
@@ -729,7 +854,7 @@ function answer(choice){
  if(state.level==null||state.position||busy||state.done||![0,1,2].includes(choice))return
  closeTrade()
  const {cash,session}=state,windowMinutes=horizon()
- let trade={entry:ref(),exit:choice===2?today[count()+windowMinutes-1][3]:null,buy:0,pnl:0,minutes:windowMinutes,reason:'觀望'}
+ let path,trade={entry:ref(),exit:choice===2?today[count()+windowMinutes-1][3]:null,buy:0,pnl:0,minutes:windowMinutes,reason:'觀望'}
  if(choice!==2){
   if(!selected||selected.j!==choice)return
   const row=chain().find(r=>r[2]===selected.k)
@@ -738,7 +863,7 @@ function answer(choice){
   soundtrack.cue(choice===0?'buy':'put')
   if(state.live)return startLive(choice,selected.k,row[choice])
   trade=result(choice,selected.k)
-  delete trade.path
+  path=trade.path;delete trade.path
  }
  state.entryStudies=studies().slice()
  state.cash=cash+trade.pnl
@@ -746,7 +871,11 @@ function answer(choice){
  state.done=true;recordArea();save()
  const filled=state.log.at(-1)
  if(choice===2)return finishTradeVisual(filled)
- entryReveal(choice,filled.strike,filled.buy,()=>finishTradeVisual(filled))
+ entryReveal(choice,filled.strike,filled.buy,()=>{
+  if(view!==1)tab(1)
+  window.scrollTo(0,0)
+  playReel(count(),filled.minutes,filled,path,()=>finishTradeVisual(filled))
+ })
 }
 async function nextQuestion(){
  if(entryLock||busy||!state.done)return
@@ -1082,6 +1211,10 @@ function csv(){
  a.download=ticker+'-'+month+'-'+playerID(roster.active)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 function tradeMarkers(){
+ if(reel&&state.done){
+  const r=state.log.at(-1)
+  return [{at:count(),spot:r.entry,price:r.buy,title:'買入 '+names[r.choice],color:'#2057bf'}]
+ }
  if(state.position&&view===1)return [{at:count(),spot:ref(),price:state.position.buy,title:'買入 '+names[state.position.choice],color:'#2057bf'}]
  const rec=state.done&&view>=2?state.log.at(-1):null
  if(!rec||rec.choice===2)return []
@@ -1090,9 +1223,13 @@ function tradeMarkers(){
   {at:count()+(rec.minutes??30),spot:rec.exit,price:rec.cents,title:rec.reason||'到時平倉',color:rec.reason?.startsWith('止賺')?'#007947':rec.reason?.startsWith('止蝕')?'#c6283d':'#995500'}
  ]
 }
+function pageTurn(el){
+ if(!quietMotion())el?.animate?.([{opacity:.45,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'})
+}
 function tab(j){
  if(busy||j>=2&&!state.done||j===0&&!prev.length)return
  useTrial()
+ if(view!==j){pulse=null;pageTurn(cv)}
  view=j
  const note=$('windowNote')
  if(note){
@@ -1107,7 +1244,7 @@ function tab(j){
  draw()
 }
 const cv=$('chart'),ctx=cv.getContext('2d')
-function bars(){return view===0?prev:today.slice(0,state.done&&view===3?Math.max(cutoff(),count()+horizon()):state.done&&view===2?count()+reviewMinutes():activeMinute())}
+function bars(){if(reel)return today.slice(0,reel.end);return view===0?prev:today.slice(0,state.done&&view===3?Math.max(cutoff(),count()+horizon()):state.done&&view===2?count()+reviewMinutes():activeMinute())}
 function zoom(n){const len=bars().length;span=n?Math.max(12,Math.min(len,Math.round((span||len)*(n>0?.58:1.72)))):len;start=len-span;hover=-1;draw()}
 let hit
 const freeStudies={
@@ -1524,18 +1661,29 @@ function draw(){
  const night=skinIndex()===2,pixel=skinIndex()===1,chartMA=night?['#ffae35','#28d9ff','#e19cff']:ma
  const all=bars(),n=span||all.length;bump()
  function bump(){start=Math.max(0,Math.min(start,all.length-n));$('pan').hidden=n===all.length;$('pan').max=all.length-n;$('pan').value=start}
- const b=enrichStudies(all,view===0?[]:prev).slice(start,start+n),w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(devicePixelRatio||1,2),compact=w<610,l=12,r=w-67,width=r-l,x=i=>l+width*(i+.5)/n,now=hover>=0&&hover<n?hover:n-1,z=b[now],end=all.at(-1),col=night?'#b4ecff':'#495468',up=night?'#22edac':'#009759',dn=night?'#ff506d':'#e53646',purple=night?'#ee7eff':'#7545cc'
- cv.width=w*dpr;cv.height=h*dpr;ctx.scale(dpr,dpr)
+ const fx=view===1&&pulse&&pulse.end===start+n?pulse:null
+ const progress=fx?fx.t:1,grow=jelly(Math.min(1,progress*1.35)),tip=i=>fx&&i===n-1
+ const enriched=fx?(fx.rows??=enrichStudies(all,prev)):enrichStudies(all,view===0?[]:prev)
+ const b=enriched.slice(start,start+n),w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(devicePixelRatio||1,2),compact=w<610,l=12,r=w-67,width=r-l,x=i=>l+width*(i+.5)/(n-(fx&&!span ? .88*(1-progress)**3:0)),now=hover>=0&&hover<n?hover:n-1,z=b[now],end=all.at(-1),col=night?'#b4ecff':'#495468',up=night?'#22edac':'#009759',dn=night?'#ff506d':'#e53646',purple=night?'#ee7eff':'#7545cc'
+ if(!fx||cv.width!==Math.floor(w*dpr)||cv.height!==Math.floor(h*dpr)){
+  cv.width=w*dpr;cv.height=h*dpr;ctx.scale(dpr,dpr)
+ }else{ctx.clearRect(0,0,w,h);ctx.setLineDash([])}
  function stroke(a,b,c,d,color,weight=1){ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke()}
  function label(t,X,Y,color=col,align='left',size=12){ctx.fillStyle=color;ctx.font='500 '+size+'px ui-monospace,Consolas,monospace';ctx.textAlign=align;ctx.fillText(translateUI(t),X,Y)}
- function curve(k,y,c){ctx.beginPath();let pen=false;b.forEach((v,i)=>{if(v[k]==null){pen=false;return}if(pen)ctx.lineTo(x(i),y(v[k]));else ctx.moveTo(x(i),y(v[k]));pen=true});ctx.strokeStyle=c;ctx.lineWidth=k===7?1.9:1.45;ctx.stroke()}
+ function curve(k,y,c){ctx.beginPath();let pen=false;b.forEach((v,i)=>{if(v[k]==null){pen=false;return}if(tip(i)&&pen){
+  const a=Math.min(1,progress*1.6),Y=y(b[i-1][k])
+  ctx.lineTo(x(i-1)+(x(i)-x(i-1))*(1-(1-a)**2),Y+(y(v[k])-Y)*grow)
+ }else if(pen)ctx.lineTo(x(i),y(v[k]));else ctx.moveTo(x(i),y(v[k]));pen=true});ctx.strokeStyle=c;ctx.lineWidth=k===7?1.9:1.45;ctx.stroke()}
  let base=view===0?all[0][0]:state.done&&view===2?ref():prev.at(-1)?.[3]??today[0][0],delta=(end[3]/base-1)*100
+ if(!fx||fx.readout!==now){
+ if(fx)fx.readout=now
  $('quote').innerHTML=end[3].toFixed(2)+' <small class="'+(delta>=0?'up':'dn')+'">'+pct(delta)+' '+(view===0||(!prev.length&&view!==2)?'較開市':view===2?'較入場':view===3?time(all.length)+' 較昨收':'較昨收')+'</small>'
  $('range').textContent=time(start)+' – '+time(start+n)+' ET · '+n+' 根'
  $('readout').textContent=time(start+now)+'  '+['開','高','低','收'].map((t,k)=>t+z[k].toFixed(2)).join(' ')
+ }
  const top=studies().filter(k=>overlays[k]),lower=studies().filter(k=>!overlays[k])
  const H=h-24,sub=H/(lower.length+2),cuts=layoutCuts(H,lower),jumps=[1,2,5,10,15,30,60,90,120,180].find(k=>n/k<=width/55)||240
- if(state.done){
+ if(state.done&&!reel){
   ctx.fillStyle=night?'#281c47':'#e6e1fb';ctx.fillRect(0,0,w,h)
   lower.forEach((_,j)=>{
    ctx.fillStyle=night?(j%2?'#291f49':'#202344'):(j%2?'#eae5fa':'#e1e8ff')
@@ -1564,7 +1712,7 @@ function draw(){
  return y}
  let py=pane(0,min-margin,max+margin,Array.from({length:5},(_,i)=>min+(max-min)*i/4))
  if(top.includes('ICHI'))b.forEach((v,i)=>{
-  if(v.B!=null){ctx.fillStyle=v.A>v.B?'#00975925':'#e5364625';ctx.fillRect(x(i)-width/n/2,py(v.A),width/n+0.3,py(v.B)-py(v.A))}
+  if(v.B!=null){ctx.fillStyle=v.A>v.B?'#00975925':'#e5364625';ctx.fillRect(x(i)-width/n/2,py(v.A),width/n+0.3,(py(v.B)-py(v.A))*(tip(i)?grow:1))}
  })
  layers.forEach(({key,color},i)=>{
   curve(key,py,color)
@@ -1573,7 +1721,14 @@ function draw(){
   ctx.fillText(key+(space>85?' '+(z[key]?.toFixed(2)??'—'):''),l+space*i,16,space-2)
  })
  const size=Math.max(1,Math.min(16,width/n*.67))
- b.forEach((v,i)=>{let c=v[3]>=v[0]?up:dn;stroke(x(i),py(v[1]),x(i),py(v[2]),c);ctx.fillStyle=c;ctx.fillRect(x(i)-size/2,py(Math.max(v[0],v[3])),size,Math.max(1,Math.abs(py(v[0])-py(v[3]))))})
+ b.forEach((v,i)=>{
+  const c=v[3]>=v[0]?up:dn,X=x(i),origin=py(v[0]),active=tip(i)
+  const body=active?size*(1+.32*Math.sin(progress*4*Math.PI)*(1-progress)):size
+  const at=value=>active?origin+(py(value)-origin)*grow+(v[3]>=v[0]?-1:1)*Math.sin(progress*3*Math.PI)*(1-progress)*7:py(value)
+  const close=at(v[3])
+  stroke(X,at(v[1]),X,at(v[2]),c)
+  ctx.fillStyle=c;ctx.fillRect(X-body/2,Math.min(origin,close),body,Math.max(1,Math.abs(close-origin)))
+ })
  lower.forEach((k,j)=>{
   const idx=j+1,keys=studyKeys[k],m=Math.max(.01,...b.flatMap(v=>keys.map(f=>Math.abs(v[f]??0))))*1.08
   const limits=k==='SNLCSL'?[0,100,[20,50,80]]:(k==='MACD'||k==='MACDG'||k==='Squeeze Momentum')?[-m,m,[-m,0,m]]:k==='ATR'?[0,m,[0,m]]:k==='RCI'?[-100,100,[-80,0,80]]:[0,100,k==='KD'?[20,50,80]:[30,50,70]]
@@ -1581,13 +1736,13 @@ function draw(){
   if(k==='SNLCSL'){
    const bw=Math.min(20,width/n*.9)
    function mark(i,Y,dir,color){
-    const X=x(i),a=Math.min(4,Math.max(2,width/n*.4))
+    const X=x(i),a=Math.min(4,Math.max(2,width/n*.4))*(tip(i)?grow:1)
     ctx.beginPath();ctx.moveTo(X,Y-dir*a);ctx.lineTo(X-a,Y+dir*a);ctx.lineTo(X+a,Y+dir*a);ctx.closePath()
     ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#382323';ctx.lineWidth=.6;ctx.stroke()
    }
    b.forEach((v,i)=>{
     for(const [top,bot,color] of [[100,v[15],'#77d9a0'],[v[15],v[14],'#ffdd79'],[v[14],0,v[14]>=v[8]?'#f46067':'#ffabb1']]){
-     if(top>bot){ctx.fillStyle=color;ctx.fillRect(x(i)-bw/2,y(top),bw,y(bot)-y(top))}
+     if(top>bot){ctx.fillStyle=color;const scale=tip(i)?grow:1;ctx.fillRect(x(i)-bw/2,y(50)+(y(top)-y(50))*scale,bw,(y(bot)-y(top))*scale)}
     }
    })
    curve(8,y,'#bb112d');curve(9,y,'#006b39')
@@ -1603,7 +1758,7 @@ function draw(){
   if(k==='Squeeze Momentum'){
    b.forEach((v,i)=>{
     if(v.Mom==null)return
-    ctx.fillStyle=v.Mom>=0?up:dn;ctx.fillRect(x(i)-size/2,y(0),size,y(v.Mom)-y(0))
+    ctx.fillStyle=v.Mom>=0?up:dn;ctx.fillRect(x(i)-size/2,y(0),size,(y(v.Mom)-y(0))*(tip(i)?grow:1))
     ctx.fillStyle=v.squeeze?'#e89a10':col;ctx.fillRect(x(i)-1.5,y(0)-1.5,3,3)
    })
    label('Squeeze Momentum  '+studyRead(k,z),l,cuts[idx]+16,col)
@@ -1615,7 +1770,7 @@ function draw(){
     const tag=v[13]
     if(!tag)return
     const buy=tag.startsWith('生')||tag==='⬆',lane=buy?1:0,color=buy?'#006b4d':'#be2448'
-    const Y=buy?cuts[idx+1]-10:cuts[idx]+29
+    const Y=(buy?cuts[idx+1]-10:cuts[idx]+29)+(tip(i)?(buy?12:-12)*(1-grow):0)
     const txt=translateUI(tag)
     ctx.font='bold 10px system-ui'
     const half=Math.min(34,ctx.measureText(txt).width/2+2),X=Math.max(l+half,Math.min(r-half,x(i)))
@@ -1626,7 +1781,7 @@ function draw(){
     ctx.fillStyle=color;ctx.textAlign='center';ctx.fillText(txt,X,Y+4,half*2)
    })
   }
-  if(k==='MACD'||k==='MACDG')b.forEach((v,i)=>{ctx.fillStyle=v.HIST>=0?up:dn;ctx.fillRect(x(i)-size/2,y(0),size,y(v.HIST)-y(0))})
+  if(k==='MACD'||k==='MACDG')b.forEach((v,i)=>{ctx.fillStyle=v.HIST>=0?up:dn;ctx.fillRect(x(i)-size/2,y(0),size,(y(v.HIST)-y(0))*(tip(i)?grow:1))})
   keys.slice(0,2).forEach((f,i)=>curve(f,y,keys.length===1?purple:i?chartMA[0]:chartMA[1]))
   ctx.fillStyle=col;ctx.font='11px monospace';ctx.textAlign='left';ctx.fillText(k+' '+(freeStudies[k]?.[3]||'')+'   '+studyRead(k,z),l,cuts[idx]+16,w-18)
  })
@@ -1662,6 +1817,7 @@ function draw(){
    ctx.strokeStyle='white';ctx.lineWidth=1.6;ctx.stroke()
   }
  }
+ if(fx)drawPunch(x(n-1),py(end[3]),end[3]>=end[0]?up:dn,22,cuts[1],Math.min(155,width*.55))
  hit={l,width,n}
 }
 cv.onpointermove=cv.onpointerdown=e=>{if(!hit||dragPane)return;hover=Math.min(hit.n-1,Math.max(0,Math.floor((e.clientX-cv.getBoundingClientRect().left-hit.l)*hit.n/hit.width)));draw()}
@@ -1672,7 +1828,7 @@ let clock=null, running=false
 const dayKey=()=>gameDates()[state.deck[state.i]]
 const activeMinute=()=>count()+(state.position?.minutes??0)
 function modeUI(){
- return '<div class="modes">'+['即時結算','實戰持倉'].map((x,i)=>'<button aria-pressed="'+(!!state.live===!!i)+'" onclick="modeChange('+i+')">'+x+'</button>').join('')+'</div><div class="brief">'+(state.live?'每根 K 棒用 6 秒（2× 係 3 秒，3× 係 1 秒），最遲美東 '+time(cutoff())+' 賣出。':'設定賺幾多、蝕幾多就走，即刻睇結果。')+'</div>'
+ return '<div class="modes">'+['即時結算','實戰持倉'].map((x,i)=>'<button aria-pressed="'+(!!state.live===!!i)+'" onclick="modeChange('+i+')">'+x+'</button>').join('')+'</div><div class="brief">'+(state.live?'每根 K 棒用 6 秒（2× 係 3 秒，3× 係 1 秒），最遲美東 '+time(cutoff())+' 賣出。':'設定賺幾多、蝕幾多就走，逐根睇到離場。')+'</div>'
 }
 function modeChange(v){
  if(busy||state.position||state.done)return
@@ -1723,9 +1879,9 @@ function advance(auto=false){
  if(entryLock||$('pauseMenu').open||!p||busy||$('modal').open||auto&&!running)return
  if(!auto)pauseClock()
  p.minutes++
- if(p.minutes>=liveLimit())return settle()
+ if(p.minutes>=liveLimit())return settle(true)
  save()
- if(view===1){if(span)start=Math.max(0,bars().length-span);hover=-1;draw()}
+ if(view===1){if(span)start=Math.max(0,bars().length-span);hover=-1;liveBounce(p)}
  paintPosition()
  notifications()
  schedule()
@@ -1755,7 +1911,7 @@ function paintPosition(){
  $('qnum').textContent='第 '+state.i+' 題 · '+time(activeMinute())+' ET · '+(running?'播放中':'已暫停')+' · '+secondsPerBar(p.speed)+' 秒/根'
  $('more').textContent='持倉中'
 }
-function settle(){
+function settle(finalBar=false){
  const p=state.position
  if(entryLock||$('pauseMenu').open||!p||state.done||busy)return
  pauseClock()
@@ -1763,7 +1919,11 @@ function settle(){
  const reason=p.minutes>=liveLimit()?time(cutoff())+' 平倉':pnl>0?'止賺賣出':pnl<0?'止蝕賣出':'平手賣出'
  state.cash+=pnl
  state.log.push({...p,live:true,date:dayKey(),monthTotal:month?state.deck.length:undefined,level:state.level,reason,pnl,before,after:state.cash,ok:pnl>0,cents:q.price,exit:q.spot,session:state.session,round:state.round,h:state.h,num:state.i,horizon:liveLimit()})
- state.position=null;state.done=true;recordArea();save();finishTradeVisual(state.log.at(-1))
+ pulse=null
+ state.position=null;state.done=true;recordArea();save()
+ const filled=state.log.at(-1)
+ if(finalBar===true)return playReel(count()+p.minutes-1,1,filled,[null,q],()=>finishTradeVisual(filled))
+ finishTradeVisual(filled)
 }
 function debrief(r){
  const events=eventsToday()
@@ -2001,6 +2161,7 @@ function sheet(title,html){
  $('lbHeading').textContent=title;$('lbBody').innerHTML=html
  if(!$('lbSheet').open)$('lbSheet').showModal()
  $('lbSheet').scrollTop=0
+ pageTurn($('lbBody'))
 }
 function lobbyInfo(title,text){sheet(title,'<p>'+safeLabel(text)+'</p>')}
 let draftSkin=0

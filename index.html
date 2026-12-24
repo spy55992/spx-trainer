@@ -673,9 +673,24 @@ dialog#tradeSheet{
  #chartActions #more{font-size:12px;padding-inline:7px}
  #dock button:first-child.keepText{font-size:13px}
 }
+
+body:has(#marketReel[open]) :is(#dock,#liveBar){visibility:hidden}
+#marketReel{position:fixed;inset:auto 0 max(9px,env(safe-area-inset-bottom));width:min(420px,96vw);max-width:96vw;margin:auto;padding:0;background:#102345;border:2px solid #ffcd5d;color:white;border-radius:17px;box-shadow:0 5px 20px #08193555}
+#marketReel::backdrop{background:transparent;backdrop-filter:none}
+#marketReel>div{display:flex;align-items:center;gap:5px;padding:5px}
+#marketReel b{flex:1;font:bold clamp(12px,3.5vw,16px) monospace;text-align:center;color:#fff}
+#marketReel button{padding:0 12px;min-height:44px;color:#12203a;background:#fff;border-radius:11px}
+#marketReel #reelSkip{background:linear-gradient(#ffeb90,#ffb534)}
+#marketReel button[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){
+ #portal .gate>*:not(.gateTop,.raceArt){animation:stepIn .29s ease-out}
+ #portal .gate .tiles{animation-delay:.06s}
+ @keyframes stepIn{from{opacity:.3;translate:0 12px}to{opacity:1;translate:0 0}}
+}
 </style>
 <dialog id="toolHelp" class="keepText" aria-labelledby="toolTitle" aria-describedby="toolInfo"><small id="toolKind"></small><h2 id="toolTitle"></h2><p id="toolInfo"></p><button class="primary wide" id="toolClose" onclick="this.closest('dialog').close()"></button></dialog>
 <dialog id="indicatorPanel" class="keepText" aria-labelledby="pickTitle"></dialog>
+<dialog id="marketReel" aria-label="K-line replay" class="keepText"><div><b id="reelInfo"></b><button id="reelPause"></button><button id="reelSkip"></button></div></dialog>
 <dialog id="tradeBurst" aria-live="polite" aria-label="Trade"></dialog>
 <dialog id="portal" class="keepText" oncancel="event.preventDefault()" aria-label="Market Oracle"></dialog>
 <dialog id="lobby" aria-label="股市預言家大廳">
@@ -750,4 +765,4 @@ dialog#tradeSheet{
  <div class="bankRoll"><div class="bankNote"><div class="noteFace"><b>✦</b><em>$</em><b>✦</b></div><div class="noteFace reverse"><b>★</b><em>↗</em><b>★</b></div></div><strong id="sceneNote"></strong></div>
 </dialog>
 
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=test-access-1"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=jelly-1"></script></html>
