@@ -215,7 +215,7 @@ body:has(#lobby[open]){overflow:hidden}
  #liveBar:not([hidden]){position:fixed;bottom:0;top:auto;left:0;right:0;width:100%;padding:6px 8px calc(7px + env(safe-area-inset-bottom));background:white;border-top:2px solid #7162e0;box-shadow:0 -4px 20px #17153926;z-index:12}
  #liveBar .posrow{font-size:13px;margin-bottom:3px;line-height:1.35}
  #liveBar .posrow span,#liveBar .posrow small{font-size:11px}
- #liveBar .controls{display:grid;grid-template-columns:1.6fr 1.5fr repeat(3,1fr);gap:4px}
+ #liveBar .controls{display:grid;grid-template-columns:1.6fr 1.5fr 1fr;gap:4px}
  #liveBar .controls button{min-height:39px;font-size:14px;padding:3px}
  #liveBar .controls .sell{grid-column:1/-1;min-height:44px;font-size:17px}
  body:has(#liveBar:not([hidden])) main{padding-bottom:calc(159px + env(safe-area-inset-bottom))}
@@ -780,4 +780,4 @@ body:has(#marketReel[open]) :is(#dock,#liveBar){visibility:hidden}
  <div class="bankRoll"><div class="bankNote"><div class="noteFace"><b>✦</b><em>$</em><b>✦</b></div><div class="noteFace reverse"><b>★</b><em>↗</em><b>★</b></div></div><strong id="sceneNote"></strong></div>
 </dialog>
 
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=motion-2"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=combo-3"></script></html>

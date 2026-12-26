@@ -17,7 +17,7 @@ function translateUI(value){
  .replace(/約 \$/g,'≈ $')
  .replace(/第 (\d+) 題 · 共 (\d+) 題/g,'Day $1 of $2').replace(/第 (\d+) 題/g,'Day $1').replace(/第 (\d+) 局/g,'Run $1').replace(/第 (\d+) 輪/g,'Round $1')
  .replace(/第 122 條徵收臨時進口附加稅/g,'Section 122 to impose a temporary import surcharge')
- .replace(/由第 0 題出發/g,'Start at day 0').replace(/每根 K 棒用 6 秒（2× 係 3 秒，3× 係 1 秒），最遲美東 14:00 賣出。/g,'One bar every 6s · 2× 3s · 3× 1s. Auto-close at 14:00 ET.')
+ .replace(/由第 0 題出發/g,'Start at day 0').replace(/每根 K 棒用 2 秒（×2 係 1 秒），最遲美東 14:00 賣出。/g,'One bar every 2s · ×2 1s. Auto-close at 14:00 ET.')
  .replace(/設定賺幾多、蝕幾多就走，逐根睇到離場。/g,'Set your limits and watch each candle until exit.')
  .replace(/最遲美東 14:00 自動平倉/g,'auto-close at 14:00 ET')
  .replace(/(\d+) 根 K 棒/g,'$1 bars').replace(/K 棒/g,'candles').replace(/K 線/g,'candlestick chart')
@@ -43,7 +43,7 @@ function localizeNode(node){
   const last=uiOriginal.get(node),raw=last?.output===node.data?last.raw:node.data
   if(!/[一-鿿]/.test(raw))return
   let output=translateUI(raw)
-  if(uiLang==='en'&&host.parentElement?.id==='content'&&host.closest('#modal')&&host.tagName==='P'&&raw.startsWith('實戰持倉模式'))output='Live mode starts at one candle every 6 seconds. Pick 2× for 3 seconds or 3× for 1 second. Sell whenever you like before the 14:00 ET deadline. Instant mode uses your profit and loss limits. The date appears after selling or skipping. Alerts cover selected past events only.'
+  if(uiLang==='en'&&host.parentElement?.id==='content'&&host.closest('#modal')&&host.tagName==='P'&&raw.startsWith('實戰持倉模式'))output='Live mode starts at one candle every 2 seconds. Toggle ×2 for 1 second. Sell whenever you like before the 14:00 ET deadline. Instant mode uses your profit and loss limits. The date appears after selling or skipping. Alerts cover selected past events only.'
   if(node.data!==output)node.data=output
   uiOriginal.set(node,{raw,output});return
  }
@@ -362,8 +362,8 @@ testAccess=(()=>{
 })()
 // END test-only local content
 const playerID=i=>'P'+String(i+1).padStart(3,'0')
-const liveRates=[1,2,3]
-function secondsPerBar(rate){return rate===3?1:rate===2?3:6}
+const liveRates=[1,2]
+function secondsPerBar(rate){return rate===2?1:2}
 function getPlayer(i){
  if(memory.has(i))return memory.get(i)
  const file=read(i?key+'.'+playerID(i):key)
@@ -669,6 +669,17 @@ function jelly(t){
 // Motion layers: movement, landing, acknowledgement, then a quiet hold.
 const easeOut=t=>1-(1-Math.max(0,Math.min(1,t)))**3
 function scoreAt(f){return Math.round(f.beforePnL+(f.afterPnL-f.beforePnL)*easeOut((f.t-.69)/.26))}
+function comboScale(t,level){
+ if(level<2||t<=.56||t>=.98)return 1
+ const u=(t-.56)/.42
+ const amplitude=.25+.015*Math.min(8,level-2)
+ const knots=[[0,0],[.30,1],[.59,-.20],[.79,.09],[1,0]]
+ for(let i=1;i<knots.length;i++){
+  const [a,x]=knots[i-1],[b,y]=knots[i]
+  if(u<=b){const f=(u-a)/(b-a);return 1+amplitude*(x+(y-x)*f*f*(3-2*f))}
+ }
+ return 1
+}
 function drawPunch(X,Y,color,top,bottom,width,right){
  const {t,combo,delta}=pulse
  const left=12,center=(left+right)/2
@@ -1261,8 +1272,8 @@ function dialog(t,html){stopReplay();if(state.position){pauseClock();paintPositi
 function help(){
  if(month)return dialog(marketLabel(),'<div class="keepText"><p>'+monthRules()+'</p><p>'+flavor('成績 = 賺錢關數 ÷ 全月可玩關數。觀望都計一關。金額只供參考，唔會提早出局。','成绩 = 盈利关数 ÷ 全月可玩关数。观望也算一关。金额仅供参考，不会提前出局。','Score = profitable days / all playable days. Skips count as days. No cash target or early elimination.')+'</p><p>'+flavor('即時模式最多 60 分鐘，實戰自己揀幾時賣，最遲 14:00 ET。','即时模式最多 60 分钟，实战自行选择卖出时间，最迟 14:00 ET。','Instant checks up to 60 minutes. In Live mode, sell by 14:00 ET.').replace('14:00',time(cutoff()))+'</p></div><p>'+warning+'</p>')
 
- if(uiLang==='en')return dialog('How to play','<p><b>Read the chart.</b> Start with the previous session and the first 30 minutes today. Add five bars at a time for free until 13:00 ET. A date is revealed after a trade or skip.</p><p><b>Choose a trade.</b> Buy a CALL or PUT, or skip. One contract costs 100 times the quoted premium. Quick picks find the nearest affordable contract above $2.</p><p><b>Live.</b> A minute passes every 6 seconds, or every 3 seconds at 2× and 1 second at 3×. Pause, step or sell at any time. Any open position closes at 14:00 ET.</p><p><b>Instant.</b> Set your profit and loss limits (default $200 each). The game checks each open, then the high and low, then the close. If both limits are hit with no clear order, the loss is counted first. Otherwise you exit after 60 minutes. Loss is capped at cost.</p><p><b>Win.</b> Close at or above your goal. Below $700 ends a run. A skip keeps your streak, a flat trade resets it. Win ten in a row for Market Legend.</p><p><b>Chart.</b> Green bars rise, red bars fall. Purple highlights your live hold or the instant window. Your three indicators use available bars only. Alerts cover selected historical events.</p><p>Prices simulate same-day options with Black–Scholes, estimated volatility, zero rates and no fees or slippage. Actual contracts may differ. Saves are local to this browser. Never borrow money to trade.</p>')
- dialog('盲測玩法','<p>實戰持倉模式每根 K 棒預設 6 秒，2× 用 3 秒，3× 用 1 秒，可自行賣出、加速或逐根查看，唔設一小時限制，美東 14:00 仍持有就會自動賣出。即時結算模式沿用止賺止蝕。完成交易或觀望後揭曉日期。市場快訊只涵蓋部分歷史事件，並非即時新聞服務。</p><p>連贏 10 鋪可獲「股神！」稱號。觀望唔斷連勝或連輸，打和同開新局會重新計。每題隨機抽取一個交易日，隱藏日期。可看前一交易日全段及當日 09:30–09:59 的 30 根一分鐘 K 棒。可以切換圖表、放大、移動滑桿，或點選圖中 K 棒查看數值。</p><p>容易 $5,000 → $10,000，中等 $3,000 → $12,000，困難 $2,000 → $15,000，極難 $1,000 → $20,000。用模擬美元玩，平倉後達標就通關，低過 $700 就出局。交易日包括觀望日，持倉時間只計有買賣嘅日子。選擇行使價及 CALL 或 PUT 報價，再確認買一張，亦可觀望。快捷鍵選擇最接近指定價格且買得起嘅合約，實際成本為報價 × 100。只開放期權金高於 $2 嘅合約。每局結餘跨輪累積，低於 $700 時可另開新局，保留紀錄。觀望不計入勝率。</p><p>即時結算模式買入後逐分鐘檢查，按「修改」自訂一張合約嘅止賺及止蝕美元金額，預設各 $200。止蝕最多為買入成本。開新局由第 0 題開始，保留玩家設定及過往紀錄。遊戲假設剛好按門檻成交，無滑價。先檢查開市價，再看分鐘高低位，若同分鐘觸及兩邊而先後不明，按止蝕計。最後用該分鐘更新後嘅波幅及收市價檢查。60 分鐘未觸發就按當時期權金平倉。每分鐘以結束時間標記，重播可拖動。</p><p>0DTE 指當日 16:00 ET 到期。用 Black–Scholes 模擬，利率及股息率為零。模擬波幅 使用前一日及近 30 分鐘已知回報嘅年化方差，加上 20% 基準，權重分別為 25%、50%、25%，開方後限制於 10% 至 60%。分鐘內高低位按該分鐘開始時嘅波幅及剩餘時間估算。Δ 為指數每變一點期權價嘅近似變化，Γ 為 Δ 嘅變化率，Θ 為其他條件不變時每分鐘時間值變化。無真實期權報價，未計交易成本。</p><p>加開 5 根不扣錢，入場時間推遲 5 分鐘，最遲 13:00 入場。實戰持倉最遲美東 14:00 賣出。揭曉後可切換「全日至 14:00」，紫色範圍代表實戰持倉時間或即時結算嘅觀察時段，其他時間只供覆盤。成績與進度儲存在這個瀏覽器。</p><p>紅跌綠升。開局揀三款免費指標，落單前可以換。指標連續計算，只顯示當刻已知部分。</p><p>月份挑戰每日一題，最後一日結算。隨機挑戰每輪不重複。個股行使價每 $1 一格，所有戰區以模擬即日到期合約練習，未必有對應真實合約。</p>')}
+ if(uiLang==='en')return dialog('How to play','<p><b>Read the chart.</b> Start with the previous session and the first 30 minutes today. Add five bars at a time for free until 13:00 ET. A date is revealed after a trade or skip.</p><p><b>Choose a trade.</b> Buy a CALL or PUT, or skip. One contract costs 100 times the quoted premium. Quick picks find the nearest affordable contract above $2.</p><p><b>Live.</b> A minute passes every 2 seconds, or every second at ×2. Pause, step or sell at any time. Any open position closes at 14:00 ET.</p><p><b>Instant.</b> Set your profit and loss limits (default $200 each). The game checks each open, then the high and low, then the close. If both limits are hit with no clear order, the loss is counted first. Otherwise you exit after 60 minutes. Loss is capped at cost.</p><p><b>Win.</b> Close at or above your goal. Below $700 ends a run. A skip keeps your streak, a flat trade resets it. Win ten in a row for Market Legend.</p><p><b>Chart.</b> Green bars rise, red bars fall. Purple highlights your live hold or the instant window. Your three indicators use available bars only. Alerts cover selected historical events.</p><p>Prices simulate same-day options with Black–Scholes, estimated volatility, zero rates and no fees or slippage. Actual contracts may differ. Saves are local to this browser. Never borrow money to trade.</p>')
+ dialog('盲測玩法','<p>實戰持倉模式每根 K 棒預設 2 秒，按 ×2 加速至 1 秒，再按回復原速，可自行賣出、加速或逐根查看，唔設一小時限制，美東 14:00 仍持有就會自動賣出。即時結算模式沿用止賺止蝕。完成交易或觀望後揭曉日期。市場快訊只涵蓋部分歷史事件，並非即時新聞服務。</p><p>連贏 10 鋪可獲「股神！」稱號。觀望唔斷連勝或連輸，打和同開新局會重新計。每題隨機抽取一個交易日，隱藏日期。可看前一交易日全段及當日 09:30–09:59 的 30 根一分鐘 K 棒。可以切換圖表、放大、移動滑桿，或點選圖中 K 棒查看數值。</p><p>容易 $5,000 → $10,000，中等 $3,000 → $12,000，困難 $2,000 → $15,000，極難 $1,000 → $20,000。用模擬美元玩，平倉後達標就通關，低過 $700 就出局。交易日包括觀望日，持倉時間只計有買賣嘅日子。選擇行使價及 CALL 或 PUT 報價，再確認買一張，亦可觀望。快捷鍵選擇最接近指定價格且買得起嘅合約，實際成本為報價 × 100。只開放期權金高於 $2 嘅合約。每局結餘跨輪累積，低於 $700 時可另開新局，保留紀錄。觀望不計入勝率。</p><p>即時結算模式買入後逐分鐘檢查，按「修改」自訂一張合約嘅止賺及止蝕美元金額，預設各 $200。止蝕最多為買入成本。開新局由第 0 題開始，保留玩家設定及過往紀錄。遊戲假設剛好按門檻成交，無滑價。先檢查開市價，再看分鐘高低位，若同分鐘觸及兩邊而先後不明，按止蝕計。最後用該分鐘更新後嘅波幅及收市價檢查。60 分鐘未觸發就按當時期權金平倉。每分鐘以結束時間標記，重播可拖動。</p><p>0DTE 指當日 16:00 ET 到期。用 Black–Scholes 模擬，利率及股息率為零。模擬波幅 使用前一日及近 30 分鐘已知回報嘅年化方差，加上 20% 基準，權重分別為 25%、50%、25%，開方後限制於 10% 至 60%。分鐘內高低位按該分鐘開始時嘅波幅及剩餘時間估算。Δ 為指數每變一點期權價嘅近似變化，Γ 為 Δ 嘅變化率，Θ 為其他條件不變時每分鐘時間值變化。無真實期權報價，未計交易成本。</p><p>加開 5 根不扣錢，入場時間推遲 5 分鐘，最遲 13:00 入場。實戰持倉最遲美東 14:00 賣出。揭曉後可切換「全日至 14:00」，紫色範圍代表實戰持倉時間或即時結算嘅觀察時段，其他時間只供覆盤。成績與進度儲存在這個瀏覽器。</p><p>紅跌綠升。開局揀三款免費指標，落單前可以換。指標連續計算，只顯示當刻已知部分。</p><p>月份挑戰每日一題，最後一日結算。隨機挑戰每輪不重複。個股行使價每 $1 一格，所有戰區以模擬即日到期合約練習，未必有對應真實合約。</p>')}
 function historyView(v=0){
  if(roster.active&&v)return
  let l=state.log
@@ -1800,8 +1811,17 @@ function draw(){
   const body=active?size*(.78+.22*easeOut(progress/.24)+.13*Math.sin(progress*4*Math.PI)*(1-progress)):size
   const at=py
   const close=at(v[3])
+  const level=active?fx.combo?.level:0
+  if(level>=2){
+   const scale=comboScale(progress,level)
+   const pivot=(origin+close)/2
+   ctx.save()
+   ctx.beginPath();ctx.rect(l,21,width,cuts[1]-21);ctx.clip()
+   ctx.translate(X,pivot);ctx.scale(scale,scale);ctx.translate(-X,-pivot)
+  }
   stroke(X,at(v[1]),X,at(v[2]),c)
   ctx.fillStyle=c;ctx.fillRect(X-body/2,Math.min(origin,close),body,Math.max(1,Math.abs(close-origin)))
+  if(level>=2)ctx.restore()
  })
  lower.forEach((k,j)=>{
   const idx=j+1,keys=studyKeys[k],m=Math.max(.01,...b.flatMap(v=>keys.map(f=>Math.abs(v[f]??0))))*1.08
@@ -1902,7 +1922,7 @@ let clock=null, running=false
 const dayKey=()=>gameDates()[state.deck[state.i]]
 const activeMinute=()=>count()+(state.position?.minutes??0)
 function modeUI(){
- return '<div class="modes">'+['即時結算','實戰持倉'].map((x,i)=>'<button aria-pressed="'+(!!state.live===!!i)+'" onclick="modeChange('+i+')">'+x+'</button>').join('')+'</div><div class="brief">'+(state.live?'每根 K 棒用 6 秒（2× 係 3 秒，3× 係 1 秒），最遲美東 '+time(cutoff())+' 賣出。':'設定賺幾多、蝕幾多就走，逐根睇到離場。')+'</div>'
+ return '<div class="modes">'+['即時結算','實戰持倉'].map((x,i)=>'<button aria-pressed="'+(!!state.live===!!i)+'" onclick="modeChange('+i+')">'+x+'</button>').join('')+'</div><div class="brief">'+(state.live?'每根 K 棒用 2 秒（×2 係 1 秒），最遲美東 '+time(cutoff())+' 賣出。':'設定賺幾多、蝕幾多就走，逐根睇到離場。')+'</div>'
 }
 function modeChange(v){
  if(busy||state.position||state.done)return
@@ -1962,7 +1982,7 @@ function advance(auto=false){
 }
 function changeRate(v){
  if(!state.position||!liveRates.includes(v))return
- state.position.speed=v;save();running=true;paintPosition();schedule()
+ state.position.speed=v;save();paintPosition();if(running)schedule()
 }
 function toggleClock(){
  if(!state.position)return
@@ -1985,7 +2005,7 @@ function paintPosition(){
  b.innerHTML='<div class="posrow"><b>'+names[p.choice]+' '+p.strike+' · '+time(activeMinute())+' ET</b><b>'+money(p.buy)+' → '+money(q.price)+'</b><strong id="liveScore" class="'+tone+'">'+signed(profit)+'</strong></div>'+
  '<div class="posrow"><span>'+time(cutoff())+' 平倉 · 已持 '+p.minutes+' 分鐘 · 餘 '+(liveLimit()-p.minutes)+' 分鐘</span><small>帳戶總值 '+usd(state.cash+profit)+'</small></div>'+
  '<div class="controls"><button onclick="toggleClock()">'+(running?'暫停':'繼續')+'</button><button onclick="advance()">下一根</button>'+
- liveRates.map(x=>'<button aria-pressed="'+(p.speed===x)+'" onclick="changeRate('+x+')">'+x+'×</button>').join('')+
+ '<button aria-pressed="'+(p.speed===2)+'" onclick="changeRate('+(p.speed===2?1:2)+')">×2</button>'+
  '<button class="sell '+tone+'" onclick="settle()">'+(profit>0?'止賺賣出':profit<0?'止蝕賣出':'平手賣出')+' '+signed(profit)+'</button></div>'
  $('points').innerHTML='帳戶總值 <em>'+usd(state.cash+profit)+'</em>'
  $('qnum').textContent='第 '+state.i+' 題 · '+time(activeMinute())+' ET · '+(running?'播放中':'已暫停')+' · '+secondsPerBar(p.speed)+' 秒/根'
