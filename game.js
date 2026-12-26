@@ -703,16 +703,33 @@ function drawPunch(X,Y,color,top,bottom,scale){
  }
  ctx.restore()
 }
+function candleTime(level,minutes,profit){
+ return 1320+Math.min(9,Math.max(0,level-1))*205+Math.min(600,minutes*22)+Math.min(520,Math.max(0,profit)*1.6)
+}
+function barAudio(f){
+ const [o,h,l,c]=today[f.end-1],bull=c>=o
+ const stages=[o,bull?l:h,bull?h:l,c]
+ for(const [i,at] of [.03,.30,.68].entries()){
+  if(f.t<at||f.leg>i)continue
+  f.leg=i+1
+  const dir=Math.sign(stages[i+1]-stages[i])
+  if(dir||!i)soundtrack.move(dir,i)
+ }
+ if(f.t>=.64&&!f.voiced&&f.combo?.level){
+  f.voiced=true;soundtrack.shout(f.combo)
+ }
+}
 function liveBounce(p){
  if(!canBounce()||view!==1)return draw()
  const end=activeMinute(),effect={end,t:0,combo:momentum(p.choice,end)}
  const began=performance.now()
+ const duration=Math.min(secondsPerBar(p.speed)*930,candleTime(effect.combo.level,p.minutes,snap(p,p.minutes).price-p.buy))
  cancelAnimationFrame(pulseId);pulse=effect
  function frame(now){
   if(pulse!==effect)return
-  effect.t=Math.min(1,Math.max(0,(now-began)/Math.min(1900,secondsPerBar(p.speed)*920)))
+  effect.t=Math.min(1,Math.max(0,(now-began)/duration))
   if(p!==state.position||effect.t>=1||view!==1)pulse=null
-  else pulseId=requestAnimationFrame(frame)
+  else {barAudio(effect);pulseId=requestAnimationFrame(frame)}
   draw()
  }
  frame(began)
@@ -722,7 +739,8 @@ function playReel(from,total,trade,path,finish){
  const box=$('marketReel'),btn=$('reelPause'),skip=$('reelSkip'),info=$('reelInfo')
  const beats=[0]
  for(let m=1;m<=total;m++){
-  const ms=trade?(m===total?2050:m>=total-2?1480:m<=3?1250:total>20?760:1050):(m===5?1220:860)
+  const level=trade?momentum(trade.choice,from+m,m===total?trade.exit:null).level:0
+  const ms=trade?candleTime(level,m,path[m].price-trade.buy)+(m===total?960:m>=total-2?420:0):(m===5?1450:1090)
   beats.push(beats[m-1]+ms)
  }
  const run={end:from,paused:false}
@@ -737,7 +755,7 @@ function playReel(from,total,trade,path,finish){
   finish()
  }
  function pause(v){
-  run.paused=v;last=null
+  run.paused=v;last=null;if(v)soundtrack.hush()
   btn.textContent=v?L('繼續','继续','Resume'):L('暫停','暂停','Pause')
   cancelAnimationFrame(id)
   if(!v)id=requestAnimationFrame(frame)
@@ -753,12 +771,14 @@ function playReel(from,total,trade,path,finish){
    while(i<total&&elapsed>=beats[i])i++
    if(i!==index){
     index=i;run.end=from+i
-    if(trade){span=Math.min(20,run.end);start=run.end-span}
+    if(trade){span=Math.min(12,run.end);start=run.end-span}
     pulse={end:run.end,t:0,combo:trade?momentum(trade.choice,run.end,i===total?trade.exit:null):null}
     info.textContent=trade?names[trade.choice]+'  '+time(run.end)+'  ·  OHLC '+L('模擬','模拟','sim.'):time(run.end)+'  ·  '+i+' / '+total
    }
    pulse.t=Math.min(1,(elapsed-beats[i-1])/(beats[i]-beats[i-1]))
+   barAudio(pulse)
    if(trade&&pulse.t>=.86&&!pulse.paid){
+    soundtrack.mark(path[i].price-trade.buy)
     pulse.paid=true;info.textContent=names[trade.choice]+'  '+time(run.end)+'  '+signed(path[i].price-trade.buy)
    }
    draw()
@@ -825,6 +845,7 @@ function entryReveal(side,strike,price,after){
  }catch{complete()}
 }
 function finishTradeVisual(r){
+ soundtrack.battle(false)
  render()
  if(r.choice!==2){
   if(view!==2)tab(2)
@@ -892,7 +913,7 @@ function answer(choice){
   const row=chain().find(r=>r[2]===selected.k)
   if(!row||row[choice]>cash||row[choice]<=200)return
   state.entryStudies=studies().slice()
-  soundtrack.cue(choice===0?'buy':'put')
+  soundtrack.battle(true);soundtrack.cue(choice===0?'buy':'put')
   if(state.live)return startLive(choice,selected.k,row[choice])
   trade=result(choice,selected.k)
   path=trade.path;delete trade.path
@@ -1092,7 +1113,7 @@ function confirmLeave(){
   return
  }
  pauseClock()
- state=fresh;memory.set(roster.active,state)
+ soundtrack.battle(false);state=fresh;memory.set(roster.active,state)
  selected=null;pendingTrial=null;replay=[];today=null;prev=null
  $('exitRound').close();leavePause(false);home()
 }
@@ -1256,6 +1277,7 @@ function tradeMarkers(){
  ]
 }
 function pageTurn(el){
+ soundtrack.move(0,0)
  if(!quietMotion())el?.animate?.([{opacity:.45,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'})
 }
 function tab(j){
@@ -1756,7 +1778,7 @@ function draw(){
   ctx.font='11px monospace';ctx.textAlign='left';ctx.fillStyle=color
   ctx.fillText(key+(space>85?' '+(z[key]?.toFixed(2)??'—'):''),l+space*i,16,space-2)
  })
- const size=Math.max(1,Math.min(16,width/n*.67))
+ const size=Math.max(1,Math.min(32,width/n*.74))
  b.forEach((v,i)=>{
   const c=v[3]>=v[0]?up:dn,X=x(i),origin=py(v[0]),active=tip(i)
   const body=active?size*(1+.32*Math.sin(progress*4*Math.PI)*(1-progress)):size
@@ -1906,7 +1928,7 @@ function startLive(choice,strike,buy){
  const position=state.position
  entryReveal(choice,strike,buy,()=>{
  if(position!==state.position)return
- running=!document.hidden;render();schedule()
+ running=!document.hidden;render();span=12;start=count()-span;draw();schedule()
  if(window.matchMedia?.('(max-width:800px)').matches){window.scrollTo(0,0);fitTradingView()}else $('liveBar').scrollIntoView({block:'start'})
  })
 }
@@ -1917,7 +1939,7 @@ function advance(auto=false){
  p.minutes++
  if(p.minutes>=liveLimit())return settle(true)
  save()
- if(view===1){if(!span&&p.minutes===1)span=20;if(span)start=Math.max(0,bars().length-span);hover=-1;liveBounce(p)}
+ if(view===1){if(p.minutes===1)span=12;if(span)start=Math.max(0,bars().length-span);hover=-1;liveBounce(p)}
  paintPosition()
  notifications()
  schedule()
@@ -2048,8 +2070,60 @@ const soundtrack=(()=>{
   fadePulse()
   return Math.max(0,Math.min(1,((month?monthScore().wins/state.deck.length:(state.cash+pnl)/level().goal)-.8)*5))
  }
+ let playingTrade=false,speaking=null
+ function hush(){
+  if(speaking){try{window.speechSynthesis.cancel()}catch{}speaking=null}
+ }
+ function battle(on){
+  playingTrade=on;profitNow=0
+  if(on&&fx&&volume&&window.speechSynthesis&&window.SpeechSynthesisUtterance){
+   try{const warm=new window.SpeechSynthesisUtterance(' ');warm.volume=0;window.speechSynthesis.speak(warm)}catch{}
+  }
+  if(!on)hush()
+  if(ctx)sync()
+ }
+ function move(dir,leg){
+  if(!fx||!bus||document.hidden||!volume)return
+  const now=ctx.currentTime,n=dir>0?67:dir<0?61:74
+  tone(n,now,.085,.075,'triangle',bus)
+  tone(n+(dir?dir*(leg===1?7:4):3),now+.052,.135,.068,'sine',bus)
+ }
+ function shout({word,level,dir}){
+  if(!fx||!volume||document.hidden)return
+  move(dir,1)
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return
+  try{
+   hush()
+   const u=new window.SpeechSynthesisUtterance(word==='SOS!'?'S O S!':word.slice(0,-1).toLowerCase()+'!')
+   u.lang='en-US';u.rate=1.12;u.pitch=dir>0?1.04+.035*level:.96-.025*level
+   u.volume=Math.min(1,volume/65)
+   u.onend=u.onerror=()=>{if(speaking===u)speaking=null}
+   speaking=u;window.speechSynthesis.speak(u)
+  }catch{speaking=null}
+ }
  function pump(){
   const lift=dynamics()
+  const holding=preview<0&&(playingTrade||state.position)
+  if(holding){
+   if(reel?.paused||state.position&&!running&&!entryLock)return
+   const target=state.position?Math.max(200,state.position.buy*.65):Math.max(1,state.tp||200)
+   const pressure=dynamic?Math.min(1,Math.max(0,profitNow)/target*.74+Math.max(0,profitNow)/1250+lift*.18):0
+   const beat=60/(108+62*pressure)
+   if(next<ctx.currentTime)next=ctx.currentTime+.025
+   while(next<ctx.currentTime+.16){
+    const n=step%8,root=38+[0,-2,-4,-5][Math.floor(step/8)%4],t=next
+    const gain=speaking ? .48:1
+    if(n%2===0)tone(34,t,.13,.19*gain,'sine')
+    tone(root+[0,12,7,15,0,19,7,12][n],t,beat*.36,.137*gain,'triangle')
+    if(n===0||n===6)tone(root-12,t,beat*.93,.18*gain,'triangle')
+    if(n%2)tone(93,t,.043,.032*gain,'triangle')
+    if(lift>0&&n===2)tone(47,t,.18,.115*lift,'triangle')
+    if(lift>.65&&n%2)tone(95,t,.052,.025*lift)
+    if(pressure>.35)tone(root+24+[0,3,7,12][n%4],t+beat/4,.09,.08*pressure*gain)
+    next+=beat/2;step++
+   }
+   return
+  }
   const i=preview>=0?preview:({SPY:0,SPX:1,QQQ:2,NVDA:3,TSLA:4,AAPL:1,MSFT:1,META:2,AMZN:2,GOOGL:2}[ticker]??1)
   const [,,bpm,keyNote,roots,riff]=tracks[i],beat=60/bpm
   if(next<ctx.currentTime)next=ctx.currentTime+.025
@@ -2131,20 +2205,25 @@ const soundtrack=(()=>{
  function toggle(which){
   enable()
   if(which==='dynamic'){dynamic=!dynamic;fadePulse()}
-  else if(which==='fx'){fx=!fx;cue('buy')}
+  else if(which==='fx'){fx=!fx;if(!fx)hush();cue('buy')}
   else{music=!music;preview=-1;sync()}
   savePrefs();controls()
  }
  function listen(i){enable();preview=preview===i?-1:i;sync();controls()}
- function gain(value){volume=Number(value);if(bus)bus.gain.setTargetAtTime(volume/100,ctx.currentTime,.02);savePrefs()}
+ function gain(value){volume=Number(value);if(!volume)hush();if(bus)bus.gain.setTargetAtTime(volume/100,ctx.currentTime,.02);savePrefs()}
  $('mixPanel').addEventListener?.('close',()=>{if(preview>=0){preview=-1;sync()}})
  document.addEventListener('click',()=>{if(music||fx)enable()})
  document.addEventListener('visibilitychange',()=>{
   if(!ctx)return
-  if(document.hidden){sync();ctx.suspend().catch(()=>{})}
+  if(document.hidden){hush();sync();ctx.suspend().catch(()=>{})}
   else enable()
  })
- return {open,toggle,listen,gain,cue,resultSound,mark}
+ let lastHit=-1000
+ document.addEventListener('animationstart',e=>{
+  if(Date.now()-lastHit<95)return
+  if(/^(cashTurn|reveal|rain|shower|bounce|idleHero|glint|jet|blast|dashArrow|burstFade|sheetIn|stepIn|scene|scoreDrop|softShake|slashAcross|dashHero|hintGlow|tapPop|vault|flip|treasury)/.test(e.animationName)){lastHit=Date.now();move(0,0)}
+ })
+ return {open,toggle,listen,gain,cue,resultSound,mark,move,shout,battle,hush}
 })()
 
 $('marketUI').addEventListener?.('close',()=>{
