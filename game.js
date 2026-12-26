@@ -648,6 +648,21 @@ function momentum(side,end,fill){
  }
  return {dir,level,word:level?(dir>0?barCheers:barWarnings)[level-1]:''}
 }
+// Minute bars do not encode tick order. Animate a plausible path for display only.
+function wickFrame(row,t){
+ const [o,h,l,c]=row
+ const [a,b]=c>=o?[l,h]:[h,l]
+ function leg(x,y,start,duration){
+  const u=Math.max(0,Math.min(1,(t-start)/duration))
+  return x+(y-x)*u*u*(3-2*u)
+ }
+ const price=t<.30?leg(o,a,.03,.21):t<.68?leg(a,b,.30,.30):leg(b,c,.68,.22)
+ const v=Object.assign(row.slice(),row)
+ v[1]=Math.max(o,price,t>=.24?a:o,t>=.60?b:o)
+ v[2]=Math.min(o,price,t>=.24?a:o,t>=.60?b:o)
+ v[3]=t>=.9?c:price
+ return v
+}
 function jelly(t){
  return t>=1?1:1-Math.exp(-5.8*t)*Math.cos(t*10.8)
 }
@@ -663,12 +678,13 @@ function drawPunch(X,Y,color,top,bottom,scale){
   ctx.fillStyle=j%2?color:'#ffb423'
   ctx.fillRect(X+Math.cos(a)*d-1.4,Y+Math.sin(a)*d-1.4,3,3)
  }
- if(combo?.level){
+ if(combo?.level&&t>.63){
+  ctx.globalAlpha=Math.min(1,(t-.63)*10,(1-t)*12)
   const {dir,level,word}=combo,good=dir>0
   const y=top+Math.min(35,(bottom-top)/2)
   ctx.translate(16+scale/2+(good?0:Math.sin(26*t)*3*fade),y-dir*t*9)
   ctx.rotate(good?-.09:.07)
-  const s=.55+.45*jelly(Math.min(1,t*1.8))
+  const s=.55+.45*jelly(Math.min(1,(t-.63)*4))
   ctx.scale(s,s)
   const ink=good?'#103655':'#571536',fill=good?'#ffdf47':'#ff7591'
   ctx.beginPath()
@@ -694,7 +710,7 @@ function liveBounce(p){
  cancelAnimationFrame(pulseId);pulse=effect
  function frame(now){
   if(pulse!==effect)return
-  effect.t=Math.min(1,Math.max(0,(now-began)/680))
+  effect.t=Math.min(1,Math.max(0,(now-began)/Math.min(1900,secondsPerBar(p.speed)*920)))
   if(p!==state.position||effect.t>=1||view!==1)pulse=null
   else pulseId=requestAnimationFrame(frame)
   draw()
@@ -704,7 +720,11 @@ function liveBounce(p){
 function playReel(from,total,trade,path,finish){
  if(!canBounce()||!total)return finish()
  const box=$('marketReel'),btn=$('reelPause'),skip=$('reelSkip'),info=$('reelInfo')
- const step=trade?total>24?320:total>10?385:490:295
+ const beats=[0]
+ for(let m=1;m<=total;m++){
+  const ms=trade?(m===total?2050:m>=total-2?1480:m<=3?1250:total>20?760:1050):(m===5?1220:860)
+  beats.push(beats[m-1]+ms)
+ }
  const run={end:from,paused:false}
  let id=0,elapsed=0,last=null,index=0
  function complete(){
@@ -728,14 +748,19 @@ function playReel(from,total,trade,path,finish){
   try{
    if(last!==null)elapsed+=Math.min(85,now-last)
    last=now
-   if(elapsed>=step*total+(trade?170:0))return complete()
-   const i=Math.min(total,1+Math.floor(elapsed/step))
+   if(elapsed>=beats[total]+(trade?480:100))return complete()
+   let i=index||1
+   while(i<total&&elapsed>=beats[i])i++
    if(i!==index){
     index=i;run.end=from+i
+    if(trade){span=Math.min(20,run.end);start=run.end-span}
     pulse={end:run.end,t:0,combo:trade?momentum(trade.choice,run.end,i===total?trade.exit:null):null}
-    info.textContent=trade?names[trade.choice]+'  '+time(run.end)+'  '+signed(path[i].price-trade.buy):time(run.end)+'  ·  '+i+' / '+total
+    info.textContent=trade?names[trade.choice]+'  '+time(run.end)+'  ·  OHLC '+L('模擬','模拟','sim.'):time(run.end)+'  ·  '+i+' / '+total
    }
-   pulse.t=Math.min(1,(elapsed-(i-1)*step)/step)
+   pulse.t=Math.min(1,(elapsed-beats[i-1])/(beats[i]-beats[i-1]))
+   if(trade&&pulse.t>=.86&&!pulse.paid){
+    pulse.paid=true;info.textContent=names[trade.choice]+'  '+time(run.end)+'  '+signed(path[i].price-trade.buy)
+   }
    draw()
    id=requestAnimationFrame(frame)
   }catch(err){console.error(err);complete()}
@@ -800,7 +825,14 @@ function entryReveal(side,strike,price,after){
  }catch{complete()}
 }
 function finishTradeVisual(r){
- render();pageTurn($('playBoard'))
+ render()
+ if(r.choice!==2){
+  if(view!==2)tab(2)
+  span=Math.min(22,bars().length)
+  start=Math.max(0,count()+r.minutes-span)
+  draw()
+ }
+ pageTurn($('playBoard'))
  soundtrack.resultSound(0)
  window.scrollTo(0,0)
  if(r.choice===2&&!finished())return
@@ -1664,7 +1696,10 @@ function draw(){
  const fx=view===1&&pulse&&pulse.end===start+n?pulse:null
  const progress=fx?fx.t:1,grow=jelly(Math.min(1,progress*1.35)),tip=i=>fx&&i===n-1
  const enriched=fx?(fx.rows??=enrichStudies(all,prev)):enrichStudies(all,view===0?[]:prev)
- const b=enriched.slice(start,start+n),w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(devicePixelRatio||1,2),compact=w<610,l=12,r=w-67,width=r-l,x=i=>l+width*(i+.5)/(n-(fx&&!span ? .88*(1-progress)**3:0)),now=hover>=0&&hover<n?hover:n-1,z=b[now],end=all.at(-1),col=night?'#b4ecff':'#495468',up=night?'#22edac':'#009759',dn=night?'#ff506d':'#e53646',purple=night?'#ee7eff':'#7545cc'
+ const b=enriched.slice(start,start+n)
+ const actual=b[n-1]
+ if(fx)b[n-1]=wickFrame(actual,progress)
+ const w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(devicePixelRatio||1,2),compact=w<610,l=12,r=w-67,width=r-l,x=i=>l+width*(i+.5+(fx&&span ? .8*(1-progress)**3:0))/(n-(fx&&!span ? .88*(1-progress)**3:0)),now=hover>=0&&hover<n?hover:n-1,z=b[now],end=b[n-1],col=night?'#b4ecff':'#495468',up=night?'#22edac':'#009759',dn=night?'#ff506d':'#e53646',purple=night?'#ee7eff':'#7545cc'
  if(!fx||cv.width!==Math.floor(w*dpr)||cv.height!==Math.floor(h*dpr)){
   cv.width=w*dpr;cv.height=h*dpr;ctx.scale(dpr,dpr)
  }else{ctx.clearRect(0,0,w,h);ctx.setLineDash([])}
@@ -1675,7 +1710,8 @@ function draw(){
   ctx.lineTo(x(i-1)+(x(i)-x(i-1))*(1-(1-a)**2),Y+(y(v[k])-Y)*grow)
  }else if(pen)ctx.lineTo(x(i),y(v[k]));else ctx.moveTo(x(i),y(v[k]));pen=true});ctx.strokeStyle=c;ctx.lineWidth=k===7?1.9:1.45;ctx.stroke()}
  let base=view===0?all[0][0]:state.done&&view===2?ref():prev.at(-1)?.[3]??today[0][0],delta=(end[3]/base-1)*100
- if(!fx||fx.readout!==now){
+ if(!fx||fx.readout!==now||fx.bucket!==Math.floor(progress*20)){
+ if(fx)fx.bucket=Math.floor(progress*20)
  if(fx)fx.readout=now
  $('quote').innerHTML=end[3].toFixed(2)+' <small class="'+(delta>=0?'up':'dn')+'">'+pct(delta)+' '+(view===0||(!prev.length&&view!==2)?'較開市':view===2?'較入場':view===3?time(all.length)+' 較昨收':'較昨收')+'</small>'
  $('range').textContent=time(start)+' – '+time(start+n)+' ET · '+n+' 根'
@@ -1697,7 +1733,7 @@ function draw(){
   if(right>left){ctx.fillStyle='#7453d51a';ctx.fillRect(left,22,right-left,H-22)}
  }
  for(let i=0;i<n;i++)if((start+i)%jumps===0){stroke(x(i),0,x(i),H,night?'#10304a':pixel?'#eae2d3':'#eceae1');label(time(i+start),x(i),h-6,col,i===0?'left':'center')}
- let max=Math.max(...b.map(v=>v[1])),min=Math.min(...b.map(v=>v[2]))
+ let max=Math.max(actual[1],...b.map(v=>v[1])),min=Math.min(actual[2],...b.map(v=>v[2]))
  const palette={'ORB 15':['#009568','#c33151'],Supertrend:[night?'#f8cd57':'#9a5705'],'Chandelier Exit':['#119575','#d83a68'],MA:chartMA,BOLL:['#0d8594','#3760ac','#0d8594'],EMA:[night?'#ff86cd':'#c94690'],ICHI:['#be303e','#345fbd','#138565','#b88003'],FIB:['#7450bd','#886020','#00818d']}
  const layers=top.flatMap(k=>overlays[k].map((key,j)=>({key,color:palette[k][j]})).filter((_,j)=>k!=='MA'||lines[j]))
  for(const {key} of layers)for(const v of b)if(v[key]!=null){max=Math.max(max,v[key]);min=Math.min(min,v[key])}
@@ -1724,7 +1760,7 @@ function draw(){
  b.forEach((v,i)=>{
   const c=v[3]>=v[0]?up:dn,X=x(i),origin=py(v[0]),active=tip(i)
   const body=active?size*(1+.32*Math.sin(progress*4*Math.PI)*(1-progress)):size
-  const at=value=>active?origin+(py(value)-origin)*grow+(v[3]>=v[0]?-1:1)*Math.sin(progress*3*Math.PI)*(1-progress)*7:py(value)
+  const at=py
   const close=at(v[3])
   stroke(X,at(v[1]),X,at(v[2]),c)
   ctx.fillStyle=c;ctx.fillRect(X-body/2,Math.min(origin,close),body,Math.max(1,Math.abs(close-origin)))
@@ -1881,7 +1917,7 @@ function advance(auto=false){
  p.minutes++
  if(p.minutes>=liveLimit())return settle(true)
  save()
- if(view===1){if(span)start=Math.max(0,bars().length-span);hover=-1;liveBounce(p)}
+ if(view===1){if(!span&&p.minutes===1)span=20;if(span)start=Math.max(0,bars().length-span);hover=-1;liveBounce(p)}
  paintPosition()
  notifications()
  schedule()
