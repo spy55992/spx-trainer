@@ -656,83 +656,98 @@ function wickFrame(row,t){
   const u=Math.max(0,Math.min(1,(t-start)/duration))
   return x+(y-x)*u*u*(3-2*u)
  }
- const price=t<.30?leg(o,a,.03,.21):t<.68?leg(a,b,.30,.30):leg(b,c,.68,.22)
+ const price=t<.25?leg(o,a,.04,.18):t<.50?leg(a,b,.25,.22):leg(b,c,.50,.14)
  const v=Object.assign(row.slice(),row)
- v[1]=Math.max(o,price,t>=.24?a:o,t>=.60?b:o)
- v[2]=Math.min(o,price,t>=.24?a:o,t>=.60?b:o)
- v[3]=t>=.9?c:price
+ v[1]=Math.max(o,price,t>=.22?a:o,t>=.47?b:o)
+ v[2]=Math.min(o,price,t>=.22?a:o,t>=.47?b:o)
+ v[3]=t>=.64?c:price
  return v
 }
 function jelly(t){
  return t>=1?1:1-Math.exp(-5.8*t)*Math.cos(t*10.8)
 }
-function drawPunch(X,Y,color,top,bottom,scale){
- const {t,combo}=pulse,fade=Math.min(1,(1-t)*4)
+// Motion layers: movement, landing, acknowledgement, then a quiet hold.
+const easeOut=t=>1-(1-Math.max(0,Math.min(1,t)))**3
+function scoreAt(f){return Math.round(f.beforePnL+(f.afterPnL-f.beforePnL)*easeOut((f.t-.69)/.26))}
+function drawPunch(X,Y,color,top,bottom,width,right){
+ const {t,combo,delta}=pulse
+ const left=12,center=(left+right)/2
  ctx.save()
- ctx.globalAlpha=fade
- ctx.lineWidth=1.7
- ctx.strokeStyle=color
- ctx.beginPath();ctx.arc(X,Y,3+12*t,0,Math.PI*2);ctx.stroke()
- for(let j=0;j<7;j++){
-  const a=j*2*Math.PI/7+.4,d=7+16*t
-  ctx.fillStyle=j%2?color:'#ffb423'
-  ctx.fillRect(X+Math.cos(a)*d-1.4,Y+Math.sin(a)*d-1.4,3,3)
- }
- if(combo?.level&&t>.63){
-  ctx.globalAlpha=Math.min(1,(t-.63)*10,(1-t)*12)
-  const {dir,level,word}=combo,good=dir>0
-  const y=top+Math.min(35,(bottom-top)/2)
-  ctx.translate(16+scale/2+(good?0:Math.sin(26*t)*3*fade),y-dir*t*9)
-  ctx.rotate(good?-.09:.07)
-  const s=.55+.45*jelly(Math.min(1,(t-.63)*4))
-  ctx.scale(s,s)
-  const ink=good?'#103655':'#571536',fill=good?'#ffdf47':'#ff7591'
-  ctx.beginPath()
-  for(let j=0;j<28;j++){
-   const a=j*Math.PI/14,d=j%2?.78:1
-   ctx.lineTo(Math.cos(a)*scale*.49*d,Math.sin(a)*(18+level*.8)*d)
+ // Quiet preparation and tiny glowing follow-through at the candle tip.
+ const beat=Math.max(0,Math.min(1,(t-.48)/.52))
+ const impact=t>=.48?Math.sin(Math.PI*beat):0
+ if(impact>0){
+  const intensity=combo?.level||1
+  ctx.globalAlpha=impact*.7
+  ctx.strokeStyle=color;ctx.lineWidth=1.5
+  ctx.beginPath();ctx.arc(X,Y,3+19*beat,0,Math.PI*2);ctx.stroke()
+  for(let j=0;j<4+Math.floor(intensity*.8);j++){
+   const a=j*2.399+.3,d=4+24*easeOut(beat),x=X+Math.cos(a)*d,y=Y+Math.sin(a)*d+beat*5
+   if(x<left||x>right||y<top||y>bottom)continue
+   ctx.fillStyle=j%3?color:'#eeb641'
+   ctx.fillRect(x-1.5,y-1.5,3,3)
   }
-  ctx.closePath();ctx.fillStyle=ink;ctx.fill()
-  ctx.strokeStyle=good?'#00d9aa':'#fb4b60';ctx.lineWidth=2;ctx.stroke()
-  ctx.textAlign='center';ctx.lineJoin='round'
-  ctx.font='italic 1000 '+(18+level*.75)+'px system-ui,sans-serif'
-  ctx.lineWidth=4;ctx.strokeStyle=ink;ctx.strokeText(word,0,4,scale*.88)
-  ctx.fillStyle=fill;ctx.fillText(word,0,4,scale*.88)
-  ctx.font='900 12px system-ui';ctx.strokeText('× '+level,0,19)
-  ctx.fillStyle='white';ctx.fillText('× '+level,0,19)
+ }
+ if(combo?.level&&t>=.64&&t<1){
+  const u=(t-.64)/.36,{dir,level,word}=combo,good=dir>0
+  // The chart remains stationary; only a compact word and its streak badge pop.
+  const y=top+Math.min(40,Math.max(18,(bottom-top)*.18))
+  const ink=good?'#136447':'#992d4a',fill=good?(level>=7?'#ffce59':'#f5fff9'):'#fff2ee'
+  const a=Math.min(1,u*9,(1-u)*7),s=.80+.20*jelly(Math.min(1,u*3.4))
+  ctx.save();ctx.globalAlpha=a;ctx.translate(center,y-4*easeOut(u));ctx.scale(s,s)
+  ctx.font='italic 1000 '+Math.min(26,17+level*.85)+'px system-ui,sans-serif'
+  ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=5
+  ctx.strokeStyle=ink;ctx.strokeText(word,0,0,width*.9);ctx.fillStyle=fill;ctx.fillText(word,0,0,width*.9)
+  ctx.font='800 11px system-ui';ctx.lineWidth=3
+  ctx.strokeText('× '+level,0,15);ctx.fillStyle='#ffffff';ctx.fillText('× '+level,0,15)
+  ctx.restore()
+ }
+ // A local price-change token follows an arc toward the score rather than
+ // replacing the chart with a full-screen effect. P&L uses actual rounded cents.
+ if(delta&&t>=.71){
+  const u=(t-.71)/.29,v=easeOut(u),good=delta>0
+  const px=Math.min(right-35,Math.max(left+35,X-25))+(center-Math.min(right-35,Math.max(left+35,X-25)))*v*.40
+  const py=Math.max(top+65,Math.min(bottom-14,Y+16))-(24+levelBoost(combo))*v
+  ctx.globalAlpha=Math.min(1,u*9,(1-u)*5)
+  ctx.textAlign='center';ctx.font='900 13px system-ui';ctx.lineWidth=3.5;ctx.lineJoin='round'
+  ctx.strokeStyle='#ffffff';ctx.strokeText(signed(delta),px,py,width*.5)
+  ctx.fillStyle=good?'#087d53':'#ba3151';ctx.fillText(signed(delta),px,py,width*.5)
  }
  ctx.restore()
 }
+function levelBoost(c){return Math.min(10,c?.level||0)*1.5}
 function candleTime(level,minutes,profit){
- return 1320+Math.min(9,Math.max(0,level-1))*205+Math.min(600,minutes*22)+Math.min(520,Math.max(0,profit)*1.6)
+ return 1850+Math.min(9,Math.max(0,level-1))*270+Math.min(600,minutes*22)+Math.min(600,Math.max(0,profit)*1.8)
 }
 function barAudio(f){
  const [o,h,l,c]=today[f.end-1],bull=c>=o
  const stages=[o,bull?l:h,bull?h:l,c]
- for(const [i,at] of [.03,.30,.68].entries()){
+ for(const [i,at] of [.04,.25,.50].entries()){
   if(f.t<at||f.leg>i)continue
   f.leg=i+1
   const dir=Math.sign(stages[i+1]-stages[i])
   if(dir||!i)soundtrack.move(dir,i)
  }
- if(f.t>=.64&&!f.voiced&&f.combo?.level){
-  f.voiced=true;soundtrack.shout(f.combo)
+ if(f.t>=.64&&!f.voiced){
+  f.voiced=true;if(f.combo?.level)soundtrack.shout(f.combo);else soundtrack.move(0,2)
  }
 }
 function liveBounce(p){
  if(!canBounce()||view!==1)return draw()
- const end=activeMinute(),effect={end,t:0,combo:momentum(p.choice,end)}
- const began=performance.now()
- const duration=Math.min(secondsPerBar(p.speed)*930,candleTime(effect.combo.level,p.minutes,snap(p,p.minutes).price-p.buy))
+ const end=activeMinute(),afterPnL=snap(p,p.minutes).price-p.buy,beforePnL=snap(p,Math.max(0,p.minutes-1)).price-p.buy
+ const effect={end,t:0,combo:momentum(p.choice,end),beforePnL,afterPnL,delta:afterPnL-beforePnL}
+ let last=performance.now(),elapsed=0
+ const duration=Math.min(secondsPerBar(p.speed)*930,candleTime(effect.combo.level,p.minutes,afterPnL))
  cancelAnimationFrame(pulseId);pulse=effect
  function frame(now){
   if(pulse!==effect)return
-  effect.t=Math.min(1,Math.max(0,(now-began)/duration))
+  if(!document.hidden&&!$('pauseMenu').open)elapsed+=Math.max(0,Math.min(85,now-last))
+  last=now;effect.t=Math.min(1,elapsed/duration)
   if(p!==state.position||effect.t>=1||view!==1)pulse=null
-  else {barAudio(effect);pulseId=requestAnimationFrame(frame)}
-  draw()
+  else {if(!document.hidden&&!$('pauseMenu').open)barAudio(effect);pulseId=requestAnimationFrame(frame)}
+  draw();drawLiveScore(p,effect.t>=1||!pulse?null:effect)
  }
- frame(began)
+ frame(last)
 }
 function playReel(from,total,trade,path,finish){
  if(!canBounce()||!total)return finish()
@@ -740,7 +755,7 @@ function playReel(from,total,trade,path,finish){
  const beats=[0]
  for(let m=1;m<=total;m++){
   const level=trade?momentum(trade.choice,from+m,m===total?trade.exit:null).level:0
-  const ms=trade?candleTime(level,m,path[m].price-trade.buy)+(m===total?960:m>=total-2?420:0):(m===5?1450:1090)
+  const ms=trade?candleTime(level,m,path[m].price-trade.buy)+(m===total?960:m>=total-2?420:0):(m===5?1660:1290)
   beats.push(beats[m-1]+ms)
  }
  const run={end:from,paused:false}
@@ -772,14 +787,15 @@ function playReel(from,total,trade,path,finish){
    if(i!==index){
     index=i;run.end=from+i
     if(trade){span=Math.min(12,run.end);start=run.end-span}
-    pulse={end:run.end,t:0,combo:trade?momentum(trade.choice,run.end,i===total?trade.exit:null):null}
+    const afterPnL=trade?path[i].price-trade.buy:0,beforePnL=trade?((path[i-1]?.price??(trade.live?snap(trade,Math.max(0,trade.minutes-1)).price:trade.buy))-trade.buy):0
+    pulse={end:run.end,t:0,combo:trade?momentum(trade.choice,run.end,i===total?trade.exit:null):null,beforePnL,afterPnL,delta:afterPnL-beforePnL}
     info.textContent=trade?names[trade.choice]+'  '+time(run.end)+'  ·  OHLC '+L('模擬','模拟','sim.'):time(run.end)+'  ·  '+i+' / '+total
    }
    pulse.t=Math.min(1,(elapsed-beats[i-1])/(beats[i]-beats[i-1]))
    barAudio(pulse)
-   if(trade&&pulse.t>=.86&&!pulse.paid){
-    soundtrack.mark(path[i].price-trade.buy)
-    pulse.paid=true;info.textContent=names[trade.choice]+'  '+time(run.end)+'  '+signed(path[i].price-trade.buy)
+   if(trade&&pulse.t>=.69){
+    if(!pulse.paid){soundtrack.mark(pulse.afterPnL);pulse.paid=true}
+    info.textContent=names[trade.choice]+'  '+time(run.end)+'  '+signed(scoreAt(pulse))
    }
    draw()
    id=requestAnimationFrame(frame)
@@ -874,7 +890,7 @@ function finishTradeVisual(r){
  amount.setAttribute('aria-label',total)
  function tick(now){
   if(!amount.isConnected||!$('modal').open)return
-  const f=Math.min(1,Math.max(0,(now-begin)/650))
+  const f=Math.min(1,Math.max(0,(now-begin-180)/1050))
   amount.textContent=f===1?total:signed(Math.round(r.pnl*(1-(1-f)**3)))
   if(f<1)requestAnimationFrame(tick)
  }
@@ -886,7 +902,7 @@ document.addEventListener('click',e=>{
  if(!button||button.disabled||quietMotion()||!button.animate)return
  const rect=button.getBoundingClientRect()
  if(!rect.width||!rect.height)return
- button.animate([{scale:'0.94'},{scale:'1.035',offset:.6},{scale:'1'}],{duration:240,easing:'ease-out'})
+ button.animate([{scale:'0.95'},{scale:'1.035',offset:.55},{scale:'1'}],{duration:310,easing:'cubic-bezier(.22,.72,.25,1)'})
  const host=button.closest('dialog[open]')||document.body
  const pulse=document.createElement('span')
  pulse.setAttribute('aria-hidden','true');pulse.className='tapHalo'
@@ -1283,7 +1299,7 @@ function pageTurn(el){
 function tab(j){
  if(busy||j>=2&&!state.done||j===0&&!prev.length)return
  useTrial()
- if(view!==j){pulse=null;pageTurn(cv)}
+ if(view!==j){pulse=null;if(state.position)drawLiveScore(state.position,null);pageTurn(cv)}
  view=j
  const note=$('windowNote')
  if(note){
@@ -1716,7 +1732,7 @@ function draw(){
  const all=bars(),n=span||all.length;bump()
  function bump(){start=Math.max(0,Math.min(start,all.length-n));$('pan').hidden=n===all.length;$('pan').max=all.length-n;$('pan').value=start}
  const fx=view===1&&pulse&&pulse.end===start+n?pulse:null
- const progress=fx?fx.t:1,grow=jelly(Math.min(1,progress*1.35)),tip=i=>fx&&i===n-1
+ const progress=fx?fx.t:1,grow=jelly(Math.min(1,Math.max(0,(progress-.09)/.55))),tip=i=>fx&&i===n-1
  const enriched=fx?(fx.rows??=enrichStudies(all,prev)):enrichStudies(all,view===0?[]:prev)
  const b=enriched.slice(start,start+n)
  const actual=b[n-1]
@@ -1728,7 +1744,7 @@ function draw(){
  function stroke(a,b,c,d,color,weight=1){ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke()}
  function label(t,X,Y,color=col,align='left',size=12){ctx.fillStyle=color;ctx.font='500 '+size+'px ui-monospace,Consolas,monospace';ctx.textAlign=align;ctx.fillText(translateUI(t),X,Y)}
  function curve(k,y,c){ctx.beginPath();let pen=false;b.forEach((v,i)=>{if(v[k]==null){pen=false;return}if(tip(i)&&pen){
-  const a=Math.min(1,progress*1.6),Y=y(b[i-1][k])
+  const a=Math.min(1,Math.max(0,(progress-.09)/.55)),Y=y(b[i-1][k])
   ctx.lineTo(x(i-1)+(x(i)-x(i-1))*(1-(1-a)**2),Y+(y(v[k])-Y)*grow)
  }else if(pen)ctx.lineTo(x(i),y(v[k]));else ctx.moveTo(x(i),y(v[k]));pen=true});ctx.strokeStyle=c;ctx.lineWidth=k===7?1.9:1.45;ctx.stroke()}
  let base=view===0?all[0][0]:state.done&&view===2?ref():prev.at(-1)?.[3]??today[0][0],delta=(end[3]/base-1)*100
@@ -1781,7 +1797,7 @@ function draw(){
  const size=Math.max(1,Math.min(32,width/n*.74))
  b.forEach((v,i)=>{
   const c=v[3]>=v[0]?up:dn,X=x(i),origin=py(v[0]),active=tip(i)
-  const body=active?size*(1+.32*Math.sin(progress*4*Math.PI)*(1-progress)):size
+  const body=active?size*(.78+.22*easeOut(progress/.24)+.13*Math.sin(progress*4*Math.PI)*(1-progress)):size
   const at=py
   const close=at(v[3])
   stroke(X,at(v[1]),X,at(v[2]),c)
@@ -1875,7 +1891,7 @@ function draw(){
    ctx.strokeStyle='white';ctx.lineWidth=1.6;ctx.stroke()
   }
  }
- if(fx)drawPunch(x(n-1),py(end[3]),end[3]>=end[0]?up:dn,22,cuts[1],Math.min(155,width*.55))
+ if(fx)drawPunch(x(n-1),py(end[3]),end[3]>=end[0]?up:dn,22,cuts[1],width,r)
  hit={l,width,n}
 }
 cv.onpointermove=cv.onpointerdown=e=>{if(!hit||dragPane)return;hover=Math.min(hit.n-1,Math.max(0,Math.floor((e.clientX-cv.getBoundingClientRect().left-hit.l)*hit.n/hit.width)));draw()}
@@ -1954,13 +1970,19 @@ function toggleClock(){
  else{running=true;schedule()}
  paintPosition()
 }
+function drawLiveScore(p,f){
+ if(p!==state.position)return
+ const el=$('liveScore');if(!el)return
+ const value=f?scoreAt(f):snap(p,p.minutes).price-p.buy
+ el.textContent=signed(value);el.className=value>0?'up':value<0?'dn':'flat'
+}
 function paintPosition(){
  const p=state.position,b=$('liveBar')
  b.hidden=!p
  if(!p){b.innerHTML='';return}
  const q=snap(p,p.minutes),profit=q.price-p.buy,tone=profit>0?'up':profit<0?'dn':'flat'
  soundtrack.mark(profit)
- b.innerHTML='<div class="posrow"><b>'+names[p.choice]+' '+p.strike+' · '+time(activeMinute())+' ET</b><b>'+money(p.buy)+' → '+money(q.price)+'</b><strong class="'+tone+'">'+signed(profit)+'</strong></div>'+
+ b.innerHTML='<div class="posrow"><b>'+names[p.choice]+' '+p.strike+' · '+time(activeMinute())+' ET</b><b>'+money(p.buy)+' → '+money(q.price)+'</b><strong id="liveScore" class="'+tone+'">'+signed(profit)+'</strong></div>'+
  '<div class="posrow"><span>'+time(cutoff())+' 平倉 · 已持 '+p.minutes+' 分鐘 · 餘 '+(liveLimit()-p.minutes)+' 分鐘</span><small>帳戶總值 '+usd(state.cash+profit)+'</small></div>'+
  '<div class="controls"><button onclick="toggleClock()">'+(running?'暫停':'繼續')+'</button><button onclick="advance()">下一根</button>'+
  liveRates.map(x=>'<button aria-pressed="'+(p.speed===x)+'" onclick="changeRate('+x+')">'+x+'×</button>').join('')+
@@ -1968,6 +1990,7 @@ function paintPosition(){
  $('points').innerHTML='帳戶總值 <em>'+usd(state.cash+profit)+'</em>'
  $('qnum').textContent='第 '+state.i+' 題 · '+time(activeMinute())+' ET · '+(running?'播放中':'已暫停')+' · '+secondsPerBar(p.speed)+' 秒/根'
  $('more').textContent='持倉中'
+ if(pulse&&pulse.end===activeMinute()&&pulse.beforePnL!=null)drawLiveScore(p,pulse)
 }
 function settle(finalBar=false){
  const p=state.position

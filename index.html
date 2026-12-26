@@ -687,6 +687,21 @@ body:has(#marketReel[open]) :is(#dock,#liveBar){visibility:hidden}
  #portal .gate .tiles{animation-delay:.06s}
  @keyframes stepIn{from{opacity:.3;translate:0 12px}to{opacity:1;translate:0 0}}
 }
+
+/* A common soft, layered motion language; preserve the chart and touch targets. */
+@media(prefers-reduced-motion:no-preference){
+ #liveScore,#reelInfo,#points em{font-variant-numeric:tabular-nums}
+ #liveScore{display:inline-block;min-width:5ch;text-align:right}
+ .tapHalo{border-width:2px;animation-duration:.44s}
+ .settling.gainFX{animation:scoreDrop .7s cubic-bezier(.2,.72,.25,1) both}
+ .settling .prizeIcon{animation:rewardSpring .78s .12s both}
+ .settling strong{animation:scoreDrop .62s .18s both}
+ .comboFX{animation:scoreDrop .55s .85s both}
+ #marketReel[open]{animation:reelDock .36s cubic-bezier(.18,.85,.3,1) both}
+ @keyframes reelDock{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+ @keyframes rewardSpring{0%{opacity:.2;transform:scale(.72) translateY(13px)}54%{opacity:1;transform:scale(1.08) translateY(-3px)}76%{transform:scale(.98)}100%{opacity:1;transform:none}}
+}
+
 </style>
 <dialog id="toolHelp" class="keepText" aria-labelledby="toolTitle" aria-describedby="toolInfo"><small id="toolKind"></small><h2 id="toolTitle"></h2><p id="toolInfo"></p><button class="primary wide" id="toolClose" onclick="this.closest('dialog').close()"></button></dialog>
 <dialog id="indicatorPanel" class="keepText" aria-labelledby="pickTitle"></dialog>
@@ -765,4 +780,4 @@ body:has(#marketReel[open]) :is(#dock,#liveBar){visibility:hidden}
  <div class="bankRoll"><div class="bankNote"><div class="noteFace"><b>✦</b><em>$</em><b>✦</b></div><div class="noteFace reverse"><b>★</b><em>↗</em><b>★</b></div></div><strong id="sceneNote"></strong></div>
 </dialog>
 
-<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=voices-1"></script></html>
+<script src="bars.js"></script><script src="events.js?v=1"></script><script src="game.js?v=motion-2"></script></html>
